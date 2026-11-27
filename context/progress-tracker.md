@@ -8,11 +8,12 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Complete `feature-specs/01-design-system.md` (Tailwind Sage/Pine light+dark tokens, fonts, shadcn/ui, Lucide).
+- Complete `feature-specs/02-i18n-and-app-shell.md`.
 
 ## Completed
 
 - Product architecture, end-to-end 3-role flows, branding (`KlipET / ክሊፕ ኢት`), and spec roadmap finalized.
+- `feature-specs/01-design-system.md`: Tailwind Sage/Pine light/dark tokens, bilingual fonts, theme provider, shadcn/ui primitives, Lucide, and ETB formatter.
 
 ## In Progress
 
@@ -20,10 +21,9 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-1. `01-design-system.md`
-2. `02-i18n-and-app-shell.md`
-3. `03-prisma-schema-and-ledger.md`
-4. `04-auth-email-and-telegram.md`
+1. `02-i18n-and-app-shell.md`
+2. `03-prisma-schema-and-ledger.md`
+3. `04-auth-email-and-telegram.md`
 
 ## Open Questions
 
@@ -41,4 +41,4 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Session Notes
 
-- Ready to begin Step 1 (`01-design-system.md`).
+- Feature 01 is complete and verified; ready to begin Step 2 (`02-i18n-and-app-shell.md`).
