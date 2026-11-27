@@ -20,15 +20,15 @@ Build the Creator Wallet dashboard and the on-demand Telebirr withdrawal request
        - Creates `WithdrawalRequest` (`status: 'PENDING'`, snapshots `telebirrPhone`).
        - Immediately inserts `LedgerEntry` (`entryType: 'PAYOUT_DEBIT'`, `amountSantim: -amountSantim`, `withdrawalId`).
 3. **Creator Wallet UI (`/wallet`):**
-   - Top balance cards: **Available Balance**, **Pending Withdrawals**, **Total Paid** (formatted in ETB / ብር with `tabular-nums`).
+   - Top balance cards: **Available Balance**, **Pending Withdrawals**, **Total Paid** (formatted in ETB with English numerals and `tabular-nums`).
    - **Withdraw to Telebirr** button (disabled with clear message if Available Balance < 200 ETB or Telebirr phone not set).
    - Withdrawal request dialog + chronological history of earnings and withdrawal statuses (`Pending`, `Paid` with Telebirr ref, `Failed`).
 
 4. **Shareable Creator Payout Card (Organic Growth Loop):**
    - For every `WithdrawalRequest` with `status === 'PAID'`, render a **"Share Payout Card"** button.
    - Opens a clean, screenshot-ready & downloadable (`html-to-image` or Canvas API, 9:16 vertical or 1:1 square) branded card in KlipET's Sage & Pine theme showing:
-     - KlipET (ክሊፕ ኢት) logo & verified badge
-     - Payout amount in ETB / ብር (e.g., `"Cashed out 1,200 ETB via Telebirr"`)
+   - KlipET logo & verified badge
+   - Payout amount in ETB (e.g., `"Cashed out 1,200 ETB via Telebirr"`)
      - Date paid and optional creator public handle (never display `telebirrPhone`, email, or private IDs)
    - Include a one-tap **Download PNG** and Web Share API (`navigator.share`) button for TikTok, Instagram Stories, and Telegram.
 

@@ -18,14 +18,17 @@ Define the following models and enums in `prisma/schema.prisma`:
    - `AppealStatus`: `OPEN`, `UPHELD`, `OVERRULED`
 
 2. **Core Tables:**
-   - `User`: `id`, `email` (unique, nullable), `emailVerifiedAt`, `passwordHash` (nullable), `telegramChatId` (unique, nullable), `telegramUsername`, `telebirrPhone`, `role`, `locale`, `categories` (`String[]`), `alertsEnabled`, `totpSecretEnc`, `totpEnabled`, `isBanned`, `createdAt`, `updatedAt`.
+   - `User`: `id`, `email` (unique, nullable), `emailVerifiedAt`, `passwordHash` (nullable), `telegramChatId` (unique, nullable), `telegramUsername`, `telebirrPhone`, `role`, `languages` (`String[]`, creator campaign-content language preferences), `categories` (`String[]`), `alertsEnabled`, `totpSecretEnc`, `totpEnabled`, `isBanned`, `createdAt`, `updatedAt`.
    - `SocialAccount`: `id`, `userId`, `platform`, `platformUserId`, `handle`, `accessTokenEnc`, `refreshTokenEnc`, `tokenExpiresAt`, `isActive`, timestamps. Unique constraint on `(platform, platformUserId)`.
-   - `Campaign`: `id`, `brandName`, `title`, `briefEn`, `briefAm`, `assetsUrl`, `type`, `status`, `budgetSantim`, `spentSantim`, `cpmSantim`, `flatFeeSantim` (default `0`), `minViews`, `capPerPostSantim`, `capPerCreatorSantim`, `minEtSharePct`, `maxSubsPerDay`, `categories` (`String[]`), `languages` (`String[]`), `depositRefCode` (unique), `publicReportToken` (unique), `rightsConfirmedAt`, `endsAt`, `isFeatured`, timestamps.
-   - `Submission`: `id`, `campaignId`, `userId`, `socialAccountId`, `platform`, `postUrl` (unique per campaign), `platformPostId`, `status`, `rejectionReason`, `baselineViews`, `finalViews`, `etSharePct`, `payoutSantim`, `submittedAt`, `approvedAt`, `settledAt`.
-   - `LedgerEntry`: `id`, `campaignId` (nullable), `userId` (nullable), `submissionId` (nullable), `withdrawalId` (nullable), `entryType`, `amountSantim`, `note`, `createdAt`. Indexes on `userId`, `campaignId`, `entryType`.
-   - `WithdrawalRequest`: `id`, `userId`, `amountSantim`, `telebirrPhone`, `status`, `providerRef`, `failureReason`, `processedById`, `createdAt`, `processedAt`.
-   - `TelegramDelivery`: `id`, `campaignId`, `userId`, `status`, `error`, `sentAt`. Unique constraint on `(campaignId, userId)`.
-   - `Appeal`: `id`, `submissionId`, `userId`, `reason`, `status`, `adminNote`, `resolvedById`, `createdAt`, `resolvedAt`.
+   - `Campaign`: `id`, `brandName`, `title`, `brief` (English), `assetsUrl`, `type`, `status`, `budgetSantim`, `spentSantim`, `cpmSantim`, `flatFeeSantim` (default `0`), `minViews`, `capPerPostSantim`, `capPerCreatorSantim`, `minEtSharePct`, `maxSubsPerDay`, `categories` (`String[]`), `languages` (`String[]`, campaign content languages), `depositRefCode` (unique), `publicReportToken` (unique), `rightsConfirmedAt`, `endsAt`, `isFeatured`, timestamps.
+
+`User.languages` and `Campaign.languages` are content-targeting preferences only. The product interface and notifications use English and have no locale field.
+
+- `Submission`: `id`, `campaignId`, `userId`, `socialAccountId`, `platform`, `postUrl` (unique per campaign), `platformPostId`, `status`, `rejectionReason`, `baselineViews`, `finalViews`, `etSharePct`, `payoutSantim`, `submittedAt`, `approvedAt`, `settledAt`.
+- `LedgerEntry`: `id`, `campaignId` (nullable), `userId` (nullable), `submissionId` (nullable), `withdrawalId` (nullable), `entryType`, `amountSantim`, `note`, `createdAt`. Indexes on `userId`, `campaignId`, `entryType`.
+- `WithdrawalRequest`: `id`, `userId`, `amountSantim`, `telebirrPhone`, `status`, `providerRef`, `failureReason`, `processedById`, `createdAt`, `processedAt`.
+- `TelegramDelivery`: `id`, `campaignId`, `userId`, `status`, `error`, `sentAt`. Unique constraint on `(campaignId, userId)`.
+- `Appeal`: `id`, `submissionId`, `userId`, `reason`, `status`, `adminNote`, `resolvedById`, `createdAt`, `resolvedAt`.
 
 ## Prisma Client
 

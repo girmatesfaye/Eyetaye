@@ -1,7 +1,6 @@
-# KlipET (ክሊፕ ኢት)
+# KlipET
 
-**Tagline (EN):** Clip. Post. Earn Verified ETB.  
-**Tagline (AM):** ክሊፕ ይስሩ፣ ይለጥፉ፣ በተረጋገጠ እይታ ብር ያግኙ።
+**Tagline:** Clip. Post. Earn Verified ETB.
 
 ## Overview
 
@@ -18,8 +17,9 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 ## Roles & End-to-End Flows
 
 ### 1. Creator (Clipper)
+
 1. Registers via Email + Password or Continue with Telegram.
-2. Connects Telegram (if email-registered) for instant campaign alerts and sets language (EN/AM), niches, and Telebirr phone number.
+2. Connects Telegram (if email-registered) for instant English-language campaign alerts and sets campaign content-language preferences, niches, and Telebirr phone number.
 3. Links at least one TikTok, Instagram (Professional), or YouTube account via OAuth.
 4. Discovers live campaigns via the feed or Telegram Bot alerts.
 5. Downloads brand assets, posts the clip externally, and submits the post URL within 24 hours.
@@ -28,12 +28,14 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 8. Requests an on-demand Telebirr withdrawal anytime Available Balance >= 200 ETB.
 
 ### 2. Brand (Advertiser — Managed v1)
+
 1. Submits campaign brief, source assets, pricing rules, and written copyright/ownership confirmation.
 2. Transfers the campaign budget in ETB via bank transfer using a unique deposit reference code.
 3. Monitors campaign progress via a read-only public report link (no login required).
 4. Receives a final settlement report at campaign close showing verified views, creator payouts, 10% platform fee, and any unspent budget refund.
 
 ### 3. Admin (Platform Operator)
+
 1. Logs into `/admin` with email, password, and TOTP 2FA.
 2. Verifies brand bank deposits, records `BRAND_DEPOSIT` in the ledger, and publishes campaigns `LIVE` (triggering Telegram alerts).
 3. Moderates submitted clips (Approve/Reject with written reason), handles appeals, and bans fraudulent accounts.
@@ -49,7 +51,8 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 ## Scope
 
 ### In Scope (v1)
-- Bilingual UI: English (`en`) and Amharic (`am`)
+
+- English-only interface across the web app and Telegram bot
 - Light and Dark theme toggle
 - Email + Password and Telegram Login registration
 - OAuth linking for TikTok, Instagram Reels, and YouTube Shorts
@@ -59,7 +62,10 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 - On-demand Telebirr withdrawals (200 ETB minimum) processed via Admin queue
 - Read-only brand report link
 
+Campaign content languages remain available for creator preferences and campaign targeting. They do not change the interface or notification language.
+
 ### Out Of Scope (v1)
+
 - Self-serve brand signup and checkout portal
 - Automated Telebirr/Chapa B2C payout API integration (manual admin execution in v1)
 - Native iOS/Android apps (mobile-first web app only)

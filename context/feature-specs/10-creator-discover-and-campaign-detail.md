@@ -12,15 +12,17 @@ Build the public/creator Discover feed and the Campaign Detail page with Clipste
    - Sections: **Featured**, **New**, and **All Campaigns**.
    - Mobile-first Campaign Card: category badge, relative time posted, title, rate display (e.g., `150 ETB / 1K views` or `50 ETB + 150 ETB / 1K views`), remaining budget progress bar, Ethiopia audience requirement badge, and end date.
 3. **Campaign Detail UI (`/campaigns/[id]`):**
-   - Bilingual brief (displays creator's active locale with toggle), downloadable asset pack link, Do's & Don'ts, exact payout rules (`Min Views`, `Cap per Post`, `Cap per Creator`, `Min ET Audience %`, `Max Submissions/Day`), and a prominent **"Submit Clip"** CTA.
+   - English campaign brief, downloadable asset pack link, Do's & Don'ts, exact payout rules (`Min Views`, `Cap per Post`, `Cap per Creator`, `Min ET Audience %`, `Max Submissions/Day`), and a prominent **"Submit Clip"** CTA.
 
 ### Simple & Addictive Card Details
-- Show a concrete earnings example directly on each campaign card (e.g., `10K views = 1,500 ETB` / `10ሺ እይታ = 1,500 ብር`) computed from `cpmSantim` + `flatFeeSantim` so creators understand the payout in 3 seconds without doing CPM math.
+
+- Show a concrete earnings example directly on each campaign card (e.g., `10K views = 1,500 ETB`) computed from `cpmSantim` + `flatFeeSantim` so creators understand the payout in 3 seconds without doing CPM math.
 - Display a high-contrast remaining budget progress bar and live countdown/urgency badge when `< 25%` of budget remains.
 
 ## Check When Done
 
 - Discover feed filters accurately by all 4 campaign types and language.
-- Hybrid pricing (`flatFee + CPM`) renders clearly in both EN and AM.
+- Hybrid pricing (`flatFee + CPM`) renders clearly in English.
+- Campaign language filters target content languages only and do not alter the interface language.
 - Campaign detail page loads fast on mobile with lightweight markup and zero heavy embedded video.
 - `npm run build` passes.

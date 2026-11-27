@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KlipET
 
-## Getting Started
+Clip. Post. Earn Verified ETB.
 
-First, run the development server:
+KlipET is an Ethiopia-first creator clipping marketplace. Brands fund campaigns in Ethiopian Birr, creators publish short-form clips to their own social accounts, and earnings are based on platform-verified views and audience share.
+
+The web app and Telegram bot use English-only interface and notification copy. Campaign content-language preferences are separate targeting metadata and do not change the interface language.
+
+## Requirements
+
+- Node.js compatible with the installed Next.js 16 version
+- npm
+
+## Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+- `app/` — Next.js App Router pages and layouts
+- `components/` — Application shells and UI components
+- `context/` — Product, architecture, coding standards, and feature specifications
+- `lib/` — Shared utilities and domain helpers
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [context/progress-tracker.md](context/progress-tracker.md) for the current implementation phase and next feature.

@@ -12,7 +12,7 @@ Build the read-only, shareable Brand Campaign Report page so brands can track li
      - Transparent fee breakdown: Creator Payouts, 10% Platform Fee, and Unspent Budget Refund (once `CLOSED`).
      - Top performing approved clips (platform, creator public handle, post URL, verified views).
 2. **Public Report UI (`/report/[publicReportToken]`):**
-   - Clean, executive-ready single-column layout in KlipET's Sage & Pine theme (with EN/AM toggle and Light/Dark toggle).
+   - Clean, executive-ready single-column layout in KlipET's Sage & Pine theme (English-only with Light/Dark toggle).
    - KPI summary cards, budget utilization bar, transparent fee split panel, and clickable grid of top clips.
    - Optimized for mobile preview when forwarded in Telegram or WhatsApp.
 

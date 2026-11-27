@@ -8,12 +8,14 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Complete `feature-specs/02-i18n-and-app-shell.md`.
+- Complete `feature-specs/03-prisma-schema-and-ledger.md`.
 
 ## Completed
 
-- Product architecture, end-to-end 3-role flows, branding (`KlipET / ክሊፕ ኢት`), and spec roadmap finalized.
-- `feature-specs/01-design-system.md`: Tailwind Sage/Pine light/dark tokens, bilingual fonts, theme provider, shadcn/ui primitives, Lucide, and ETB formatter.
+- Product architecture, end-to-end 3-role flows, English-only branding, and spec roadmap finalized.
+- `feature-specs/01-design-system.md`: Tailwind Sage/Pine light/dark tokens, English typography, theme provider, shadcn/ui primitives, Lucide, and ETB formatter.
+- `feature-specs/02-i18n-and-app-shell.md`: responsive creator and admin shells with English navigation and placeholder routes; locale switching and persistence are not part of the product.
+- English-only migration: removed runtime locale dictionaries, provider, cookie handling, and language controls; revised project and downstream feature documentation. Preserved campaign content-language targeting separately from interface language.
 
 ## In Progress
 
@@ -21,9 +23,9 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-1. `02-i18n-and-app-shell.md`
-2. `03-prisma-schema-and-ledger.md`
-3. `04-auth-email-and-telegram.md`
+1. `03-prisma-schema-and-ledger.md`
+2. `04-auth-email-and-telegram.md`
+3. `05-creator-profile-and-telebirr.md`
 
 ## Open Questions
 
@@ -32,13 +34,15 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Architecture Decisions
 
-- **Brand:** KlipET (ክሊፕ ኢት), Sage & Deep Pine palette (`#EDF1D6`, `#9DC08B`, `#609966`, `#40513B`), Light + Dark toggle.
+- **Brand:** KlipET, Sage & Deep Pine palette (`#EDF1D6`, `#9DC08B`, `#609966`, `#40513B`), Light + Dark toggle.
 - **Auth:** Custom HTTP-only JWT (`jose`) supporting Email+Password and Telegram Login Widget; Admin requires TOTP 2FA.
 - **Verification:** Strict OAuth API-only (TikTok, Instagram Reels, YouTube Shorts).
 - **Campaigns:** Full 4-type parity (`CLIPPING`, `MUSIC`, `LOGO`, `UGC`) + optional hybrid pricing (`flatFee` + `CPM`).
 - **Settlement & Payouts:** Campaign-end API settlement; 10% fee on spent budget only; on-demand Telebirr withdrawals with 200 ETB minimum (`20000` santim).
 - **Stack:** Next.js 16 monolith + Prisma + Managed PostgreSQL + `pg-boss` worker (no Redis).
+- **Interface language:** English only across the web app, Telegram bot, and notifications. Campaign language preferences remain targeting metadata and are not an interface locale.
 
 ## Session Notes
 
-- Feature 01 is complete and verified; ready to begin Step 2 (`02-i18n-and-app-shell.md`).
+- English-only migration is complete and verified with lint, TypeScript, production build, and mobile/desktop browser checks.
+- Feature 02 is complete as the responsive English-only app shell; feature 03 (`03-prisma-schema-and-ledger.md`) is next.

@@ -2,23 +2,23 @@
 
 ## Stack
 
-| Layer | Technology | Role |
-| --- | --- | --- |
-| Framework | Next.js 16 (App Router) + TypeScript | Full-stack monolith with RSC + API Route Handlers |
-| UI | Tailwind CSS + shadcn/ui + Lucide React | Bilingual (EN/AM), Light/Dark mobile-first UI |
-| Auth | Custom HTTP-only JWT (`jose`) + Argon2/bcrypt | Email+Password, Telegram Login HMAC, Admin TOTP 2FA |
-| Database | PostgreSQL + Prisma (`@prisma/adapter-pg`) | Relational models, append-only ledger, and job queue |
-| Background Jobs | `pg-boss` (inside PostgreSQL) | Throttled Telegram broadcasts, API view sync, settlement |
-| Bot / Alerts | Telegram Bot API (Webhook) | Account linking, campaign alerts, moderation notices |
-| Social APIs | TikTok Display, Meta Graph, YouTube Data & Analytics | OAuth ownership check, baseline/final views, country share |
-| Hosting | Single VPS + Managed PostgreSQL | Next.js server + standalone `pg-boss` worker via PM2/Docker |
+| Layer           | Technology                                           | Role                                                        |
+| --------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router) + TypeScript                 | Full-stack monolith with RSC + API Route Handlers           |
+| UI              | Tailwind CSS + shadcn/ui + Lucide React              | English-only, Light/Dark mobile-first UI                    |
+| Auth            | Custom HTTP-only JWT (`jose`) + Argon2/bcrypt        | Email+Password, Telegram Login HMAC, Admin TOTP 2FA         |
+| Database        | PostgreSQL + Prisma (`@prisma/adapter-pg`)           | Relational models, append-only ledger, and job queue        |
+| Background Jobs | `pg-boss` (inside PostgreSQL)                        | Throttled Telegram broadcasts, API view sync, settlement    |
+| Bot / Alerts    | Telegram Bot API (Webhook)                           | Account linking, campaign alerts, moderation notices        |
+| Social APIs     | TikTok Display, Meta Graph, YouTube Data & Analytics | OAuth ownership check, baseline/final views, country share  |
+| Hosting         | Single VPS + Managed PostgreSQL                      | Next.js server + standalone `pg-boss` worker via PM2/Docker |
 
 ## System Boundaries
 
 - `app/` — Pages, layouts, and API route handlers (`app/api/**`).
 - `app/api/telegram/webhook` — Telegram Bot webhook verified by `X-Telegram-Bot-Api-Secret-Token`.
 - `worker/` — Standalone Node.js/TypeScript `pg-boss` worker process running background jobs and crons.
-- `lib/` — Shared infrastructure: Prisma singleton, JWT session helpers, AES-256-GCM encryption, ledger services, social API clients, i18n dictionaries.
+- `lib/` — Shared infrastructure: Prisma singleton, JWT session helpers, AES-256-GCM encryption, ledger services, social API clients, and English copy/formatting helpers.
 - `components/` — Presentation and interactive UI components only (no direct DB access).
 - `prisma/` — Modular Prisma schema (`prisma/schema.prisma` or `prisma/models/`) and migrations.
 

@@ -10,7 +10,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Read the following files in order before implementing or making any architectural decision:
 
-1. `context/project-overview.md` — product definition, goals, roles, and scope for KlipET (ክሊፕ ኢት)
+1. `context/project-overview.md` — product definition, goals, roles, and scope for KlipET
 2. `context/architecture-context.md` — system structure, boundaries, ledger invariants, OAuth rules, and background jobs
 3. `context/ui-context.md` — light/dark theme tokens, Sage/Pine palette, typography (Latin + Ge'ez), mobile-first navigation, and component conventions
 4. `context/code-standards.md` — TypeScript, Next.js, Prisma, and security standards

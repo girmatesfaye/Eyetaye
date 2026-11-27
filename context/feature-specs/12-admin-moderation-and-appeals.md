@@ -7,7 +7,7 @@ Build the Admin Moderation Queue, Creator Appeals workflow, and fraud ban contro
 1. **Admin Moderation APIs (`app/api/admin/submissions/`):**
    - `GET /api/admin/submissions?status=PENDING_REVIEW` — Returns moderation queue with post URL, creator handle, campaign brief summary, and baseline views.
    - `POST /api/admin/submissions/[id]/approve` — Transitions `PENDING_REVIEW` -> `APPROVED`, sets `approvedAt`, and sends a Telegram confirmation to the creator.
-   - `POST /api/admin/submissions/[id]/reject` — Requires non-empty `rejectionReason` (EN/AM). Transitions to `REJECTED` and sends the written reason to the creator via Telegram.
+   - `POST /api/admin/submissions/[id]/reject` — Requires a non-empty English `rejectionReason`. Transitions to `REJECTED` and sends the written reason to the creator via Telegram.
 2. **Appeals APIs:**
    - `POST /api/submissions/[id]/appeal` (Creator) — Allowed once per `REJECTED` submission; creates `Appeal` (`OPEN`).
    - `POST /api/admin/appeals/[id]/resolve` (Admin) — Marks `UPHELD` (keeps rejected) or `OVERRULED` (moves submission to `APPROVED`), saves `adminNote`, notifies creator on Telegram.

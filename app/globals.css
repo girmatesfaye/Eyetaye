@@ -5,8 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), var(--font-noto-sans-ethiopic), sans-serif;
-  --font-ethiopic: var(--font-noto-sans-ethiopic), sans-serif;
+  --font-sans: var(--font-plus-jakarta), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
   --color-base: var(--bg-base);
   --color-surface: var(--bg-surface);

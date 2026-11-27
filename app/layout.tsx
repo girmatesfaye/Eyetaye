@@ -1,16 +1,12 @@
 
 import "./globals.css";
-import { JetBrains_Mono, Noto_Sans_Ethiopic, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
-});
-const notoSansEthiopic = Noto_Sans_Ethiopic({
-  subsets: ["ethiopic"],
-  variable: "--font-noto-sans-ethiopic",
 });
 const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -22,7 +18,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(plusJakarta.variable, notoSansEthiopic.variable, jetBrainsMono.variable)}
+      className={cn(plusJakarta.variable, jetBrainsMono.variable)}
     >
       <body className="font-sans">
         <ThemeProvider>{children}</ThemeProvider>

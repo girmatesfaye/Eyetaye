@@ -20,7 +20,7 @@ Implement custom lightweight HTTP-only JWT authentication supporting Email + Pas
    - Redirect unauthenticated requests on creator routes to `/sign-in`.
    - Enforce `role === 'ADMIN'` and `twoFactorVerified === true` on `/admin/**` and `/api/admin/**`.
 4. **Auth UI (`/sign-in`, `/sign-up`):**
-   - Clean, mobile-first single card with Email + Password form AND "Continue with Telegram" button. Bilingual EN/AM.
+   - Clean, mobile-first single card with Email + Password form AND "Continue with Telegram" button. All interface copy is English.
 
 ## Check When Done
 

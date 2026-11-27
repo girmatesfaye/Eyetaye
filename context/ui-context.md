@@ -2,10 +2,9 @@
 
 ## Brand Identity
 
-- **Name (EN):** KlipET
-- **Name (AM):** ክሊፕ ኢት
-- **Tagline (EN):** Clip. Post. Earn Verified ETB.
-- **Tagline (AM):** ክሊፕ ይስሩ፣ ይለጥፉ፣ በተረጋገጠ እይታ ብር ያግኙ።
+- **Name:** KlipET
+- **Tagline:** Clip. Post. Earn Verified ETB.
+- **Interface language:** English only. Campaign content-language preferences do not change UI language.
 
 ## Theme & Color Palette
 
@@ -15,66 +14,64 @@ All colors are defined as CSS custom properties in `app/globals.css` and mapped 
 
 ### Light Mode Tokens (`:root`)
 
-| Role | CSS Variable | Hex / Value |
-| --- | --- | --- |
-| Page background | `--bg-base` | `#EDF1D6` (Warm Sage Cream) |
-| Card / Surface | `--bg-surface` | `#F8FAF0` (Soft Off-White) |
-| Elevated surface | `--bg-elevated` | `#FFFFFF` |
-| Subtle surface / pill | `--bg-subtle` | `#E1E8C5` |
-| Default border | `--border-default` | `#C8D6B9` |
-| Subtle border | `--border-subtle` | `#D9E2CC` |
-| Primary text | `--text-primary` | `#40513B` (Deep Pine) |
-| Secondary text | `--text-secondary` | `#53664E` |
-| Muted text | `--text-muted` | `#6F826A` |
-| Brand primary | `--accent-primary` | `#609966` (Forest Sage) |
-| Brand hover | `--accent-primary-hover` | `#4E8254` |
-| Brand soft / tint | `--accent-soft` | `#9DC08B` (Soft Sage) |
-| Brand dim background | `--accent-primary-dim` | `rgba(96, 153, 102, 0.14)` |
-| On-brand text | `--text-on-brand` | `#FFFFFF` |
-| Success | `--state-success` | `#2E7D32` |
-| Warning | `--state-warning` | `#B45309` |
-| Error | `--state-error` | `#C62828` |
+| Role                  | CSS Variable             | Hex / Value                 |
+| --------------------- | ------------------------ | --------------------------- |
+| Page background       | `--bg-base`              | `#EDF1D6` (Warm Sage Cream) |
+| Card / Surface        | `--bg-surface`           | `#F8FAF0` (Soft Off-White)  |
+| Elevated surface      | `--bg-elevated`          | `#FFFFFF`                   |
+| Subtle surface / pill | `--bg-subtle`            | `#E1E8C5`                   |
+| Default border        | `--border-default`       | `#C8D6B9`                   |
+| Subtle border         | `--border-subtle`        | `#D9E2CC`                   |
+| Primary text          | `--text-primary`         | `#40513B` (Deep Pine)       |
+| Secondary text        | `--text-secondary`       | `#53664E`                   |
+| Muted text            | `--text-muted`           | `#6F826A`                   |
+| Brand primary         | `--accent-primary`       | `#609966` (Forest Sage)     |
+| Brand hover           | `--accent-primary-hover` | `#4E8254`                   |
+| Brand soft / tint     | `--accent-soft`          | `#9DC08B` (Soft Sage)       |
+| Brand dim background  | `--accent-primary-dim`   | `rgba(96, 153, 102, 0.14)`  |
+| On-brand text         | `--text-on-brand`        | `#FFFFFF`                   |
+| Success               | `--state-success`        | `#2E7D32`                   |
+| Warning               | `--state-warning`        | `#B45309`                   |
+| Error                 | `--state-error`          | `#C62828`                   |
 
 ### Dark Mode Tokens (`.dark`)
 
-| Role | CSS Variable | Hex / Value |
-| --- | --- | --- |
-| Page background | `--bg-base` | `#121711` (Deep Pine Black) |
-| Card / Surface | `--bg-surface` | `#1A2218` |
-| Elevated surface | `--bg-elevated` | `#232D20` |
-| Subtle surface / pill | `--bg-subtle` | `#2C3828` |
-| Default border | `--border-default` | `#40513B` (Deep Pine) |
-| Subtle border | `--border-subtle` | `#2F3D2B` |
-| Primary text | `--text-primary` | `#EDF1D6` (Warm Sage Cream) |
-| Secondary text | `--text-secondary` | `#C5D1B8` |
-| Muted text | `--text-muted` | `#8FA186` |
-| Brand primary | `--accent-primary` | `#9DC08B` (Soft Sage) |
-| Brand hover | `--accent-primary-hover` | `#B1CF9F` |
-| Brand soft / tint | `--accent-soft` | `#609966` (Forest Sage) |
-| Brand dim background | `--accent-primary-dim` | `rgba(157, 192, 139, 0.16)` |
-| On-brand text | `--text-on-brand` | `#121711` |
-| Success | `--state-success` | `#6EE7B7` |
-| Warning | `--state-warning` | `#FBBF24` |
-| Error | `--state-error` | `#F87171` |
+| Role                  | CSS Variable             | Hex / Value                 |
+| --------------------- | ------------------------ | --------------------------- |
+| Page background       | `--bg-base`              | `#121711` (Deep Pine Black) |
+| Card / Surface        | `--bg-surface`           | `#1A2218`                   |
+| Elevated surface      | `--bg-elevated`          | `#232D20`                   |
+| Subtle surface / pill | `--bg-subtle`            | `#2C3828`                   |
+| Default border        | `--border-default`       | `#40513B` (Deep Pine)       |
+| Subtle border         | `--border-subtle`        | `#2F3D2B`                   |
+| Primary text          | `--text-primary`         | `#EDF1D6` (Warm Sage Cream) |
+| Secondary text        | `--text-secondary`       | `#C5D1B8`                   |
+| Muted text            | `--text-muted`           | `#8FA186`                   |
+| Brand primary         | `--accent-primary`       | `#9DC08B` (Soft Sage)       |
+| Brand hover           | `--accent-primary-hover` | `#B1CF9F`                   |
+| Brand soft / tint     | `--accent-soft`          | `#609966` (Forest Sage)     |
+| Brand dim background  | `--accent-primary-dim`   | `rgba(157, 192, 139, 0.16)` |
+| On-brand text         | `--text-on-brand`        | `#121711`                   |
+| Success               | `--state-success`        | `#6EE7B7`                   |
+| Warning               | `--state-warning`        | `#FBBF24`                   |
+| Error                 | `--state-error`          | `#F87171`                   |
 
-## Typography & Bilingual Support
+## Typography
 
-| Role | Font | CSS Variable |
-| --- | --- | --- |
-| Primary Latin UI | Plus Jakarta Sans | `--font-sans` |
-| Amharic / Ge'ez UI | Noto Sans Ethiopic | `--font-ethiopic` |
-| Numbers / ETB / Ref Codes | JetBrains Mono | `--font-mono` |
+| Role                      | Font              | CSS Variable  |
+| ------------------------- | ----------------- | ------------- |
+| Primary UI                | Plus Jakarta Sans | `--font-sans` |
+| Numbers / ETB / Ref Codes | JetBrains Mono    | `--font-mono` |
 
-- Load all three via `next/font/google` and chain `--font-sans` with `--font-ethiopic` as fallback on `<body>` so mixed English + Amharic text renders crisply on Android devices.
-- Allow 20–30% extra horizontal/vertical breathing room on buttons, tabs, and badges so Amharic labels never clip or wrap awkwardly.
-- Format currency consistently: `200 ETB` / `200 ብር` using `tabular-nums` (`font-mono`).
+- Load Plus Jakarta Sans and JetBrains Mono via `next/font/google` and attach their CSS variables to `<html>`.
+- Format currency consistently with English numerals and the `ETB` suffix (for example, `200 ETB`) using `tabular-nums` (`font-mono`).
 
 ## Border Radius
 
-| Context | Class |
-| --- | --- |
-| Badges, inputs, small buttons | `rounded-xl` |
-| Campaign cards, stat panels | `rounded-2xl` |
+| Context                        | Class         |
+| ------------------------------ | ------------- |
+| Badges, inputs, small buttons  | `rounded-xl`  |
+| Campaign cards, stat panels    | `rounded-2xl` |
 | Modals, bottom sheets, dialogs | `rounded-3xl` |
 
 ## Component Library & Icons
@@ -87,10 +84,10 @@ All colors are defined as CSS custom properties in `app/globals.css` and mapped 
 Designed primarily for Ethiopian creators on mid-range Android phones over 3G/4G connections (lightweight payloads, no auto-playing heavy videos).
 
 - **Mobile (`< md`):**
-  - Compact sticky **Top Header** (KlipET logo, EN/AM language switch, Light/Dark toggle, Hamburger Drawer for secondary items like Appeals, Support, and Logout).
+  - Compact sticky **Top Header** (KlipET logo, Light/Dark toggle, Hamburger Drawer for secondary items like Appeals, Support, and Logout).
   - Fixed **Bottom Tab Bar** with 4 primary destinations: `Discover`, `My Clips`, `Wallet`, `Profile`.
 - **Desktop (`>= md`):**
-  - Fixed **Left Sidebar** (240px) with brand mark, primary navigation, language/theme controls, and user card.
+  - Fixed **Left Sidebar** (240px) with brand mark, primary navigation, theme control, and user card.
   - Main content container with generous whitespace (`max-w-6xl`).
 - **Admin (`/admin`):**
   - Dedicated desktop-first sidebar layout for Moderation Queue, Campaigns, Withdrawal Queue, Appeals, and Ledger Exports.
