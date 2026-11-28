@@ -29,8 +29,8 @@
 
 ## Security
 
-- Always verify session cookies via `lib/auth.ts` before accessing protected resources.
-- Enforce role checks (`CREATOR` vs `ADMIN`) and resource ownership (`userId === session.userId`) on every mutation.
+- Always verify session cookies via the shared server-side helpers in `lib/auth/` before accessing protected resources. Keep session signing and verification in `lib/auth/session.ts` as specified by Feature 04.
+- Enforce role checks (`CREATOR`, `BRAND`, or `ADMIN`) and resource ownership on every mutation. Brand campaign reads and writes must also verify active membership in the campaign's owning brand; never accept a client-supplied `brandId` as authorization.
 - Rate-limit login, registration, and withdrawal request endpoints.
 - Encrypt all OAuth tokens before persisting and decrypt only inside server-side API clients.
 - Never log secrets, JWTs, OAuth tokens, or raw passwords.

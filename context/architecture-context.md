@@ -39,8 +39,10 @@
 
 - Sessions are stored in `HttpOnly`, `Secure`, `SameSite=Lax` cookies signed with `jose` (HS256/EdDSA).
 - Email registration hashes passwords with Argon2/bcrypt and requires email verification.
+- Brand registration creates a `BRAND` user, a `Brand` workspace, and an `OWNER` membership in one transaction. Telegram Login is creator-only; admin accounts are provisioned separately.
 - Telegram Login verifies the HMAC-SHA256 payload using `TELEGRAM_BOT_TOKEN`.
 - Admin routes (`/admin/**` and `/api/admin/**`) require `role === 'ADMIN'` and verified TOTP 2FA session claim.
+- Brand routes require `role === 'BRAND'`; every brand campaign query and mutation must additionally verify the user's `BrandMembership` for the campaign's `brandId`.
 - OAuth access and refresh tokens in `social_accounts` are encrypted at rest with AES-256-GCM using `TOKEN_ENCRYPTION_KEY`.
 - Unique constraint on `(platform, platformUserId)` in `social_accounts` prevents one social account from being linked to multiple KlipET users.
 
@@ -59,3 +61,5 @@
 4. Every withdrawal request must be `>= 20000` santim (200 ETB) and must atomically verify and debit available balance.
 5. Every clip submission must belong to an active OAuth-linked `social_account` owned by the submitting creator.
 6. Every brand campaign must have a recorded `rightsConfirmedAt` timestamp and verified `BRAND_DEPOSIT` before moving to `LIVE`.
+7. A brand user can access campaigns only through an active membership in the owning `Brand`; never trust a submitted `brandId` without checking membership.
+8. Brand-submitted campaigns remain `DRAFT` until an admin verifies rights and the matching bank deposit and explicitly publishes them.

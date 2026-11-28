@@ -2,6 +2,8 @@ Read `context/ui-context.md` and `context/project-overview.md` before starting.
 
 Build the public/creator Discover feed and the Campaign Detail page with Clipster-parity cards adapted for Ethiopian creators.
 
+Campaign discovery and campaign details are publicly browsable without an account. Creator authentication is required for submitting clips and viewing private creator-specific submission information. Never expose a creator's private submission state in a public response.
+
 ## Implementation
 
 1. **API Routes:**
@@ -22,6 +24,7 @@ Build the public/creator Discover feed and the Campaign Detail page with Clipste
 ## Check When Done
 
 - Discover feed filters accurately by all 4 campaign types and language.
+- Visitors can browse Discover and public campaign details; unauthenticated users are prompted to sign in as creators before submitting.
 - Hybrid pricing (`flatFee + CPM`) renders clearly in English.
 - Campaign language filters target content languages only and do not alter the interface language.
 - Campaign detail page loads fast on mobile with lightweight markup and zero heavy embedded video.

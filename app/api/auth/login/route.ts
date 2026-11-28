@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { verifyPassword } from "@/lib/auth/password";
+import { signSession, sessionCookieOptions } from "@/lib/auth/session";
+import { isRateLimited } from "@/lib/auth/rate-limit";
+
+const schema = z.object({
+  email: z.string().email().transform((value) => value.trim().toLowerCase()),
+  password: z.string().min(1).max(128),
+});
+
+export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (isRateLimited(`login:${ip}`, 5)) return NextResponse.json({ error: "Too many login attempts. Try again later." }, { status: 429 });
+
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (!user || !user.passwordHash || user.isBanned) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+
+  const valid = await verifyPassword(parsed.data.password, user.passwordHash);
+  if (!valid) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+
+  const twoFactorVerified = user.role === "ADMIN" ? false : false;
+  const token = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
+  const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired: user.role === "ADMIN" } });
+  response.cookies.set({ ...sessionCookieOptions(), value: token });
+  return response;
+}

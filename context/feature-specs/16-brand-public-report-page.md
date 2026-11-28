@@ -1,6 +1,6 @@
 Read `context/project-overview.md` and `context/ui-context.md` before starting.
 
-Build the read-only, shareable Brand Campaign Report page so brands can track live performance and final settlement without needing an account.
+Build the optional read-only, shareable Brand Campaign Report page. Authenticated brand owners also see full campaign reporting inside their workspace (Feature 17); the public link remains safe to share without an account.
 
 ## Implementation
 

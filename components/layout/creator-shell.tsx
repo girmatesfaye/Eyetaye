@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CircleHelp,
   Compass,
@@ -69,6 +69,13 @@ function CreatorLinks({ mobile = false, onNavigate }: { mobile?: boolean; onNavi
 }
 
 function SecondaryMenu() {
+  const router = useRouter();
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/sign-in");
+  }
+
   return (
     <div className="space-y-1 border-t border-surface-border pt-4">
       <SheetClose asChild>
@@ -86,9 +93,9 @@ function SecondaryMenu() {
       <Button
         type="button"
         variant="ghost"
-        disabled
+        onClick={logout}
         className="h-11 w-full justify-start gap-3 px-3 text-copy-muted"
-        title="Coming soon"
+        title="Log out"
       >
         <LogOut className="size-5" aria-hidden="true" />
         Log out

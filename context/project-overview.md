@@ -27,17 +27,18 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 7. At campaign close, API-verified views settle into the creator's Available Balance.
 8. Requests an on-demand Telebirr withdrawal anytime Available Balance >= 200 ETB.
 
-### 2. Brand (Advertiser — Managed v1)
+### 2. Brand (Advertiser)
 
-1. Submits campaign brief, source assets, pricing rules, and written copyright/ownership confirmation.
-2. Transfers the campaign budget in ETB via bank transfer using a unique deposit reference code.
-3. Monitors campaign progress via a read-only public report link (no login required).
-4. Receives a final settlement report at campaign close showing verified views, creator payouts, 10% platform fee, and any unspent budget refund.
+1. Registers with email and password; registration creates a brand workspace with the registering user as its owner.
+2. Creates a campaign draft with the brief, assets, targeting, pricing, budget, and written copyright/ownership confirmation.
+3. Transfers the campaign budget in ETB via bank transfer using the campaign's unique deposit reference code.
+4. Tracks campaign review, funding, publishing, performance, and settlement from the authenticated brand workspace; may also share the read-only public report link.
+5. Receives the final settlement breakdown at campaign close, including verified views, creator payouts, platform fee, and unspent budget refund.
 
 ### 3. Admin (Platform Operator)
 
 1. Logs into `/admin` with email, password, and TOTP 2FA.
-2. Verifies brand bank deposits, records `BRAND_DEPOSIT` in the ledger, and publishes campaigns `LIVE` (triggering Telegram alerts).
+2. Reviews submitted brand campaigns, verifies copyright/ownership confirmation and bank deposits, records `BRAND_DEPOSIT` in the ledger, and publishes eligible campaigns `LIVE` (triggering Telegram alerts).
 3. Moderates submitted clips (Approve/Reject with written reason), handles appeals, and bans fraudulent accounts.
 4. Reviews campaign-end settlement results and closes campaigns.
 5. Processes the on-demand Telebirr withdrawal queue (marks `PAID` with Telebirr ref or `FAILED` to auto-reverse) and reconciles weekly ledger exports.
@@ -50,6 +51,8 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 
 ## Scope
 
+This document defines the intended v1 product scope, not a claim that every listed workflow is already implemented. Use `context/progress-tracker.md` and each feature spec's implementation-status section for delivery status.
+
 ### In Scope (v1)
 
 - English-only interface across the web app and Telegram bot
@@ -57,16 +60,19 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 - Email + Password and Telegram Login registration
 - OAuth linking for TikTok, Instagram Reels, and YouTube Shorts
 - Full 4-type campaign discovery, submission, moderation, and appeals
+- Brand email registration, organization workspace, campaign drafts, and authenticated campaign reporting
+- Admin review, rights confirmation, bank-deposit verification, and publishing for brand-submitted campaigns
 - Telegram Bot for opt-in alerts, rejection notices, and `/campaigns` & `/earnings` commands
 - Campaign-end API settlement and append-only santim ledger
 - On-demand Telebirr withdrawals (200 ETB minimum) processed via Admin queue
-- Read-only brand report link
+- Authenticated brand campaign dashboard and optional read-only public report link
 
 Campaign content languages remain available for creator preferences and campaign targeting. They do not change the interface or notification language.
 
 ### Out Of Scope (v1)
 
-- Self-serve brand signup and checkout portal
+- Online brand checkout, stored brand wallet balance, and automated campaign funding; campaign funding remains manual bank transfer verified by an admin
+- Brand team invitations and multi-member workspace administration (the data model supports memberships; initial registration creates one owner)
 - Automated Telebirr/Chapa B2C payout API integration (manual admin execution in v1)
 - Native iOS/Android apps (mobile-first web app only)
 - Screenshot-based view verification

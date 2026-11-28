@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { signSession, sessionCookieOptions } from "@/lib/auth/session";
+import { verifyTelegramLogin, type TelegramLoginPayload } from "@/lib/auth/telegram-login";
+
+const schema = z.object({
+  id: z.union([z.string(), z.number()]).transform((value) => String(value)),
+  first_name: z.string().max(100),
+  last_name: z.string().max(100).optional(),
+  username: z.string().max(100).optional(),
+  photo_url: z.string().url().optional(),
+  auth_date: z.union([z.string(), z.number()]).transform((value) => String(value)),
+  hash: z.string().regex(/^[a-f0-9]{64}$/i),
+});
+
+export async function POST(request: Request) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid Telegram login payload." }, { status: 400 });
+
+  const payload = parsed.data as TelegramLoginPayload;
+  if (!verifyTelegramLogin(payload)) return NextResponse.json({ error: "Telegram login verification failed." }, { status: 401 });
+
+  const existing = await prisma.user.findFirst({ where: { telegramChatId: payload.id } });
+  if (existing && existing.role !== "CREATOR") return NextResponse.json({ error: "Telegram login is only available for creators." }, { status: 403 });
+
+  const user = existing ?? await prisma.user.create({
+    data: { role: "CREATOR", telegramChatId: payload.id, telegramUsername: payload.username },
+  });
+
+  const token = await signSession({ userId: user.id, role: "CREATOR", twoFactorVerified: false });
+  const response = NextResponse.json({ user: { id: user.id, role: user.role } });
+  response.cookies.set({ ...sessionCookieOptions(), value: token });
+  return response;
+}

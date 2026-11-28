@@ -1,0 +1,305 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CREATOR
+  BRAND
+  ADMIN
+}
+
+enum BrandMembershipRole {
+  OWNER
+  MEMBER
+}
+
+enum CampaignReviewStatus {
+  DRAFT
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum SocialPlatform {
+  TIKTOK
+  INSTAGRAM
+  YOUTUBE
+}
+
+enum CampaignType {
+  CLIPPING
+  MUSIC
+  LOGO
+  UGC
+}
+
+enum CampaignStatus {
+  DRAFT
+  LIVE
+  SETTLING
+  CLOSED
+}
+
+enum SubmissionStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SETTLED
+}
+
+enum LedgerEntryType {
+  BRAND_DEPOSIT
+  CREATOR_EARNING
+  PLATFORM_FEE
+  BRAND_REFUND
+  PAYOUT_DEBIT
+  PAYOUT_REVERSAL
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  BLOCKED
+}
+
+enum AppealStatus {
+  OPEN
+  UPHELD
+  OVERRULED
+}
+
+model User {
+  id                      String                   @id @default(cuid())
+  email                   String?                  @unique
+  emailVerifiedAt         DateTime?
+  passwordHash            String?
+  telegramChatId          String?                  @unique
+  telegramUsername        String?
+  telebirrPhone           String?
+  role                    UserRole                 @default(CREATOR)
+  languages               String[]                 @default([])
+  categories              String[]                 @default([])
+  alertsEnabled           Boolean                  @default(true)
+  totpSecretEnc           String?
+  totpEnabled             Boolean                  @default(false)
+  isBanned                Boolean                  @default(false)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  socialAccounts          SocialAccount[]
+  submissions             Submission[]
+  ledgerEntries           LedgerEntry[]
+  withdrawalRequests      WithdrawalRequest[]      @relation("WithdrawalRequester")
+  processedWithdrawals    WithdrawalRequest[]      @relation("WithdrawalProcessor")
+  telegramDeliveries      TelegramDelivery[]
+  appeals                 Appeal[]                 @relation("AppealUser")
+  resolvedAppeals         Appeal[]                 @relation("AppealResolver")
+  brandMemberships        BrandMembership[]
+  reviewedCampaigns       Campaign[]               @relation("CampaignReviewer")
+  emailVerificationTokens EmailVerificationToken[]
+}
+
+model Brand {
+  id          String            @id @default(cuid())
+  name        String
+  website     String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  memberships BrandMembership[]
+  campaigns   Campaign[]
+}
+
+model BrandMembership {
+  id        String              @id @default(cuid())
+  brandId   String
+  userId    String
+  role      BrandMembershipRole
+  createdAt DateTime            @default(now())
+  brand     Brand               @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([brandId, userId])
+  @@index([userId])
+}
+
+model SocialAccount {
+  id              String         @id @default(cuid())
+  userId          String
+  platform        SocialPlatform
+  platformUserId  String
+  handle          String
+  accessTokenEnc  String
+  refreshTokenEnc String?
+  tokenExpiresAt  DateTime?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  user            User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submissions     Submission[]
+
+  @@unique([platform, platformUserId])
+  @@index([userId])
+}
+
+model Campaign {
+  id                  String               @id @default(cuid())
+  brandId             String
+  title               String
+  brief               String
+  assetsUrl           String?
+  type                CampaignType
+  status              CampaignStatus       @default(DRAFT)
+  reviewStatus        CampaignReviewStatus @default(DRAFT)
+  reviewNote          String?
+  reviewedAt          DateTime?
+  reviewedById        String?
+  budgetSantim        Int
+  spentSantim         Int                  @default(0)
+  cpmSantim           Int?
+  flatFeeSantim       Int                  @default(0)
+  minViews            Int
+  capPerPostSantim    Int?
+  capPerCreatorSantim Int?
+  minEtSharePct       Int                  @default(0)
+  maxSubsPerDay       Int?
+  categories          String[]             @default([])
+  languages           String[]             @default([])
+  depositRefCode      String               @unique
+  publicReportToken   String               @unique
+  rightsConfirmedAt   DateTime?
+  endsAt              DateTime
+  isFeatured          Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  brand               Brand                @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  reviewedBy          User?                @relation("CampaignReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  submissions         Submission[]
+  ledgerEntries       LedgerEntry[]
+  telegramDeliveries  TelegramDelivery[]
+
+  @@index([brandId, status])
+  @@index([reviewStatus])
+  @@index([status, endsAt])
+}
+
+model Submission {
+  id              String           @id @default(cuid())
+  campaignId      String
+  userId          String
+  socialAccountId String
+  platform        SocialPlatform
+  postUrl         String
+  platformPostId  String?
+  status          SubmissionStatus @default(PENDING_REVIEW)
+  rejectionReason String?
+  baselineViews   Int?
+  finalViews      Int?
+  etSharePct      Int?
+  payoutSantim    Int?
+  submittedAt     DateTime         @default(now())
+  approvedAt      DateTime?
+  settledAt       DateTime?
+  campaign        Campaign         @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  socialAccount   SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
+  ledgerEntries   LedgerEntry[]
+  appeals         Appeal[]
+
+  @@unique([campaignId, postUrl])
+  @@index([userId, status])
+  @@index([campaignId, status])
+}
+
+model LedgerEntry {
+  id           String             @id @default(cuid())
+  campaignId   String?
+  userId       String?
+  submissionId String?
+  withdrawalId String?
+  entryType    LedgerEntryType
+  amountSantim Int
+  note         String?
+  createdAt    DateTime           @default(now())
+  campaign     Campaign?          @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user         User?              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submission   Submission?        @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  withdrawal   WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([campaignId])
+  @@index([entryType])
+}
+
+model WithdrawalRequest {
+  id            String           @id @default(cuid())
+  userId        String
+  amountSantim  Int
+  telebirrPhone String
+  status        WithdrawalStatus @default(PENDING)
+  providerRef   String?
+  failureReason String?
+  processedById String?
+  createdAt     DateTime         @default(now())
+  processedAt   DateTime?
+  user          User             @relation("WithdrawalRequester", fields: [userId], references: [id], onDelete: Restrict)
+  processedBy   User?            @relation("WithdrawalProcessor", fields: [processedById], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  @@index([userId, status])
+  @@index([processedById])
+}
+
+model TelegramDelivery {
+  id         String         @id @default(cuid())
+  campaignId String
+  userId     String
+  status     DeliveryStatus @default(QUEUED)
+  error      String?
+  sentAt     DateTime?
+  campaign   Campaign       @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, userId])
+  @@index([status])
+}
+
+model Appeal {
+  id           String       @id @default(cuid())
+  submissionId String
+  userId       String
+  reason       String
+  status       AppealStatus @default(OPEN)
+  adminNote    String?
+  resolvedById String?
+  createdAt    DateTime     @default(now())
+  resolvedAt   DateTime?
+  submission   Submission   @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  user         User         @relation("AppealUser", fields: [userId], references: [id], onDelete: Restrict)
+  resolvedBy   User?        @relation("AppealResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, status])
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

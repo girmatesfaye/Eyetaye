@@ -91,5 +91,7 @@ Designed primarily for Ethiopian creators on mid-range Android phones over 3G/4G
   - Main content container with generous whitespace (`max-w-6xl`).
 - **Admin (`/admin`):**
   - Dedicated desktop-first sidebar layout for Moderation Queue, Campaigns, Withdrawal Queue, Appeals, and Ledger Exports.
+- **Brand workspace (`/brand`):**
+  - Authenticated workspace for campaign overview, campaign drafts and review state, funding instructions, performance, and settlement. Brand data is always scoped to the signed-in user's BrandMembership.
 - **Brand Public Report (`/report/[token]`):**
   - Clean standalone single-column executive layout with zero login chrome, optimized for sharing on Telegram or WhatsApp.

@@ -12,7 +12,9 @@ Build the responsive mobile-first navigation shell. KlipET's web interface is En
    - **Desktop (`>= md`):**
    - Fixed Left Sidebar (`240px`) with brand mark, primary nav links, theme toggle, and user summary.
 3. Build the **Admin Shell** (`components/layout/admin-shell.tsx`) with desktop sidebar links: Overview, Campaigns, Moderation Queue, Withdrawals, Appeals, Reconciliation.
-4. Add placeholder pages for `/discover`, `/clips`, `/wallet`, `/profile`, and `/admin` to verify routing and layout.
+4. Build a role-specific **Brand Shell** for `/brand/**` with workspace overview, Campaigns, and account navigation. Match creator-shell mobile/desktop responsiveness while keeping brand navigation separate from creator and admin navigation.
+5. Add placeholder pages for `/discover`, `/clips`, `/wallet`, `/profile`, `/admin`, and `/brand` to verify routing and layout.
+6. Connect the logout control to the auth logout action when Feature 04 is implemented; do not leave a disabled logout button in the completed authenticated shell.
 
 ## Check When Done
 
@@ -20,4 +22,12 @@ Build the responsive mobile-first navigation shell. KlipET's web interface is En
 - No locale cookie, locale provider, or language toggle is present.
 - Mobile view displays both the Bottom Tab Bar and the Top Header + Drawer cleanly.
 - Desktop view displays the Left Sidebar and hides the Bottom Tab Bar.
+- Brand users see only the Brand Shell and brand navigation; creator and admin navigation is not mixed into it.
+- Logout clears the authenticated session after Feature 04 is available.
 - `npm run build` passes.
+
+## Current Implementation Status
+
+- Creator and admin shells and placeholder routes exist.
+- The Discover route and other feature pages are placeholders, not functional feature implementations.
+- The brand shell is planned but not implemented. The creator-shell logout control is currently disabled pending authentication.
