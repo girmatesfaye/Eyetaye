@@ -8,7 +8,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Complete end-to-end OAuth provider verification for TikTok, Instagram Professional, and YouTube credentials, callbacks, uniqueness, and live database unlink protection.
+- Implement and verify Feature 08 Telegram bot and alert foundations.
 
 ## Completed
 
@@ -24,14 +24,15 @@ Update this file whenever the current phase, active feature, or implementation s
 - TikTok OAuth now generates an S256 PKCE verifier/challenge, stores the verifier in an HTTP-only short-lived cookie, and sends `code_verifier` during token exchange. The local development server was restarted and is serving the updated implementation at port 3000.
 - Database migrations applied successfully on 2026-11-28: `20261127170000_init`, `20261128090224_auth_email_verification`, and `20261128120000_brand_workspaces_and_campaign_review`. `prisma migrate status` reports the database schema is up to date.
 - Auth verification on 2026-11-28: a temporary creator account was successfully registered through `/api/auth/register`, then authenticated through `/api/auth/login` with the same password. Both requests returned `200`; the bcrypt hash was present and session payload returned `CREATOR`. The temporary account was removed afterward.
+- Feature 07 pg-boss worker setup: installed `pg-boss` and `dotenv`, added cached typed queue helpers in `lib/queue.ts`, added four typed queue payloads, created the standalone `worker/index.ts` process and `npm run worker` script, registered all queues and the 15-minute campaign settlement cron, and added an admin-only test enqueue route. Live PostgreSQL startup, real test-job pickup, stub logging, and SIGINT shutdown behavior were verified; lint, strict TypeScript, and production build pass.
 
 ## In Progress
 
-- End-to-end OAuth verification requires provider credentials and live PostgreSQL callback testing. Local/provider configuration is not yet complete.
+- Feature 08 Telegram bot and alerts: implementation not started.
 
 ## Next Up
 
-1. `07-pg-boss-worker-setup.md`
+1. `08-telegram-bot-and-alerts.md`
 
 After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 
@@ -60,3 +61,4 @@ After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 - Feature 04 implemented JWT/password/Telegram/TOTP auth, brand owner registration, protected routes, auth pages, and working creator logout. Prisma migration `20261128090224_auth_email_verification` was created and applied; a later status check could not reach the configured Prisma PostgreSQL host.
 - Feature 05 uses the existing profile fields in `User`; configure `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` to enable deep links. Profile content is rendered behind Suspense for Next.js 16 Cache Components.
 - Feature 06 implemented the OAuth foundation for TikTok, Instagram Professional, and YouTube, including AES-256-GCM token encryption and provider-specific stats/refresh clients. Live callback verification and provider credential setup remain pending.
+- Feature 07 pg-boss worker setup was completed with typed queue helpers, explicit queue creation, the standalone worker process, cron scheduling, test enqueueing, and verified live PostgreSQL job pickup and graceful shutdown.
