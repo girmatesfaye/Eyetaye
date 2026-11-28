@@ -8,7 +8,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Finish Feature 04 auth hardening and end-to-end verification for Email, Telegram, Brand registration, route protection, and Admin TOTP.
+- Complete end-to-end OAuth provider verification for TikTok, Instagram Professional, and YouTube credentials, callbacks, uniqueness, and live database unlink protection.
 
 ## Completed
 
@@ -19,14 +19,19 @@ Update this file whenever the current phase, active feature, or implementation s
 - English-only migration: removed runtime locale dictionaries, provider, cookie handling, and language controls; revised project and downstream feature documentation. Preserved campaign content-language targeting separately from interface language.
 - Feature 03 brand schema implementation: added `BRAND`, brand memberships, campaign ownership, campaign review lifecycle, regenerated Prisma Client, and added a data-preserving follow-up migration. Prisma validation, lint, TypeScript, and production build pass.
 - Feature 04 auth foundation: HTTP-only JWT sessions, bcrypt passwords, Telegram HMAC verification, Zod input validation, login registration and logout routes, brand owner transactions, Admin TOTP verification, role route protection, and English auth pages implemented.
+- Feature 05 creator profile: profile APIs, Ethiopian Telebirr phone normalization, category/language preferences, linked social-account status, Telegram link-token generation, and the session-dismissible Telegram banner are implemented. Lint, TypeScript, and production build pass; no Prisma migration was needed.
+- Feature 06 social OAuth foundation: AES-256-GCM token encryption, TikTok/Instagram/YouTube OAuth start and callback routes, encrypted token upserts, provider stats/refresh clients, uniqueness conflict handling, ownership-safe unlink protection, and profile Connect cards implemented. Profile API no longer returns masked token fields. Lint, strict TypeScript, Prisma generation, and the Next.js 16 production build pass.
+- TikTok OAuth now generates an S256 PKCE verifier/challenge, stores the verifier in an HTTP-only short-lived cookie, and sends `code_verifier` during token exchange. The local development server was restarted and is serving the updated implementation at port 3000.
+- Database migrations applied successfully on 2026-11-28: `20261127170000_init`, `20261128090224_auth_email_verification`, and `20261128120000_brand_workspaces_and_campaign_review`. `prisma migrate status` reports the database schema is up to date.
+- Auth verification on 2026-11-28: a temporary creator account was successfully registered through `/api/auth/register`, then authenticated through `/api/auth/login` with the same password. Both requests returned `200`; the bcrypt hash was present and session payload returned `CREATOR`. The temporary account was removed afterward.
 
 ## In Progress
 
-- End-to-end auth verification against PostgreSQL and production credentials. The auth migration was created and database application is ready, but the configured `db.prisma.io` server was unreachable during the status check.
+- End-to-end OAuth verification requires provider credentials and live PostgreSQL callback testing. Local/provider configuration is not yet complete.
 
 ## Next Up
 
-1. `05-creator-profile-and-telebirr.md`
+1. `07-pg-boss-worker-setup.md`
 
 After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 
@@ -53,3 +58,5 @@ After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 - Feature 03 now models Brand workspaces and campaign reviews. The migration backfills existing campaign names into Brand rows. `prisma migrate dev` could not run because `.env` has no `DATABASE_URL`; database application is still pending. Prisma Client generation, schema validation, lint, TypeScript, and production build all passed.
 - Brand self-service login/workspaces are in v1 product scope but are not yet available in code. Feature 03 and Feature 04 must implement the foundation before Feature 17's workspace flow; admin review and public-report extensions are specified in Features 09 and 16.
 - Feature 04 implemented JWT/password/Telegram/TOTP auth, brand owner registration, protected routes, auth pages, and working creator logout. Prisma migration `20261128090224_auth_email_verification` was created and applied; a later status check could not reach the configured Prisma PostgreSQL host.
+- Feature 05 uses the existing profile fields in `User`; configure `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` to enable deep links. Profile content is rendered behind Suspense for Next.js 16 Cache Components.
+- Feature 06 implemented the OAuth foundation for TikTok, Instagram Professional, and YouTube, including AES-256-GCM token encryption and provider-specific stats/refresh clients. Live callback verification and provider credential setup remain pending.

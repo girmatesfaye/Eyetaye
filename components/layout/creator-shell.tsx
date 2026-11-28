@@ -23,6 +23,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
+import { TelegramConnectBanner } from "@/components/layout/telegram-connect-banner";
 import { cn } from "@/lib/utils";
 
 const creatorLinks = [
@@ -154,6 +155,7 @@ export function CreatorShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 pb-24 pt-6 sm:px-6 md:ml-60 md:min-h-screen md:px-10 md:pb-10 md:pt-10">
+        <TelegramConnectBanner />
         {children}
       </main>
 
