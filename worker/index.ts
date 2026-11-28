@@ -30,11 +30,9 @@ async function start(): Promise<void> {
   await boss.work<TelegramCampaignBroadcastPayload>(
     "telegram-campaign-broadcast",
     async (jobs: Job<TelegramCampaignBroadcastPayload>[]) => {
+      const { runTelegramCampaignBroadcast } = await import("./jobs/telegram-broadcast");
       for (const job of jobs) {
-        console.log("[pg-boss] Telegram campaign broadcast stub", {
-          jobId: job.id,
-          campaignId: job.data.campaignId,
-        });
+        await runTelegramCampaignBroadcast(job.data.campaignId);
       }
     },
   );

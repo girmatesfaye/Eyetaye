@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "@/components/layout/section-placeholder";
+import { CampaignManagement } from "@/components/admin/campaign-management";
 
 export default function AdminCampaignsPage() {
-  return <SectionPlaceholder page="adminCampaigns" />;
+  return <CampaignManagement />;
 }

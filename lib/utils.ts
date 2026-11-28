@@ -9,3 +9,10 @@ export function formatEtb(santim: number): string {
 
 	return `${amount} ETB`;
 }
+
+export function formatEtbInput(santim: number): string {
+	return new Intl.NumberFormat("en-ET", {
+		maximumFractionDigits: 2,
+		useGrouping: false,
+	}).format(santim / 100);
+}
