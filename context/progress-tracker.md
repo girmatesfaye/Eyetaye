@@ -8,7 +8,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Implement and verify Feature 11 clip submission and baseline views.
+- Implement and verify Feature 12 admin moderation and appeals.
 
 ## Completed
 
@@ -31,6 +31,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - Runtime verification on 2026-11-28: applied the database migrations, regenerated Prisma Client, and restarted Next.js. `/profile` redirects unauthenticated users normally, `/api/admin/campaigns` returns `401` for unauthenticated requests, and the stale `submittedBy` Prisma validation error is cleared. Production build and migration status pass.
 - Feature 10 creator discovery and campaign detail: added public `GET /api/campaigns` filters for type, platform, content language, category, title search, and section; public details include only the signed-in creator's own submissions. Discover follows the reference marketplace structure with a scoped graphite/coral palette, category tabs, Instagram/TikTok/YouTube platform icon filters beside search, image-led Featured and New rails, an All grid, ETB rates, remaining-budget bars, and urgency states. Campaigns now store eligible platforms using the existing `SocialPlatform` enum; older campaigns with an empty platform list remain eligible for all platforms. Admin create/edit includes platform targeting. Migrations `20261129003835_add_campaign_cover_image` and `20261129005649_add_campaign_platform_targeting` are applied. Four development preview campaigns (MUSIC, CLIPPING, UGC, LOGO) are seeded with Unsplash covers; associated ledger rows are labeled simulated development funding and were created only for this preview dataset. The seed command is development-guarded and idempotent. Recognized transient database connection errors render retryable pages or return `503`; other Prisma errors remain visible. TypeScript, lint, production build, database seed/idempotence, and public API privacy/platform filter checks pass.
 - Prisma runtime incident: `/api/campaigns?type=LOGO` on port 3000 returned `500` because the long-running Next.js dev process retained a Prisma model bundle from before `Campaign.platforms` was generated. The current generated client and database query were valid. Restarted the stale dev process; the same endpoint now returns `200` and includes `platforms`. Production build also passes.
+- Feature 11 clip submission and baseline views: added an authenticated creator-only POST route with Telebirr, ban, campaign lifecycle/budget/platform, active OAuth ownership, post-age, duplicate, and Ethiopia-day `maxSubsPerDay` checks. Provider clients now require provider-supplied owner/publish data; TikTok verifies the token's `open_id`. Submissions persist provider view counts as `baselineViews`, `PENDING_REVIEW`, and `0` santim payout. Added the campaign-detail submission modal/readiness checklist and private status-grouped My Clips view; pending, approved, and rejected clips show `0 ETB`, rejected clips show their reason and link to Appeals, and settled clips show final views/earnings. Migration `20261129100000_unique_campaign_platform_post` is applied and Prisma status is up to date. TypeScript, lint, production build, unauthenticated API guard (`401`), campaign APIs, and mobile heading layout checks pass; lint retains the existing profile-settings warning. Appeals page/form implementation remains in Feature 12.
 
 ## In Progress
 
@@ -38,7 +39,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-1. `11-clip-submission-and-baseline-views.md`
+1. `12-admin-moderation-and-appeals.md`
 
 After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 
@@ -73,3 +74,4 @@ After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 - Feature 10 now distinguishes temporary DNS/network failures such as `EAI_AGAIN` from an empty campaign result. The Discover UI preserves the current filters and offers retry; public campaign APIs respond with `503` and `Retry-After` for transient DB connectivity failures.
 - The Feature 10 development seed is repeatable: a second run created zero records and confirmed all four campaign/deposit pairs already existed.
 - Feature 10 platform filter API checks return 4 campaigns for All, 3 for TikTok, 3 for Instagram, and 2 for YouTube based on seeded campaign targeting.
+- Feature 11 submission limits count submissions from the current Ethiopia calendar day (`Africa/Addis_Ababa`). Live provider ownership/date behavior still depends on valid platform OAuth credentials and provider API access; the local unauthenticated route guard was verified without a live OAuth submission.

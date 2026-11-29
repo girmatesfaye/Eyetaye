@@ -4,8 +4,14 @@ import type { SocialStatsClient } from "./types";
 
 const client: SocialStatsClient = {
   parsePostId(url: string) {
-    const match = url.match(/(?:youtube\.com\/shorts\/|youtu\.be\/)([A-Za-z0-9_-]+)/);
-    return match?.[1] ?? null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname === "youtu.be") return parsed.pathname.match(/^\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
+      if (parsed.hostname !== "youtube.com" && !parsed.hostname.endsWith(".youtube.com")) return null;
+      return parsed.pathname.match(/^\/shorts\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
+    } catch {
+      return null;
+    }
   },
 
   async fetchPostStats(account, postId) {
@@ -16,12 +22,13 @@ const client: SocialStatsClient = {
     const data = await response.json() as { items?: Array<{ id: string; snippet?: { publishedAt?: string; channelId?: string }; statistics?: { viewCount?: string } }> };
     const video = data.items?.[0];
     if (!video) throw new Error("YouTube Short was not found.");
+    if (!video.snippet?.channelId || !video.snippet.publishedAt) throw new Error("YouTube did not return complete post ownership and publish details.");
 
     return {
-      ownerId: video.snippet?.channelId ?? account.platformUserId,
+      ownerId: video.snippet.channelId,
       views: Number(video.statistics?.viewCount ?? 0),
       etSharePct: null,
-      publishedAt: video.snippet?.publishedAt ? new Date(video.snippet.publishedAt) : account.createdAt,
+      publishedAt: new Date(video.snippet.publishedAt),
     };
   },
 

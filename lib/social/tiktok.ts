@@ -4,14 +4,26 @@ import type { SocialStatsClient } from "./types";
 
 const client: SocialStatsClient = {
   parsePostId(url: string) {
-    const match = url.match(/(?:video|v)\/([0-9]+)/);
-    if (match?.[1]) return match[1];
-    const shortMatch = url.match(/(?:\/|@)[^/?]+\/video\/([0-9]+)/);
-    return shortMatch?.[1] ?? null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname !== "tiktok.com" && !parsed.hostname.endsWith(".tiktok.com")) return null;
+      return parsed.pathname.match(/\/video\/([0-9]+)/)?.[1] ?? null;
+    } catch {
+      return null;
+    }
   },
 
   async fetchPostStats(account, postId) {
     const accessToken = decrypt(account.accessTokenEnc);
+    const profileResponse = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (!profileResponse.ok) throw new Error("TikTok could not verify the linked account.");
+    const profile = await profileResponse.json() as { data?: { user?: { open_id?: string } } };
+    const ownerId = profile.data?.user?.open_id;
+    if (!ownerId) throw new Error("TikTok did not return the linked account ID.");
+
     const response = await fetch("https://open.tiktokapis.com/v2/video/query/?fields=id,create_time,view_count", {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
@@ -24,11 +36,13 @@ const client: SocialStatsClient = {
     const video = data.data?.videos?.[0];
     if (!video) throw new Error("TikTok post was not found.");
 
+    if (!video.create_time) throw new Error("TikTok did not return the post publish time.");
+
     return {
-      ownerId: account.platformUserId,
+      ownerId,
       views: video.view_count ?? 0,
       etSharePct: null,
-      publishedAt: video.create_time ? new Date(video.create_time * 1000) : account.createdAt,
+      publishedAt: new Date(video.create_time * 1000),
     };
   },
 

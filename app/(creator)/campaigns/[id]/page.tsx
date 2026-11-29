@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Check, Download, MapPin, X } from "lucide-react";
 import { CampaignCountdown } from "@/components/campaigns/campaign-countdown";
+import { ClipSubmissionDialog } from "@/components/campaigns/clip-submission-dialog";
 import { getSession } from "@/lib/auth/server";
 import { getPublicCampaignDetails, isTransientDatabaseConnectionError } from "@/lib/campaigns/public";
+import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
 
 function safeAssetUrl(value: string | null) {
@@ -34,6 +36,7 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
 async function CampaignDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, session] = await Promise.all([params, getSession()]);
   const creatorId = session?.role === "CREATOR" ? session.userId : undefined;
+  const isCreator = Boolean(creatorId);
   let campaign: Awaited<ReturnType<typeof getPublicCampaignDetails>> | null;
   try {
     campaign = await getPublicCampaignDetails(id, creatorId);
@@ -49,8 +52,20 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   }
   if (!campaign) notFound();
 
+  const creator = creatorId
+    ? await prisma.user.findUnique({
+        where: { id: creatorId },
+        select: {
+          telebirrPhone: true,
+          socialAccounts: {
+            where: { isActive: true },
+            select: { id: true, platform: true, handle: true },
+          },
+        },
+      })
+    : null;
+
   const assetUrl = safeAssetUrl(campaign.assetsUrl);
-  const isCreator = session?.role === "CREATOR";
   const urgent = campaign.remainingBudgetPercent < 25;
 
   return (
@@ -69,9 +84,9 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           {urgent && <span className="rounded-xl bg-warning/15 px-2.5 py-1 text-xs font-bold text-warning">Less than 25% of budget left</span>}
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-3xl">
+          <div className="min-w-0 max-w-3xl">
             <p className="text-sm font-semibold text-copy-muted">{campaign.brand.name}</p>
-            <h1 className="mt-2 text-3xl font-bold leading-tight text-copy-primary sm:text-4xl">{campaign.title}</h1>
+            <h1 className="mt-2 break-words text-2xl font-bold leading-tight text-copy-primary sm:text-4xl">{campaign.title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 text-sm text-copy-secondary">
             <span>Time left</span>
@@ -165,9 +180,18 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           )}
 
           <div className="space-y-2">
-            <Link href={isCreator ? `/clips?campaignId=${encodeURIComponent(campaign.id)}` : "/sign-in"} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-              Submit Clip <ArrowUpRight className="size-4" aria-hidden="true" />
-            </Link>
+            {isCreator ? (
+              <ClipSubmissionDialog
+                campaignId={campaign.id}
+                accounts={creator?.socialAccounts ?? []}
+                hasTelebirrPhone={Boolean(creator?.telebirrPhone)}
+                canSubmit={campaign.remainingBudgetSantim > 0 && campaign.endsAt > new Date()}
+              />
+            ) : (
+              <Link href="/sign-in" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                Sign in to submit <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
             {!isCreator && <p className="text-center text-xs leading-5 text-copy-muted">Sign in with a creator account to submit a clip.</p>}
           </div>
         </aside>

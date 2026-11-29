@@ -224,6 +224,7 @@ model Submission {
   appeals         Appeal[]
 
   @@unique([campaignId, postUrl])
+  @@unique([campaignId, platformPostId])
   @@index([userId, status])
   @@index([campaignId, status])
 }

@@ -4,8 +4,13 @@ import type { SocialStatsClient } from "./types";
 
 const client: SocialStatsClient = {
   parsePostId(url: string) {
-    const match = url.match(/instagram\.com\/reels?\/([A-Za-z0-9_-]+)/);
-    return match?.[1] ?? null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname !== "instagram.com" && !parsed.hostname.endsWith(".instagram.com")) return null;
+      return parsed.pathname.match(/^\/(?:reel|reels)\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
+    } catch {
+      return null;
+    }
   },
 
   async fetchPostStats(account, postId) {
@@ -15,11 +20,12 @@ const client: SocialStatsClient = {
     if (!response.ok) throw new Error("Instagram could not return post statistics.");
 
     const data = await response.json() as { id: string; timestamp?: string; views?: number; owner?: { id?: string } };
+    if (!data.owner?.id || !data.timestamp) throw new Error("Instagram did not return complete post ownership and publish details.");
     return {
-      ownerId: data.owner?.id ?? account.platformUserId,
+      ownerId: data.owner.id,
       views: data.views ?? 0,
       etSharePct: null,
-      publishedAt: data.timestamp ? new Date(data.timestamp) : account.createdAt,
+      publishedAt: new Date(data.timestamp),
     };
   },
 
