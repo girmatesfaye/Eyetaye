@@ -84,6 +84,18 @@
   --state-warning: #B45309;
   --state-error: #C62828;
   --radius: 0.75rem;
+  --market-bg: #171717;
+  --market-surface: #232323;
+  --market-elevated: #2A2A2A;
+  --market-subtle: #343434;
+  --market-border: #3B3B3B;
+  --market-border-subtle: #303030;
+  --market-copy: #F5F5F5;
+  --market-copy-secondary: #D0D0D0;
+  --market-copy-muted: #A0A0A0;
+  --market-accent: #F23B65;
+  --market-accent-hover: #FF557A;
+  --market-accent-dim: rgba(242, 59, 101, 0.16);
 }
 
 .dark {
@@ -105,6 +117,31 @@
   --state-success: #6EE7B7;
   --state-warning: #FBBF24;
   --state-error: #F87171;
+}
+
+body:has([data-marketplace]) {
+  --bg-base: var(--market-bg);
+  --bg-surface: var(--market-surface);
+  --bg-elevated: var(--market-elevated);
+  --bg-subtle: var(--market-subtle);
+  --border-default: var(--market-border);
+  --border-subtle: var(--market-border-subtle);
+  --text-primary: var(--market-copy);
+  --text-secondary: var(--market-copy-secondary);
+  --text-muted: var(--market-copy-muted);
+  --accent-primary: var(--market-accent);
+  --accent-primary-hover: var(--market-accent-hover);
+  --accent-soft: #F7A6B8;
+  --accent-primary-dim: var(--market-accent-dim);
+  --text-on-brand: #FFFFFF;
+  --state-success: #69D39A;
+  --state-warning: #FFC15C;
+  --state-error: #FF728C;
+  background-color: var(--market-bg);
+}
+
+[data-creator-shell]:has([data-marketplace]) > main {
+  max-width: none;
 }
 
 @layer base {

@@ -20,6 +20,7 @@ import { formatEtb, formatEtbInput } from "@/lib/utils";
 type CampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
 type CampaignType = "CLIPPING" | "MUSIC" | "LOGO" | "UGC";
+type SocialPlatform = "TIKTOK" | "INSTAGRAM" | "YOUTUBE";
 
 type Person = { id: string; email: string | null; telegramUsername: string | null };
 
@@ -29,6 +30,7 @@ type Campaign = {
   title: string;
   brief: string;
   assetsUrl: string | null;
+  coverImageUrl: string | null;
   type: CampaignType;
   status: CampaignStatus;
   reviewStatus: ReviewStatus;
@@ -45,6 +47,7 @@ type Campaign = {
   maxSubsPerDay: number | null;
   categories: string[];
   languages: string[];
+  platforms: SocialPlatform[];
   depositRefCode: string;
   publicReportToken: string;
   rightsConfirmedAt: string | null;
@@ -64,6 +67,7 @@ type CampaignForm = {
   title: string;
   brief: string;
   assetsUrl: string;
+  coverImageUrl: string;
   type: CampaignType;
   budgetEtb: string;
   cpmEtb: string;
@@ -75,6 +79,7 @@ type CampaignForm = {
   maxSubsPerDay: string;
   categories: string;
   languages: string;
+  platforms: SocialPlatform[];
   endsAt: string;
   isFeatured: boolean;
   rightsConfirmed: boolean;
@@ -99,6 +104,7 @@ function emptyForm(brandId = ""): CampaignForm {
     title: "",
     brief: "",
     assetsUrl: "",
+    coverImageUrl: "",
     type: "CLIPPING",
     budgetEtb: "",
     cpmEtb: "",
@@ -110,6 +116,7 @@ function emptyForm(brandId = ""): CampaignForm {
     maxSubsPerDay: "",
     categories: "",
     languages: "",
+    platforms: [],
     endsAt: "",
     isFeatured: false,
     rightsConfirmed: false,
@@ -123,6 +130,7 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     title: campaign.title,
     brief: campaign.brief,
     assetsUrl: campaign.assetsUrl ?? "",
+    coverImageUrl: campaign.coverImageUrl ?? "",
     type: campaign.type,
     budgetEtb: formatEtbInput(campaign.budgetSantim),
     cpmEtb: campaign.cpmSantim === null ? "" : formatEtbInput(campaign.cpmSantim),
@@ -134,6 +142,7 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     maxSubsPerDay: campaign.maxSubsPerDay === null ? "" : String(campaign.maxSubsPerDay),
     categories: campaign.categories.join(", "),
     languages: campaign.languages.join(", "),
+    platforms: campaign.platforms,
     endsAt: toLocalInput(new Date(campaign.endsAt)),
     isFeatured: campaign.isFeatured,
     rightsConfirmed: Boolean(campaign.rightsConfirmedAt),
@@ -275,6 +284,7 @@ export function CampaignManagement() {
         title: form.title,
         brief: form.brief,
         assetsUrl: form.assetsUrl || null,
+        coverImageUrl: form.coverImageUrl || null,
         type: form.type,
         budgetSantim,
         cpmSantim: parseEtb(form.cpmEtb, "CPM", true),
@@ -286,6 +296,7 @@ export function CampaignManagement() {
         maxSubsPerDay: form.maxSubsPerDay ? Number(form.maxSubsPerDay) : null,
         categories: form.categories.split(",").map((value) => value.trim()).filter(Boolean),
         languages: form.languages.split(",").map((value) => value.trim()).filter(Boolean),
+        platforms: form.platforms,
         endsAt: new Date(form.endsAt).toISOString(),
         isFeatured: form.isFeatured,
         rightsConfirmed: form.rightsConfirmed,
@@ -436,6 +447,9 @@ export function CampaignManagement() {
                   <Field label="Asset pack URL">
                     <Input className={controlClass} type="url" value={form.assetsUrl} onChange={(event) => updateForm("assetsUrl", event.target.value)} placeholder="https://" />
                   </Field>
+                  <Field label="Campaign cover image URL">
+                    <Input className={controlClass} type="url" value={form.coverImageUrl} onChange={(event) => updateForm("coverImageUrl", event.target.value)} placeholder="https://" />
+                  </Field>
                 </div>
 
                 <Field label="Campaign brief">
@@ -454,6 +468,29 @@ export function CampaignManagement() {
                   <Field label="Categories (comma-separated)"><Input className={controlClass} value={form.categories} onChange={(event) => updateForm("categories", event.target.value)} placeholder="Music, Sports" /></Field>
                   <Field label="Content languages (comma-separated)"><Input className={controlClass} value={form.languages} onChange={(event) => updateForm("languages", event.target.value)} placeholder="Amharic, Afaan Oromoo" /></Field>
                 </div>
+
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-semibold text-copy-secondary">Eligible platforms</legend>
+                  <div className="flex flex-wrap gap-4">
+                    {(["TIKTOK", "INSTAGRAM", "YOUTUBE"] as const).map((platform) => (
+                      <label key={platform} className="inline-flex min-h-9 items-center gap-2 text-sm text-copy-secondary">
+                        <input
+                          className="size-4 accent-brand"
+                          type="checkbox"
+                          checked={form.platforms.includes(platform)}
+                          onChange={(event) => updateForm(
+                            "platforms",
+                            event.target.checked
+                              ? [...form.platforms, platform]
+                              : form.platforms.filter((item) => item !== platform),
+                          )}
+                        />
+                        {platform === "TIKTOK" ? "TikTok" : platform === "INSTAGRAM" ? "Instagram" : "YouTube"}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-copy-muted">No selection means the campaign accepts all three platforms.</p>
+                </fieldset>
 
                 <label className="flex items-start gap-2 text-sm text-copy-secondary">
                   <input className="mt-1 accent-brand" type="checkbox" checked={form.rightsConfirmed} onChange={(event) => updateForm("rightsConfirmed", event.target.checked)} />

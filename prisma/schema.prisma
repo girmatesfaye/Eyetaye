@@ -160,6 +160,7 @@ model Campaign {
   title               String
   brief               String
   assetsUrl           String?
+  coverImageUrl       String?
   type                CampaignType
   status              CampaignStatus       @default(DRAFT)
   reviewStatus        CampaignReviewStatus @default(DRAFT)
@@ -178,6 +179,7 @@ model Campaign {
   maxSubsPerDay       Int?
   categories          String[]             @default([])
   languages           String[]             @default([])
+  platforms           SocialPlatform[]     @default([])
   depositRefCode      String               @unique
   publicReportToken   String               @unique
   rightsConfirmedAt   DateTime?

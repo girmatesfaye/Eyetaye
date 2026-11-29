@@ -12,7 +12,7 @@ import {
   Video,
   LogOut,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -69,6 +69,16 @@ function CreatorLinks({ mobile = false, onNavigate }: { mobile?: boolean; onNavi
   });
 }
 
+function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
+  return (
+    <div aria-hidden="true" className={mobile ? "grid h-full grid-cols-4 gap-1" : "space-y-1"}>
+      {creatorLinks.map(({ label }) => (
+        <span key={label} className={mobile ? "mx-1 h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"} />
+      ))}
+    </div>
+  );
+}
+
 function SecondaryMenu() {
   const router = useRouter();
 
@@ -107,7 +117,7 @@ function SecondaryMenu() {
 
 export function CreatorShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-base text-copy-primary">
+    <div data-creator-shell className="min-h-screen bg-base text-copy-primary">
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-surface-border bg-surface/95 px-4 backdrop-blur md:hidden">
         <BrandMark />
         <div className="flex shrink-0 items-center gap-2">
@@ -139,7 +149,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
           Creator workspace
         </p>
         <nav aria-label="Creator navigation" className="space-y-1">
-          <CreatorLinks />
+          <Suspense fallback={<CreatorLinksFallback />}>
+            <CreatorLinks />
+          </Suspense>
         </nav>
         <div className="mt-auto space-y-5">
           <div className="flex items-center gap-2">
@@ -160,7 +172,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav aria-label="Creator navigation" className="fixed inset-x-0 bottom-0 z-40 grid h-[4.5rem] grid-cols-4 border-t border-surface-border bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <CreatorLinks mobile />
+        <Suspense fallback={<CreatorLinksFallback mobile />}>
+          <CreatorLinks mobile />
+        </Suspense>
       </nav>
     </div>
   );

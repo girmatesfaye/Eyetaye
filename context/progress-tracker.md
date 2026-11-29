@@ -8,7 +8,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Implement and verify Feature 10 creator discover and campaign detail.
+- Implement and verify Feature 11 clip submission and baseline views.
 
 ## Completed
 
@@ -29,6 +29,8 @@ Update this file whenever the current phase, active feature, or implementation s
 - Feature 08 Telegram bot and alerts: added a secret-token-verified webhook, deep-link creator account linking, English `/campaigns`, `/earnings`, and `/stop` commands, Telegram sendMessage and inline keyboard support, direct clip/payout notification helpers, targeted duplicate-safe campaign broadcasts, delivery status tracking, blocked-chat opt-outs, and 25-msg/s-throttling via `pg-boss`. Strict TypeScript and the Next.js 16 production build pass.
 - Feature 09 admin campaign management: added admin campaign listing/creation/editing, brand-visible review decisions, requested-change resubmission, immutable idempotent `BRAND_DEPOSIT` entries, rights/funding/approval publish guards, campaign-keyed Telegram broadcast enqueueing, and the admin campaign register with ETB inputs and public report-link copy. Admin API routes require an ADMIN session with verified 2FA. Migration `20261128150000_admin_campaign_review_operations` is applied; Prisma status is up to date. TypeScript, lint, and production build pass (lint retains one existing profile-settings warning).
 - Runtime verification on 2026-11-28: applied the database migrations, regenerated Prisma Client, and restarted Next.js. `/profile` redirects unauthenticated users normally, `/api/admin/campaigns` returns `401` for unauthenticated requests, and the stale `submittedBy` Prisma validation error is cleared. Production build and migration status pass.
+- Feature 10 creator discovery and campaign detail: added public `GET /api/campaigns` filters for type, platform, content language, category, title search, and section; public details include only the signed-in creator's own submissions. Discover follows the reference marketplace structure with a scoped graphite/coral palette, category tabs, Instagram/TikTok/YouTube platform icon filters beside search, image-led Featured and New rails, an All grid, ETB rates, remaining-budget bars, and urgency states. Campaigns now store eligible platforms using the existing `SocialPlatform` enum; older campaigns with an empty platform list remain eligible for all platforms. Admin create/edit includes platform targeting. Migrations `20261129003835_add_campaign_cover_image` and `20261129005649_add_campaign_platform_targeting` are applied. Four development preview campaigns (MUSIC, CLIPPING, UGC, LOGO) are seeded with Unsplash covers; associated ledger rows are labeled simulated development funding and were created only for this preview dataset. The seed command is development-guarded and idempotent. Recognized transient database connection errors render retryable pages or return `503`; other Prisma errors remain visible. TypeScript, lint, production build, database seed/idempotence, and public API privacy/platform filter checks pass.
+- Prisma runtime incident: `/api/campaigns?type=LOGO` on port 3000 returned `500` because the long-running Next.js dev process retained a Prisma model bundle from before `Campaign.platforms` was generated. The current generated client and database query were valid. Restarted the stale dev process; the same endpoint now returns `200` and includes `platforms`. Production build also passes.
 
 ## In Progress
 
@@ -36,7 +38,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-1. `10-creator-discover-and-campaign-detail.md`
+1. `11-clip-submission-and-baseline-views.md`
 
 After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 
@@ -67,3 +69,7 @@ After Features 09 and 16: `17-brand-workspace-and-campaign-management.md`.
 - Feature 06 implemented the OAuth foundation for TikTok, Instagram Professional, and YouTube, including AES-256-GCM token encryption and provider-specific stats/refresh clients. Live callback verification and provider credential setup remain pending.
 - Feature 07 pg-boss worker setup was completed with typed queue helpers, explicit queue creation, the standalone worker process, cron scheduling, test enqueueing, and verified live PostgreSQL job pickup and graceful shutdown.
 - Feature 09 migration was applied to the configured PostgreSQL database; the schema status is up to date. Campaign publishing can be retried if Telegram queueing is temporarily unavailable.
+- Feature 10 public campaign APIs return only live campaign fields; creator submissions are queried only for a verified creator session. Runtime checks confirmed the list returns `200` with four seeded campaigns, detail returns public cover data without exposing `mySubmissions` to visitors, and invalid filters return `400`.
+- Feature 10 now distinguishes temporary DNS/network failures such as `EAI_AGAIN` from an empty campaign result. The Discover UI preserves the current filters and offers retry; public campaign APIs respond with `503` and `Retry-After` for transient DB connectivity failures.
+- The Feature 10 development seed is repeatable: a second run created zero records and confirmed all four campaign/deposit pairs already existed.
+- Feature 10 platform filter API checks return 4 campaigns for All, 3 for TikTok, 3 for Instagram, and 2 for YouTube based on seeded campaign targeting.

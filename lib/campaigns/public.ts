@@ -1,0 +1,173 @@
+import "server-only";
+
+import { CampaignType, type Prisma } from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+
+export const campaignListQuerySchema = z.object({
+  type: z.enum(["ALL", "CLIPPING", "MUSIC", "LOGO", "UGC"]).default("ALL"),
+  platform: z.enum(["ALL", "TIKTOK", "INSTAGRAM", "YOUTUBE"]).default("ALL"),
+  q: z.string().trim().max(100).optional(),
+  language: z.string().trim().min(1).max(50).optional(),
+  category: z.string().trim().min(1).max(50).optional(),
+  section: z.enum(["featured", "new", "all"]).default("all"),
+});
+
+export const publicCampaignSelect = {
+  id: true,
+  title: true,
+  coverImageUrl: true,
+  type: true,
+  categories: true,
+  languages: true,
+  platforms: true,
+  budgetSantim: true,
+  spentSantim: true,
+  cpmSantim: true,
+  flatFeeSantim: true,
+  capPerPostSantim: true,
+  minEtSharePct: true,
+  endsAt: true,
+  createdAt: true,
+  isFeatured: true,
+  brand: { select: { name: true } },
+} satisfies Prisma.CampaignSelect;
+
+const publicCampaignDetailSelect = {
+  ...publicCampaignSelect,
+  brief: true,
+  assetsUrl: true,
+  minViews: true,
+  capPerPostSantim: true,
+  capPerCreatorSantim: true,
+  minEtSharePct: true,
+  maxSubsPerDay: true,
+} satisfies Prisma.CampaignSelect;
+
+export type CampaignListQuery = z.infer<typeof campaignListQuerySchema>;
+
+const transientConnectionCodes = new Set([
+  "EAI_AGAIN",
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "P1001",
+  "P1002",
+  "P1017",
+]);
+
+export function isTransientDatabaseConnectionError(error: unknown): boolean {
+  const pending = [error];
+  const visited = new Set<object>();
+
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (!current || typeof current !== "object" || visited.has(current)) continue;
+    visited.add(current);
+
+    const details = current as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof details.code === "string" && transientConnectionCodes.has(details.code)) return true;
+    const message = details.message;
+    if (typeof message === "string" && [...transientConnectionCodes].some((code) => message.includes(code))) return true;
+    if (details.cause && typeof details.cause === "object") pending.push(details.cause);
+  }
+
+  return false;
+}
+
+function withRemainingBudget<T extends { budgetSantim: number; spentSantim: number }>(campaign: T) {
+  return {
+    ...campaign,
+    remainingBudgetSantim: campaign.budgetSantim - campaign.spentSantim,
+    remainingBudgetPercent: campaign.budgetSantim > 0
+      ? Math.max(0, Math.min(100, Math.round(((campaign.budgetSantim - campaign.spentSantim) / campaign.budgetSantim) * 100)))
+      : 0,
+  };
+}
+
+export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> = { type: "ALL", platform: "ALL" }) {
+  const campaigns = await prisma.campaign.findMany({
+    where: {
+      status: "LIVE",
+      ...(filters.type && filters.type !== "ALL" ? { type: filters.type as CampaignType } : {}),
+      ...(filters.platform && filters.platform !== "ALL"
+        ? { OR: [{ platforms: { isEmpty: true } }, { platforms: { has: filters.platform } }] }
+        : {}),
+      ...(filters.q ? { title: { contains: filters.q, mode: "insensitive" } } : {}),
+      ...(filters.language ? { languages: { has: filters.language } } : {}),
+      ...(filters.category ? { categories: { has: filters.category } } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+    select: publicCampaignSelect,
+  });
+
+  return campaigns.map(withRemainingBudget);
+}
+
+export async function getPublicCampaignFacets() {
+  const campaigns = await prisma.campaign.findMany({
+    where: { status: "LIVE" },
+    select: { categories: true, languages: true },
+  });
+  const categories = [...new Set(campaigns.flatMap((campaign) => campaign.categories))].sort((a, b) => a.localeCompare(b));
+  const languages = [...new Set(campaigns.flatMap((campaign) => campaign.languages))].sort((a, b) => a.localeCompare(b));
+  return { categories, languages };
+}
+
+export async function getPublicDiscoverData(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category">) {
+  try {
+    const [campaigns, facets] = await Promise.all([
+      listPublicCampaigns(filters),
+      getPublicCampaignFacets(),
+    ]);
+    return { campaigns, facets, unavailable: false as const };
+  } catch (error) {
+    if (!isTransientDatabaseConnectionError(error)) throw error;
+    return {
+      campaigns: [],
+      facets: { categories: [], languages: [] },
+      unavailable: true as const,
+    };
+  }
+}
+
+export async function getPublicCampaignDetails(id: string, creatorId?: string) {
+  const submissionsPromise = creatorId
+    ? prisma.submission.findMany({
+        where: { campaignId: id, userId: creatorId },
+        orderBy: { submittedAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          postUrl: true,
+          rejectionReason: true,
+          submittedAt: true,
+          finalViews: true,
+          payoutSantim: true,
+        },
+      })
+    : Promise.resolve(undefined);
+
+  const [campaign, mySubmissions] = await Promise.all([
+    prisma.campaign.findFirst({
+      where: { id, status: "LIVE" },
+      select: publicCampaignDetailSelect,
+    }),
+    submissionsPromise,
+  ]);
+  if (!campaign) return null;
+
+  return {
+    ...withRemainingBudget(campaign),
+    ...(creatorId ? { mySubmissions } : {}),
+  };
+}
+
+export function campaignsForSection<T extends { isFeatured: boolean }>(
+  campaigns: T[],
+  section: CampaignListQuery["section"],
+) {
+  if (section === "featured") return campaigns.filter((campaign) => campaign.isFeatured);
+  if (section === "new") return campaigns.slice(0, 12);
+  return campaigns;
+}

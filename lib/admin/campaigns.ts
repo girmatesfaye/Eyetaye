@@ -7,11 +7,13 @@ import { prisma } from "@/lib/prisma";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
 const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
+const optionalCoverUrlSchema = z.union([z.url({ protocol: /^https$/ }), z.literal("")]).nullable().optional();
 
 const campaignFieldsSchema = z.object({
   title: z.string().trim().min(3).max(120),
   brief: z.string().trim().min(10).max(8000),
   assetsUrl: optionalUrlSchema,
+  coverImageUrl: optionalCoverUrlSchema,
   type: campaignTypeSchema,
   budgetSantim: z.number().int().positive(),
   cpmSantim: z.number().int().nonnegative().nullable(),
@@ -23,6 +25,7 @@ const campaignFieldsSchema = z.object({
   maxSubsPerDay: z.number().int().positive().nullable(),
   categories: z.array(z.string().trim().min(1).max(50)).max(30),
   languages: z.array(z.string().trim().min(1).max(50)).max(30),
+  platforms: z.array(z.enum(["TIKTOK", "INSTAGRAM", "YOUTUBE"])).max(3),
   endsAt: z.iso.datetime().transform((value) => new Date(value)),
   isFeatured: z.boolean(),
 });
