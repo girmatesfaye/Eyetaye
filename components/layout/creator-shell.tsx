@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   CircleHelp,
   Compass,
@@ -10,7 +10,6 @@ import {
   WalletCards,
   UserRound,
   Video,
-  LogOut,
 } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import { TelegramConnectBanner } from "@/components/layout/telegram-connect-banner";
 import { cn } from "@/lib/utils";
@@ -80,13 +80,6 @@ function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
 }
 
 function SecondaryMenu() {
-  const router = useRouter();
-
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/sign-in");
-  }
-
   return (
     <div className="space-y-1 border-t border-surface-border pt-4">
       <SheetClose asChild>
@@ -101,16 +94,7 @@ function SecondaryMenu() {
           Support
         </Link>
       </SheetClose>
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={logout}
-        className="h-11 w-full justify-start gap-3 px-3 text-copy-muted"
-        title="Log out"
-      >
-        <LogOut className="size-5" aria-hidden="true" />
-        Log out
-      </Button>
+      <SignOutButton className="h-11 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
     </div>
   );
 }
@@ -153,15 +137,16 @@ export function CreatorShell({ children }: { children: ReactNode }) {
             <CreatorLinks />
           </Suspense>
         </nav>
-        <div className="mt-auto space-y-5">
+        <div className="mt-auto space-y-4">
           <div className="flex items-center gap-2">
             <ThemeToggle />
           </div>
-          <div className="flex items-center gap-3 border-t border-surface-border pt-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-copy-secondary">
-              <UserRound className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 truncate text-sm font-semibold">Creator account</span>
+          <div className="space-y-1 border-t border-surface-border pt-4">
+            <Link href="/appeals" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary">
+              <Scale className="size-4 shrink-0" aria-hidden="true" />
+              Appeals
+            </Link>
+            <SignOutButton className="h-10 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
           </div>
         </div>
       </aside>

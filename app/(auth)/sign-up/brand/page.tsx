@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export default function BrandSignUpPage() {
   const router = useRouter();
@@ -20,7 +19,11 @@ export default function BrandSignUpPage() {
     const response = await fetch("/api/auth/register/brand", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: form.get("email"), password: form.get("password"), workspaceName: form.get("workspaceName") }),
+      body: JSON.stringify({
+        email: form.get("email"),
+        password: form.get("password"),
+        workspaceName: form.get("workspaceName"),
+      }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -32,20 +35,151 @@ export default function BrandSignUpPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-base px-4 py-10 text-copy-primary">
-      <Card className="w-full max-w-md">
-        <CardHeader><CardTitle>Create brand workspace</CardTitle><CardDescription>Register a brand account and workspace owner.</CardDescription></CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={submit}>
-            <label className="grid gap-2 text-sm font-medium">Workspace name<Input name="workspaceName" required minLength={2} maxLength={100} /></label>
-            <label className="grid gap-2 text-sm font-medium">Email<Input name="email" type="email" required autoComplete="email" /></label>
-            <label className="grid gap-2 text-sm font-medium">Password<Input name="password" type="password" minLength={10} required autoComplete="new-password" /></label>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button className="w-full" disabled={busy}>{busy ? "Creating workspace..." : "Create brand account"}</Button>
+    <main className="min-h-screen bg-base text-copy-primary flex">
+      {/* ── Left panel ── */}
+      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-surface border-r border-surface-border px-14 py-12">
+        {/* Logo */}
+        <div className="flex items-center gap-2.5">
+          <span className="size-8 rounded-lg bg-brand flex items-center justify-center">
+            <svg viewBox="0 0 24 24" fill="none" className="size-5 text-on-brand" stroke="currentColor" strokeWidth={2.2}>
+              <path d="M5 3l14 9-14 9V3z" />
+            </svg>
+          </span>
+          <span className="font-semibold text-lg tracking-tight">KlipET</span>
+        </div>
+
+        {/* Headline */}
+        <div className="space-y-4">
+          <h1 className="text-4xl font-bold leading-tight text-copy-primary">
+            Launch your<br />
+            <span className="text-brand">Brand</span> workspace
+          </h1>
+          <p className="text-copy-secondary text-base max-w-xs">
+            Create campaigns, review creator submissions, and manage your content pipeline in one place.
+          </p>
+
+          {/* Feature pills */}
+          <ul className="space-y-2.5 pt-2">
+            {[
+              "Create & manage campaigns",
+              "Review creator submissions",
+              "Approve content at scale",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2.5 text-sm text-copy-secondary">
+                <span className="size-5 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" className="size-3 text-brand" stroke="currentColor" strokeWidth={3}>
+                    <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Footer note */}
+        <p className="text-xs text-copy-muted">
+          Already have an account?{" "}
+          <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
+            Sign in
+          </Link>
+        </p>
+      </div>
+
+      {/* ── Right panel ── */}
+      <div className="flex flex-1 flex-col justify-center items-center px-6 py-12">
+        {/* Mobile logo */}
+        <div className="flex lg:hidden items-center gap-2.5 mb-10">
+          <span className="size-8 rounded-lg bg-brand flex items-center justify-center">
+            <svg viewBox="0 0 24 24" fill="none" className="size-5 text-on-brand" stroke="currentColor" strokeWidth={2.2}>
+              <path d="M5 3l14 9-14 9V3z" />
+            </svg>
+          </span>
+          <span className="font-semibold text-lg tracking-tight">KlipET</span>
+        </div>
+
+        <div className="w-full max-w-sm space-y-8">
+          <div>
+            <h2 className="text-2xl font-bold text-copy-primary">Create brand workspace</h2>
+            <p className="mt-1 text-sm text-copy-secondary">Register a brand account and become a workspace owner.</p>
+          </div>
+
+          <form className="space-y-5" onSubmit={submit}>
+            <div className="space-y-1.5">
+              <label htmlFor="workspaceName" className="text-sm font-medium text-copy-primary">
+                Workspace name
+              </label>
+              <Input
+                id="workspaceName"
+                name="workspaceName"
+                required
+                minLength={2}
+                maxLength={100}
+                placeholder="e.g. Acme Corporation"
+                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="text-sm font-medium text-copy-primary">
+                Work email
+              </label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@company.com"
+                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="password" className="text-sm font-medium text-copy-primary">
+                Password
+              </label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                minLength={10}
+                autoComplete="new-password"
+                placeholder="Min. 10 characters"
+                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+              />
+            </div>
+
+            {error && (
+              <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg px-3 py-2">
+                {error}
+              </p>
+            )}
+
+            <Button
+              className="w-full h-11 bg-brand hover:bg-brand-hover text-on-brand font-semibold rounded-lg transition-colors"
+              disabled={busy}
+            >
+              {busy ? "Creating workspace…" : "Create brand account"}
+            </Button>
           </form>
-          <p className="mt-5 text-center text-sm">Already have an account? <Link className="text-brand underline-offset-4 hover:underline" href="/sign-in">Sign in</Link></p>
-        </CardContent>
-      </Card>
+
+          <p className="text-center text-sm text-copy-secondary">
+            Already have an account?{" "}
+            <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
+              Sign in
+            </Link>
+          </p>
+
+          <p className="text-center text-xs text-copy-muted border-t border-surface-border pt-5">
+            Joining as a creator?{" "}
+            <Link href="/sign-up" className="text-brand hover:underline underline-offset-4 font-medium">
+              Create creator account
+            </Link>
+          </p>
+        </div>
+      </div>
     </main>
   );
 }

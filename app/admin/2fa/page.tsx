@@ -16,18 +16,23 @@ export default function AdminTwoFactorPage() {
     setBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/auth/admin-2fa", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: form.get("code") }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error ?? "Verification failed.");
+    try {
+      const response = await fetch("/api/auth/admin-2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: form.get("code") }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setError(data?.error ?? "Verification failed.");
+        setBusy(false);
+        return;
+      }
+      router.replace("/admin");
+    } catch {
+      setError("Network error. Please try again.");
       setBusy(false);
-      return;
     }
-    router.replace("/admin");
   }
 
   return (

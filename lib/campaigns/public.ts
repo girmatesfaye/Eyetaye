@@ -3,6 +3,7 @@ import "server-only";
 import { CampaignType, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { publicCampaignAvailabilityWhere } from "@/lib/campaigns/availability";
 
 export const campaignListQuerySchema = z.object({
   type: z.enum(["ALL", "CLIPPING", "MUSIC", "LOGO", "UGC"]).default("ALL"),
@@ -88,7 +89,7 @@ function withRemainingBudget<T extends { budgetSantim: number; spentSantim: numb
 export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> = { type: "ALL", platform: "ALL" }) {
   const campaigns = await prisma.campaign.findMany({
     where: {
-      status: "LIVE",
+      ...publicCampaignAvailabilityWhere(new Date()),
       ...(filters.type && filters.type !== "ALL" ? { type: filters.type as CampaignType } : {}),
       ...(filters.platform && filters.platform !== "ALL"
         ? { OR: [{ platforms: { isEmpty: true } }, { platforms: { has: filters.platform } }] }
@@ -101,12 +102,14 @@ export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type
     select: publicCampaignSelect,
   });
 
-  return campaigns.map(withRemainingBudget);
+  return campaigns
+    .map(withRemainingBudget)
+    .filter((campaign) => campaign.remainingBudgetSantim > 0);
 }
 
 export async function getPublicCampaignFacets() {
   const campaigns = await prisma.campaign.findMany({
-    where: { status: "LIVE" },
+    where: publicCampaignAvailabilityWhere(new Date()),
     select: { categories: true, languages: true },
   });
   const categories = [...new Set(campaigns.flatMap((campaign) => campaign.categories))].sort((a, b) => a.localeCompare(b));
@@ -150,15 +153,18 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
 
   const [campaign, mySubmissions] = await Promise.all([
     prisma.campaign.findFirst({
-      where: { id, status: "LIVE" },
+      where: { id, ...publicCampaignAvailabilityWhere(new Date()) },
       select: publicCampaignDetailSelect,
     }),
     submissionsPromise,
   ]);
   if (!campaign) return null;
 
+  const availableCampaign = withRemainingBudget(campaign);
+  if (availableCampaign.remainingBudgetSantim <= 0) return null;
+
   return {
-    ...withRemainingBudget(campaign),
+    ...availableCampaign,
     ...(creatorId ? { mySubmissions } : {}),
   };
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma, type SocialPlatform } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { socialStatsClients } from "@/lib/social/stats";
+import { notifyAdminNewSubmission, notifyClipApproved } from "@/lib/telegram/notify";
 
 export class SubmissionError extends Error {
   constructor(message: string, readonly status: number) {
@@ -10,7 +11,7 @@ export class SubmissionError extends Error {
   }
 }
 
-function parsePlatform(postUrl: string) {
+export function parsePlatform(postUrl: string) {
   let url: URL;
   try {
     url = new URL(postUrl);
@@ -43,6 +44,176 @@ function ethiopianDayStart(now: Date) {
   }).formatToParts(now);
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return new Date(`${values.year}-${values.month}-${values.day}T00:00:00+03:00`);
+}
+
+export interface PreflightCheck {
+  key: "format" | "eligibility" | "rules";
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface SubmissionPreflightResult {
+  ready: boolean;
+  passedCount: number;
+  totalCount: number;
+  moderationMode: "MANUAL" | "AUTO";
+  checks: PreflightCheck[];
+}
+
+function platformFormatLabel(platform: SocialPlatform): string {
+  if (platform === "TIKTOK") return "TikTok · video";
+  if (platform === "INSTAGRAM") return "Instagram · reel";
+  return "YouTube · short";
+}
+
+export async function runSubmissionPreflight(input: {
+  campaignId: string;
+  userId: string;
+  postUrl: string;
+  socialAccountId?: string;
+}): Promise<SubmissionPreflightResult> {
+  const now = new Date();
+
+  let parsed: { platform: SocialPlatform; postId: string } | null = null;
+  let formatError: string | null = null;
+  try {
+    parsed = parsePlatform(input.postUrl);
+  } catch (error) {
+    formatError = error instanceof SubmissionError ? error.message : "Enter a valid post URL.";
+  }
+
+  const [user, campaign, accounts] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { isBanned: true, telebirrPhone: true, role: true },
+    }),
+    prisma.campaign.findUnique({
+      where: { id: input.campaignId },
+      select: {
+        status: true,
+        endsAt: true,
+        budgetSantim: true,
+        spentSantim: true,
+        platforms: true,
+        maxSubsPerDay: true,
+        moderationMode: true,
+      },
+    }),
+    prisma.socialAccount.findMany({
+      where: { userId: input.userId, isActive: true },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
+
+  const moderationMode = campaign?.moderationMode ?? "MANUAL";
+
+  // 1. Format check
+  let formatPassed = Boolean(parsed);
+  let formatDetail = parsed ? platformFormatLabel(parsed.platform) : (formatError ?? "Unsupported post URL.");
+  if (parsed && campaign && campaign.platforms.length > 0 && !campaign.platforms.includes(parsed.platform)) {
+    formatPassed = false;
+    formatDetail = `This campaign only accepts ${campaign.platforms.join(", ")} posts.`;
+  }
+
+  // 2. Eligibility (ownership + profile) check
+  const matchingAccount = parsed
+    ? (accounts.find((a) => a.platform === parsed.platform && (!input.socialAccountId || a.id === input.socialAccountId)) ??
+      accounts.find((a) => a.platform === parsed.platform))
+    : undefined;
+
+  let eligibilityPassed = false;
+  let eligibilityDetail = "Link a matching social account and add your Telebirr number to submit.";
+  let stats: Awaited<ReturnType<(typeof socialStatsClients)[SocialPlatform]["fetchPostStats"]>> | null = null;
+
+  if (!user || user.role !== "CREATOR") {
+    eligibilityDetail = "Creator account required.";
+  } else if (user.isBanned) {
+    eligibilityDetail = "This creator account is banned from submitting clips.";
+  } else if (!user.telebirrPhone) {
+    eligibilityDetail = "Add a Telebirr phone number in your profile first.";
+  } else if (!parsed) {
+    eligibilityDetail = "Enter a valid post URL to verify social account ownership.";
+  } else if (!matchingAccount) {
+    eligibilityDetail = `No active ${parsed.platform} account linked. Connect one in Profile and resubmit.`;
+  } else {
+    try {
+      stats = await socialStatsClients[parsed.platform].fetchPostStats(matchingAccount, parsed.postId);
+      if (stats.ownerId === matchingAccount.platformUserId) {
+        eligibilityPassed = true;
+        eligibilityDetail = `Verified owner @${matchingAccount.handle}`;
+      } else {
+        eligibilityDetail = "We couldn't verify ownership of the social account. Link the matching account and resubmit.";
+      }
+    } catch {
+      eligibilityDetail = "Could not verify post ownership via platform API. Ensure the post is public and your account is reconnected.";
+    }
+  }
+
+  // 3. Campaign rules & 24h window check
+  let rulesPassed = false;
+  let rulesDetail = "Post must be within 24 hours on an active campaign.";
+
+  if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= now) {
+    rulesDetail = "This campaign is no longer accepting submissions.";
+  } else if (campaign.budgetSantim - campaign.spentSantim <= 0) {
+    rulesDetail = "This campaign has no remaining budget.";
+  } else if (!parsed) {
+    rulesDetail = "Enter a valid post URL to check 24-hour window and limits.";
+  } else {
+    const [duplicate, submissionsToday] = await Promise.all([
+      prisma.submission.findFirst({
+        where: { campaignId: input.campaignId, platformPostId: parsed.postId },
+        select: { id: true },
+      }),
+      campaign.maxSubsPerDay !== null
+        ? prisma.submission.count({
+            where: {
+              campaignId: input.campaignId,
+              userId: input.userId,
+              submittedAt: { gte: ethiopianDayStart(now) },
+            },
+          })
+        : Promise.resolve(0),
+    ]);
+
+    if (duplicate) {
+      rulesDetail = "This post has already been submitted to this campaign.";
+    } else if (campaign.maxSubsPerDay !== null && submissionsToday >= campaign.maxSubsPerDay) {
+      rulesDetail = `Daily limit of ${campaign.maxSubsPerDay} submission(s) reached for today.`;
+    } else if (!stats) {
+      rulesDetail = "Waiting on post verification to confirm the 24-hour publish window.";
+    } else {
+      const publishedAt = new Date(stats.publishedAt);
+      if (!Number.isFinite(publishedAt.getTime()) || publishedAt > now) {
+        rulesDetail = "The platform did not return a valid publish date.";
+      } else if (publishedAt < new Date(now.getTime() - 24 * 60 * 60 * 1000)) {
+        rulesDetail = "Posts must be published within the last 24 hours.";
+      } else {
+        rulesPassed = true;
+        rulesDetail =
+          moderationMode === "AUTO"
+            ? "Within 24h window · Auto-approves on submit"
+            : "Within 24h window · Ready for review";
+      }
+    }
+  }
+
+  const checks: PreflightCheck[] = [
+    { key: "format", label: "Format", passed: formatPassed, detail: formatDetail },
+    { key: "eligibility", label: "Eligibility", passed: eligibilityPassed, detail: eligibilityDetail },
+    { key: "rules", label: "Campaign rules", passed: rulesPassed, detail: rulesDetail },
+  ];
+
+  const passedCount = checks.filter((check) => check.passed).length;
+
+  return {
+    ready: passedCount === checks.length,
+    passedCount,
+    totalCount: checks.length,
+    moderationMode,
+    checks,
+  };
 }
 
 export async function createClipSubmission(input: {
@@ -109,13 +280,13 @@ export async function createClipSubmission(input: {
   }
 
   try {
-    return await prisma.$transaction(async (transaction) => {
+    const created = await prisma.$transaction(async (transaction) => {
       const [currentUser, currentAccount, campaign, duplicate] = await Promise.all([
-        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telebirrPhone: true } }),
+        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telebirrPhone: true, telegramChatId: true } }),
         transaction.socialAccount.findFirst({ where: { id: account.id, userId: input.userId, platform, isActive: true }, select: { id: true } }),
         transaction.campaign.findUnique({
           where: { id: input.campaignId },
-          select: { status: true, endsAt: true, budgetSantim: true, spentSantim: true, platforms: true, maxSubsPerDay: true },
+          select: { title: true, status: true, endsAt: true, budgetSantim: true, spentSantim: true, platforms: true, maxSubsPerDay: true, moderationMode: true },
         }),
         transaction.submission.findFirst({ where: { campaignId: input.campaignId, platformPostId: postId }, select: { id: true } }),
       ]);
@@ -148,7 +319,8 @@ export async function createClipSubmission(input: {
         }
       }
 
-      return transaction.submission.create({
+      const isAuto = campaign.moderationMode === "AUTO";
+      const submission = await transaction.submission.create({
         data: {
           campaignId: input.campaignId,
           userId: input.userId,
@@ -157,12 +329,33 @@ export async function createClipSubmission(input: {
           postUrl: input.postUrl,
           platformPostId: postId,
           baselineViews: stats.views,
-          status: "PENDING_REVIEW",
+          status: isAuto ? "APPROVED" : "PENDING_REVIEW",
+          approvedAt: isAuto ? now : null,
           payoutSantim: 0,
         },
         select: { id: true, status: true, baselineViews: true, submittedAt: true },
       });
+
+      return {
+        submission,
+        isAuto,
+        telegramChatId: currentUser.telegramChatId,
+        campaignTitle: campaign.title,
+        handle: account.handle,
+      };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (created.isAuto) {
+      void notifyClipApproved(created.telegramChatId, created.campaignTitle);
+    }
+    void notifyAdminNewSubmission({
+      campaignTitle: created.campaignTitle,
+      handle: created.handle,
+      platform,
+      autoApproved: created.isAuto,
+    });
+
+    return created.submission;
   } catch (error) {
     if (error instanceof SubmissionError) throw error;
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

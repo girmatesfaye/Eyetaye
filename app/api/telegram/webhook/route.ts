@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
 import { verifyTelegramLinkToken } from "@/lib/auth/telegram-link";
 import { sendTelegramMessage } from "@/lib/telegram/client";
+import { escapeTelegramHtml } from "@/lib/telegram/escape-html";
 
 const telegramUpdateSchema = z.object({
   message: z.object({
@@ -86,8 +87,8 @@ export async function POST(request: Request) {
         : campaign.flatFeeSantim > 0
           ? `Flat fee ${formatEtb(campaign.flatFeeSantim)} per approved post`
           : "Reward details available on the campaign page";
-      await sendTelegramMessage(chatId, `<b>${campaign.title}</b>\n${rate}`, [
-        { text: "View Campaign", url: `${appUrl}/creator/discover/${campaign.id}` },
+      await sendTelegramMessage(chatId, `<b>${escapeTelegramHtml(campaign.title)}</b>\n${rate}`, [
+        { text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` },
       ]);
     }
     return NextResponse.json({ ok: true });

@@ -20,6 +20,7 @@ import { formatEtb, formatEtbInput } from "@/lib/utils";
 type CampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
 type CampaignType = "CLIPPING" | "MUSIC" | "LOGO" | "UGC";
+type ModerationMode = "MANUAL" | "AUTO";
 type SocialPlatform = "TIKTOK" | "INSTAGRAM" | "YOUTUBE";
 
 type Person = { id: string; email: string | null; telegramUsername: string | null };
@@ -33,6 +34,7 @@ type Campaign = {
   coverImageUrl: string | null;
   type: CampaignType;
   status: CampaignStatus;
+  moderationMode: ModerationMode;
   reviewStatus: ReviewStatus;
   reviewNote: string | null;
   reviewedAt: string | null;
@@ -69,6 +71,7 @@ type CampaignForm = {
   assetsUrl: string;
   coverImageUrl: string;
   type: CampaignType;
+  moderationMode: ModerationMode;
   budgetEtb: string;
   cpmEtb: string;
   flatFeeEtb: string;
@@ -106,6 +109,7 @@ function emptyForm(brandId = ""): CampaignForm {
     assetsUrl: "",
     coverImageUrl: "",
     type: "CLIPPING",
+    moderationMode: "MANUAL",
     budgetEtb: "",
     cpmEtb: "",
     flatFeeEtb: "0",
@@ -132,6 +136,7 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     assetsUrl: campaign.assetsUrl ?? "",
     coverImageUrl: campaign.coverImageUrl ?? "",
     type: campaign.type,
+    moderationMode: campaign.moderationMode,
     budgetEtb: formatEtbInput(campaign.budgetSantim),
     cpmEtb: campaign.cpmSantim === null ? "" : formatEtbInput(campaign.cpmSantim),
     flatFeeEtb: formatEtbInput(campaign.flatFeeSantim),
@@ -286,6 +291,7 @@ export function CampaignManagement() {
         assetsUrl: form.assetsUrl || null,
         coverImageUrl: form.coverImageUrl || null,
         type: form.type,
+        moderationMode: form.moderationMode,
         budgetSantim,
         cpmSantim: parseEtb(form.cpmEtb, "CPM", true),
         flatFeeSantim: parseEtb(form.flatFeeEtb, "Flat fee") ?? 0,
@@ -496,6 +502,12 @@ export function CampaignManagement() {
                   <input className="mt-1 accent-brand" type="checkbox" checked={form.rightsConfirmed} onChange={(event) => updateForm("rightsConfirmed", event.target.checked)} />
                   Copyright and ownership confirmation has been reviewed and recorded.
                 </label>
+                <Field label="Clip moderation mode">
+                  <select className={selectClass} value={form.moderationMode} onChange={(event) => updateForm("moderationMode", event.target.value as ModerationMode)}>
+                    <option value="MANUAL">Manual review (Admin approves each clip)</option>
+                    <option value="AUTO">Auto-approve (Clips passing pre-checks start tracking immediately)</option>
+                  </select>
+                </Field>
                 {selected?.reviewStatus === "CHANGES_REQUESTED" && (
                   <label className="flex items-start gap-2 text-sm text-copy-secondary">
                     <input className="mt-1 accent-brand" type="checkbox" checked={form.resubmit} onChange={(event) => updateForm("resubmit", event.target.checked)} />

@@ -11,6 +11,7 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import { cn } from "@/lib/utils";
 
@@ -56,8 +57,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto flex items-center gap-2">
-          <ThemeToggle />
+        <div className="mt-auto space-y-3 border-t border-surface-border pt-4">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+          </div>
+          <SignOutButton className="h-11 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
         </div>
       </aside>
 
@@ -66,6 +70,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Link href="/admin" className="min-w-0 truncate text-lg font-bold">Admin workspace</Link>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
+            <SignOutButton variant="outline" className="h-10 border-surface-border bg-surface px-3 text-xs" />
           </div>
         </div>
         <nav aria-label="Admin navigation" className="mt-3 flex gap-2 overflow-x-auto pb-1">

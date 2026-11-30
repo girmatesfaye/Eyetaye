@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export default function VerifyEmailPage() {
+  const initialToken = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("token")?.trim();
+  const [state, setState] = useState<"loading" | "success" | "error">(initialToken ? "loading" : "error");
+  const [message, setMessage] = useState(initialToken ? "Verifying your email…" : "This verification link is missing its token.");
+
+  useEffect(() => {
+    const token = initialToken;
+    if (!token) return;
+
+    void fetch("/api/auth/verify-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    }).then(async (response) => {
+      const data = await response.json() as { message?: string; error?: string };
+      if (!response.ok) {
+        setState("error");
+        setMessage(data.error ?? "Email verification failed.");
+        return;
+      }
+      setState("success");
+      setMessage(data.message ?? "Your email has been verified.");
+    }).catch(() => {
+      setState("error");
+      setMessage("Email verification could not reach the server. Please try again.");
+    });
+  }, [initialToken]);
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-base px-4 py-10 text-copy-primary">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>{state === "success" ? "Email verified" : "Verify email"}</CardTitle>
+          <CardDescription>{message}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href={state === "success" ? "/discover" : "/sign-in"} className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">
+            {state === "success" ? "Continue to Discover" : "Back to sign in"}
+          </Link>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

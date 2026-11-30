@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, LoaderCircle, Send, XCircle } from "lucide-react";
 import type { SocialPlatform } from "@prisma/client";
 import {
   Dialog,
@@ -18,6 +18,21 @@ interface LinkedAccount {
   id: string;
   platform: SocialPlatform;
   handle: string;
+}
+
+interface PreflightCheck {
+  key: "format" | "eligibility" | "rules";
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+interface PreflightResult {
+  ready: boolean;
+  passedCount: number;
+  totalCount: number;
+  moderationMode: "MANUAL" | "AUTO";
+  checks: PreflightCheck[];
 }
 
 function detectPlatform(value: string): SocialPlatform | null {
@@ -53,11 +68,58 @@ export function ClipSubmissionDialog({
   const [postUrl, setPostUrl] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const detectedPlatform = detectPlatform(postUrl);
   const matchingAccounts = detectedPlatform ? accounts.filter((account) => account.platform === detectedPlatform) : [];
   const selectedAccount = matchingAccounts.find((account) => account.id === selectedAccountId) ?? matchingAccounts[0];
-  const canSend = canSubmit && Boolean(postUrl && detectedPlatform && selectedAccount && hasTelebirrPhone) && !isSubmitting;
+  const canSend =
+    canSubmit &&
+    Boolean(postUrl && detectedPlatform && selectedAccount && hasTelebirrPhone) &&
+    Boolean(preflight?.ready) &&
+    !isChecking &&
+    !isSubmitting;
+
+  useEffect(() => {
+    const trimmed = postUrl.trim();
+    if (!open || !trimmed) {
+      setPreflight(null);
+      setIsChecking(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsChecking(true);
+      try {
+        const res = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/submissions/preflight`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            postUrl: trimmed,
+            socialAccountId: selectedAccount?.id,
+          }),
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json() as PreflightResult;
+          setPreflight(data);
+        }
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setPreflight(null);
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsChecking(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, campaignId, postUrl, selectedAccount?.id]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,6 +146,8 @@ export function ClipSubmissionDialog({
       setIsSubmitting(false);
     }
   }
+
+  const failedCount = preflight ? preflight.totalCount - preflight.passedCount : 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -151,14 +215,52 @@ export function ClipSubmissionDialog({
             </label>
           </div>
 
-          {detectedPlatform && matchingAccounts.length === 0 && (
-            <p className="text-sm text-warning">Connect a {platformLabel(detectedPlatform)} account before submitting.</p>
+          {(isChecking || preflight) && (
+            <div className="rounded-xl border border-surface-border bg-base p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                {isChecking ? (
+                  <span className="flex items-center gap-1.5 text-copy-secondary">
+                    <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                    Running submission checks…
+                  </span>
+                ) : preflight?.ready ? (
+                  <span className="text-success">
+                    All checks passed · {preflight.passedCount} of {preflight.totalCount}
+                  </span>
+                ) : (
+                  <span className="text-error">
+                    {failedCount} {failedCount === 1 ? "check" : "checks"} failed · {preflight?.passedCount ?? 0} of {preflight?.totalCount ?? 3}
+                  </span>
+                )}
+              </div>
+
+              {preflight && (
+                <ul className="space-y-2 border-t border-surface-border pt-2.5">
+                  {preflight.checks.map((check) => (
+                    <li key={check.key} className="flex items-start gap-2 text-xs">
+                      {check.passed ? (
+                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
+                      ) : (
+                        <XCircle className="mt-0.5 size-3.5 shrink-0 text-error" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <span className="font-semibold text-copy-primary">
+                          {check.label}, {check.passed ? "passed" : "failed"}
+                        </span>
+                        <p className="text-copy-muted leading-snug">{check.detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
+
           {error && <p role="alert" className="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
           {!canSubmit && <p className="text-sm text-warning">This campaign is no longer accepting submissions.</p>}
 
           <button type="submit" disabled={!canSend} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50">
-            {isSubmitting ? "Verifying post…" : "Verify and submit"}
+            {isSubmitting ? "Submitting clip…" : preflight?.moderationMode === "AUTO" ? "Submit & auto-approve" : "Submit for review"}
           </button>
         </form>
       </DialogContent>

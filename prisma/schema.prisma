@@ -46,6 +46,11 @@ enum CampaignStatus {
   CLOSED
 }
 
+enum ModerationMode {
+  MANUAL
+  AUTO
+}
+
 enum SubmissionStatus {
   PENDING_REVIEW
   APPROVED
@@ -163,6 +168,7 @@ model Campaign {
   coverImageUrl       String?
   type                CampaignType
   status              CampaignStatus       @default(DRAFT)
+  moderationMode      ModerationMode       @default(MANUAL)
   reviewStatus        CampaignReviewStatus @default(DRAFT)
   reviewNote          String?
   reviewedAt          DateTime?
@@ -310,4 +316,13 @@ model EmailVerificationToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model RateLimitEntry {
+  key       String   @id
+  count     Int      @default(1)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }

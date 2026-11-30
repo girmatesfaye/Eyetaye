@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import { formatEtb } from "../../lib/utils";
 import { sendTelegramMessage, type TelegramSendResult } from "../../lib/telegram/client";
+import { escapeTelegramHtml } from "../../lib/telegram/escape-html";
 
 export async function runTelegramCampaignBroadcast(campaignId: string): Promise<void> {
   const campaign = await prisma.campaign.findUnique({
@@ -55,14 +56,14 @@ export async function runTelegramCampaignBroadcast(campaignId: string): Promise<
     try {
       result = await sendTelegramMessage(
         chatId,
-        `<b>New live campaign: ${campaign.title}</b>\n${campaign.brief.slice(0, 700)}\n${rate}\nBrand: ${campaign.brand.name}`,
-        [{ text: "View Campaign", url: `${appUrl}/creator/discover/${campaign.id}` }],
+        `<b>New live campaign: ${escapeTelegramHtml(campaign.title)}</b>\n${escapeTelegramHtml(campaign.brief.slice(0, 700))}\n${rate}\nBrand: ${escapeTelegramHtml(campaign.brand.name)}`,
+        [{ text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` }],
       );
 
       if (!result.ok && result.retryAfterSeconds) {
         const retryAfterSeconds = result.retryAfterSeconds;
         await new Promise((resolve) => setTimeout(resolve, retryAfterSeconds * 1000));
-        result = await sendTelegramMessage(chatId, `<b>New live campaign: ${campaign.title}</b>\n${campaign.brief.slice(0, 700)}\n${rate}`, [{ text: "View Campaign", url: `${appUrl}/creator/discover/${campaign.id}` }]);
+        result = await sendTelegramMessage(chatId, `<b>New live campaign: ${escapeTelegramHtml(campaign.title)}</b>\n${escapeTelegramHtml(campaign.brief.slice(0, 700))}\n${rate}`, [{ text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` }]);
       }
     } catch (error) {
       result = {

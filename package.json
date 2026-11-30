@@ -11,6 +11,7 @@
     "admin:totp-setup": "tsx scripts/export-admin-totp-setup.ts",
     "admin:totp-code": "tsx scripts/admin-totp-code.ts",
     "worker": "tsx worker/index.ts",
+    "test": "tsx --test tests/*.test.ts",
     "lint": "eslint"
   },
   "dependencies": {

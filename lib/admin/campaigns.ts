@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
+const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
 const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
 const optionalCoverUrlSchema = z.union([z.url({ protocol: /^https$/ }), z.literal("")]).nullable().optional();
 
@@ -15,6 +16,7 @@ const campaignFieldsSchema = z.object({
   assetsUrl: optionalUrlSchema,
   coverImageUrl: optionalCoverUrlSchema,
   type: campaignTypeSchema,
+  moderationMode: moderationModeSchema.default("MANUAL"),
   budgetSantim: z.number().int().positive(),
   cpmSantim: z.number().int().nonnegative().nullable(),
   flatFeeSantim: z.number().int().nonnegative(),

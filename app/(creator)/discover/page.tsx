@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, CircleHelp, Filter, LayoutGrid, LogIn, Search } from "lucide-react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
+import { getSession } from "@/lib/auth/server";
 import {
   campaignListQuerySchema,
   getPublicDiscoverData,
@@ -80,10 +83,14 @@ async function DiscoverContent({
 }: {
   searchParams: Promise<{ type?: string; platform?: string; language?: string; category?: string; q?: string }>;
 }) {
+  await connection();
   const params = await searchParams;
   const parsed = campaignListQuerySchema.safeParse({ ...params, section: "all" });
   const filters = parsed.success ? parsed.data : campaignListQuerySchema.parse({ section: "all" });
-  const { campaigns, facets, unavailable } = await getPublicDiscoverData(filters);
+  const [{ campaigns, facets, unavailable }, session] = await Promise.all([
+    getPublicDiscoverData(filters),
+    getSession(),
+  ]);
   const featured = campaigns.filter((campaign) => campaign.isFeatured).slice(0, 3);
   const newest = campaigns.filter((campaign) => !campaign.isFeatured).slice(0, 6);
 
@@ -104,10 +111,17 @@ async function DiscoverContent({
               <p className="mt-2 text-sm leading-6 text-copy-secondary">Choose a live campaign, publish on your linked social account, and submit your post for review. Views are verified through platform APIs.</p>
             </div>
           </details>
-          <Link href="/sign-in" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-            <LogIn className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Sign in</span>
-          </Link>
+          {session ? (
+            <SignOutButton
+              variant="outline"
+              className="min-h-10 rounded-xl border-surface-border px-3.5 text-sm font-semibold"
+            />
+          ) : (
+            <Link href="/sign-in" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              <LogIn className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in</span>
+            </Link>
+          )}
         </div>
       </header>
 

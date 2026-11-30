@@ -11,21 +11,26 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (isRateLimited(`login:${ip}`, 5)) return NextResponse.json({ error: "Too many login attempts. Try again later." }, { status: 429 });
+  try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    if (await isRateLimited(`login:${ip}`, 5)) return NextResponse.json({ error: "Too many login attempts. Try again later." }, { status: 429 });
 
-  const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
+    const parsed = schema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
 
-  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user || !user.passwordHash || user.isBanned) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    if (!user || !user.passwordHash || user.isBanned) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
 
-  const valid = await verifyPassword(parsed.data.password, user.passwordHash);
-  if (!valid) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    const valid = await verifyPassword(parsed.data.password, user.passwordHash);
+    if (!valid) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
 
-  const twoFactorVerified = user.role === "ADMIN" ? false : false;
-  const token = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
-  const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired: user.role === "ADMIN" } });
-  response.cookies.set({ ...sessionCookieOptions(), value: token });
-  return response;
+    const twoFactorVerified = user.role === "ADMIN" ? false : false;
+    const token = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
+    const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired: user.role === "ADMIN" } });
+    response.cookies.set({ ...sessionCookieOptions(), value: token });
+    return response;
+  } catch (error) {
+    console.error("Login route error:", error);
+    return NextResponse.json({ error: "Unable to sign in right now. Please try again." }, { status: 500 });
+  }
 }

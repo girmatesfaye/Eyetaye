@@ -7,7 +7,7 @@ export async function POST() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (session.role !== "CREATOR") return NextResponse.json({ error: "Creator access required." }, { status: 403 });
-  if (isRateLimited(`telegram-link:${session.userId}`, 5)) {
+  if (await isRateLimited(`telegram-link:${session.userId}`, 5)) {
     return NextResponse.json({ error: "Too many link attempts. Try again later." }, { status: 429 });
   }
 
