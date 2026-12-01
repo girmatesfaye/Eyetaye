@@ -1,20 +1,45 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/server";
+import { listBrandCampaigns } from "@/lib/brand/campaigns";
+import { BrandCampaignsList } from "@/components/brand/brand-campaigns-list";
 
 export const instant = false;
 
-export default function BrandCampaignsPage() {
+export default async function BrandCampaignsPage() {
+  const session = await getSession();
+  if (!session || session.role !== "BRAND") redirect("/sign-in");
+
+  const campaigns = await listBrandCampaigns(session.userId);
+
+  const items = campaigns.map((c) => ({
+    id: c.id,
+    title: c.title,
+    type: c.type,
+    stage: c.stage,
+    budgetSantim: c.budgetSantim,
+    spentSantim: c.spentSantim,
+    verifiedFundingSantim: c.verifiedFundingSantim,
+    depositVerified: c.depositVerified,
+    submissionCount: c.submissionCount,
+    approvedSubmissions: c.approvedSubmissions,
+    verifiedViews: c.verifiedViews,
+    platforms: c.platforms,
+    endsAt: c.endsAt.toISOString(),
+    depositRefCode: c.depositRefCode,
+    reviewNote: c.reviewNote,
+  }));
+
   return (
     <div className="space-y-6">
       <header className="border-b border-surface-border pb-6">
         <p className="text-sm font-semibold text-brand">Campaign management</p>
         <h1 className="mt-2 text-3xl font-bold">Campaigns</h1>
-        <p className="mt-2 text-sm leading-6 text-copy-secondary">Create, submit, and track campaigns after Feature 17 is enabled.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
+          Create drafts, submit for review, track bank-transfer deposit verification, and monitor campaign performance.
+        </p>
       </header>
-      <section className="rounded-2xl border border-surface-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Campaign creation is not enabled yet</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">Your workspace is ready. Admin-created campaigns can still be reviewed and monitored until the brand campaign management workflow is complete.</p>
-        <Link href="/brand" className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-surface-border px-4 text-sm font-semibold hover:bg-subtle">Return to overview</Link>
-      </section>
+
+      <BrandCampaignsList campaigns={items} />
     </div>
   );
 }

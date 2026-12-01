@@ -1,0 +1,103 @@
+import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
+import { formatEtbInput } from "@/lib/utils";
+
+export interface BrandCampaignFormInitial {
+  id?: string;
+  title: string;
+  brief: string;
+  assetsUrl: string;
+  coverImageUrl: string;
+  type: CampaignType;
+  moderationMode: ModerationMode;
+  budgetEtb: string;
+  cpmEtb: string;
+  flatFeeEtb: string;
+  minViews: string;
+  capPerPostEtb: string;
+  capPerCreatorEtb: string;
+  minEtSharePct: string;
+  maxSubsPerDay: string;
+  categories: string;
+  languages: string;
+  platforms: SocialPlatform[];
+  endsAt: string;
+  rightsConfirmed: boolean;
+}
+
+function toLocalDatetimeInput(date: Date): string {
+  const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return adjusted.toISOString().slice(0, 16);
+}
+
+export function createEmptyBrandCampaignForm(): BrandCampaignFormInitial {
+  return {
+    title: "",
+    brief: "",
+    assetsUrl: "",
+    coverImageUrl: "",
+    type: "CLIPPING",
+    moderationMode: "MANUAL",
+    budgetEtb: "",
+    cpmEtb: "",
+    flatFeeEtb: "0",
+    minViews: "1000",
+    capPerPostEtb: "",
+    capPerCreatorEtb: "",
+    minEtSharePct: "0",
+    maxSubsPerDay: "",
+    categories: "",
+    languages: "Amharic, English",
+    platforms: ["TIKTOK", "INSTAGRAM"],
+    endsAt: toLocalDatetimeInput(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)),
+    rightsConfirmed: false,
+  };
+}
+
+export function formFromBrandCampaign(campaign: {
+  id: string;
+  title: string;
+  brief: string;
+  assetsUrl: string | null;
+  coverImageUrl: string | null;
+  type: CampaignType;
+  moderationMode: ModerationMode;
+  budgetSantim: number;
+  cpmSantim: number | null;
+  flatFeeSantim: number;
+  minViews: number;
+  capPerPostSantim: number | null;
+  capPerCreatorSantim: number | null;
+  minEtSharePct: number;
+  maxSubsPerDay: number | null;
+  categories: string[];
+  languages: string[];
+  platforms: SocialPlatform[];
+  endsAt: string;
+  rightsConfirmedAt: string | null;
+}): BrandCampaignFormInitial {
+  return {
+    id: campaign.id,
+    title: campaign.title,
+    brief: campaign.brief,
+    assetsUrl: campaign.assetsUrl ?? "",
+    coverImageUrl: campaign.coverImageUrl ?? "",
+    type: campaign.type,
+    moderationMode: campaign.moderationMode,
+    budgetEtb: formatEtbInput(campaign.budgetSantim),
+    cpmEtb: campaign.cpmSantim === null ? "" : formatEtbInput(campaign.cpmSantim),
+    flatFeeEtb: formatEtbInput(campaign.flatFeeSantim),
+    minViews: String(campaign.minViews),
+    capPerPostEtb:
+      campaign.capPerPostSantim === null ? "" : formatEtbInput(campaign.capPerPostSantim),
+    capPerCreatorEtb:
+      campaign.capPerCreatorSantim === null ? "" : formatEtbInput(campaign.capPerCreatorSantim),
+    minEtSharePct: String(campaign.minEtSharePct),
+    maxSubsPerDay: campaign.maxSubsPerDay === null ? "" : String(campaign.maxSubsPerDay),
+    categories: campaign.categories.join(", "),
+    languages: campaign.languages.join(", "),
+    platforms: campaign.platforms,
+    endsAt: toLocalDatetimeInput(new Date(campaign.endsAt)),
+    rightsConfirmed: Boolean(campaign.rightsConfirmedAt),
+  };
+}
+

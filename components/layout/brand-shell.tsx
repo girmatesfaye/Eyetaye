@@ -33,11 +33,22 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
           <span className="min-w-0"><span className="block truncate text-lg font-bold">KlipET</span><span className="block truncate text-xs text-copy-muted">Brand workspace</span></span>
         </Link>
         <nav aria-label="Brand navigation" className="mt-10 space-y-1">
-          {brandLinks.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold", pathname === href ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary")}>
-              <Icon className="size-5" aria-hidden="true" />{label}
-            </Link>
-          ))}
+          {brandLinks.map(({ href, label, icon: Icon }) => {
+            const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold",
+                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
+                )}
+              >
+                <Icon className="size-5" aria-hidden="true" />{label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="mt-auto space-y-4">
           <ThemeToggle />
@@ -50,7 +61,7 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
 
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-surface-border bg-surface/95 px-4 backdrop-blur md:hidden">
         <Link href="/brand" className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand"><Building2 className="size-5" /></span><span className="font-bold">{brandName}</span></Link>
-        <div className="flex items-center gap-2"><ThemeToggle /><Sheet><SheetTrigger asChild><Button variant="outline" size="icon" className="h-10 w-10" aria-label="Open brand menu"><Menu /></Button></SheetTrigger><SheetContent side="right" className="bg-surface text-copy-primary"><SheetHeader><SheetTitle>Brand workspace</SheetTitle></SheetHeader><nav aria-label="Brand navigation" className="space-y-1 px-4">{brandLinks.map(({ href, label, icon: Icon }) => (<SheetClose asChild key={href}><Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold", pathname === href ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle")}><Icon className="size-5" />{label}</Link></SheetClose>))}</nav><div className="mt-auto border-t border-surface-border p-4"><Button type="button" variant="ghost" onClick={logout} className="w-full justify-start"><LogOut className="size-5" />Log out</Button></div></SheetContent></Sheet></div>
+        <div className="flex items-center gap-2"><ThemeToggle /><Sheet><SheetTrigger asChild><Button variant="outline" size="icon" className="h-10 w-10" aria-label="Open brand menu"><Menu /></Button></SheetTrigger><SheetContent side="right" className="bg-surface text-copy-primary"><SheetHeader><SheetTitle>Brand workspace</SheetTitle></SheetHeader><nav aria-label="Brand navigation" className="space-y-1 px-4">{brandLinks.map(({ href, label, icon: Icon }) => { const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href); return (<SheetClose asChild key={href}><Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold", isActive ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle")}><Icon className="size-5" />{label}</Link></SheetClose>); })}</nav><div className="mt-auto border-t border-surface-border p-4"><Button type="button" variant="ghost" onClick={logout} className="w-full justify-start"><LogOut className="size-5" />Log out</Button></div></SheetContent></Sheet></div>
       </header>
 
       <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 pb-10 pt-6 sm:px-6 md:ml-60 md:min-h-screen md:px-10 md:pt-10">{children}</main>

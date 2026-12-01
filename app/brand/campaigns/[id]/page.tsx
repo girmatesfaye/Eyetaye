@@ -1,0 +1,57 @@
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { getSession } from "@/lib/auth/server";
+import {
+  BrandOperationError,
+  getBrandCampaignDetail,
+} from "@/lib/brand/campaigns";
+import { BrandCampaignDetail } from "@/components/brand/brand-campaign-detail";
+
+export const instant = false;
+
+export default async function BrandCampaignDetailPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getSession();
+  if (!session || session.role !== "BRAND") redirect("/sign-in");
+
+  const { id } = await props.params;
+
+  let detail: Awaited<ReturnType<typeof getBrandCampaignDetail>>;
+  try {
+    detail = await getBrandCampaignDetail(session.userId, id);
+  } catch (error) {
+    if (error instanceof BrandOperationError && error.status === 404) {
+      notFound();
+    }
+    throw error;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link
+          href="/brand/campaigns"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-copy-secondary hover:text-copy-primary"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to campaigns
+        </Link>
+      </div>
+
+      <BrandCampaignDetail
+        campaign={{
+          ...detail,
+          reviewedAt: detail.reviewedAt ? detail.reviewedAt.toISOString() : null,
+          rightsConfirmedAt: detail.rightsConfirmedAt
+            ? detail.rightsConfirmedAt.toISOString()
+            : null,
+          endsAt: detail.endsAt.toISOString(),
+          createdAt: detail.createdAt.toISOString(),
+        }}
+      />
+    </div>
+  );
+}
+

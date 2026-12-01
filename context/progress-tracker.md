@@ -4,11 +4,11 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 0: Project Setup & Foundation
+- Phase 1: MVP Complete (Features 01–17 implemented)
 
 ## Current Goal
 
-- Implement and verify Feature 17 brand workspace and campaign management.
+- All v1 feature specs (01–17) are implemented and verified. Ready for end-to-end staging/production deployment and live OAuth/Telegram verification.
 
 ## Completed
 
@@ -39,6 +39,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - Feature 14 creator wallet and Telebirr withdrawals: added pure integer-santim balance & ETB parser helpers in `lib/ledger/balance-math.ts`, `getCreatorWalletBalance` in `lib/ledger/balance.ts`, and `getCreatorWalletSnapshot` in `lib/ledger/wallet.ts`. Implemented `GET /api/wallet` and `POST /api/wallet/withdraw` with Zod `20000` santim (200 ETB) minimum validation, ban/Telebirr checks, and a `Serializable` + `SELECT ... FOR UPDATE` user-row-locked `prisma.$transaction` that re-checks `availableSantim`, creates `WithdrawalRequest(PENDING)`, and inserts `PAYOUT_DEBIT` (`-amountSantim`). Built the `/wallet` page (`app/(creator)/wallet/page.tsx`) with `WalletDashboard`, `WithdrawDialog`, and `PayoutCardDialog` (Canvas-rendered 9:16 Story / 1:1 Square Sage & Pine payout card PNG with Download and Web Share API, zero PII). `npm test` (14/14 tests), `npx tsc --noEmit`, and `npm run build` (exit code 0) pass; `eslint` reports zero issues on the new wallet/ledger files.
 - Feature 15 admin withdrawal queue and ledger reconciliation: added pure reconciliation helpers and CSV builder in `lib/ledger/reconciliation.ts` plus `notifyPayoutFailed` in `lib/telegram/notify.ts`. Implemented `GET /api/admin/withdrawals` (status-filtered queue with creator name, Telebirr phone, ETB amount, timestamps, and per-status counts), `POST /api/admin/withdrawals/[id]/mark-paid` (requires `providerRef`, atomically transitions `PENDING -> PAID`, records `processedById`/`processedAt`, and sends `notifyPayoutSent`), and `POST /api/admin/withdrawals/[id]/mark-failed` (requires `failureReason`, atomically transitions `PENDING -> FAILED` and inserts `PAYOUT_REVERSAL` `+amountSantim` in `prisma.$transaction`, and sends `notifyPayoutFailed`). Implemented `GET /api/admin/reconciliation` and `GET /api/admin/reconciliation/export` (date-filtered CSV grouped across all 6 `LedgerEntryType` values with `SUM(ledger_entries)`, net bank/Telebirr totals, and full ledger rows). Built `/admin/withdrawals` (`WithdrawalQueue` with one-click copy for Telebirr phone and ETB amount, Mark Paid modal, Mark Failed modal with preset chips, and Export Reconciliation CSV button) and `/admin/reconciliation` (`ReconciliationView` with date range filter, grouped totals, and CSV export). Added unit tests in `tests/reconciliation.test.ts`; `npx eslint` on all Feature 15 files, `npm test` (18/18 tests), `npx tsc --noEmit`, and `npm run build` (exit code 0) pass.
 - Feature 16 brand public report page: added pure report builder in `lib/reports/public-report-math.ts`, server query in `lib/reports/public-report.ts` (zero creator PII; exact `ledger_entries` aggregation for `CREATOR_EARNING`, `PLATFORM_FEE`, and `BRAND_REFUND`), and `GET /api/reports/[publicReportToken]` (`404` on invalid token, `503` on transient DB errors). Built the publicly accessible executive report UI at `/report/[publicReportToken]` (`app/report/[publicReportToken]/page.tsx`, `app/report/[publicReportToken]/not-found.tsx`, `components/reports/public-report-view.tsx`) in KlipET's Sage & Pine theme with Light/Dark toggle, Share link copy, KPI summary cards, budget utilization & transparent 10% fee split panel, clickable top-clips grid, and OpenGraph/Twitter metadata for Telegram/WhatsApp previews. Added unit tests in `tests/public-report.test.ts`; `npm test` (20/20 tests), `npx tsc --noEmit`, `npx eslint` on Feature 16 files, and `npm run build` (exit code 0) pass.
+- Feature 17 brand workspace and campaign management: added pure brand lifecycle/funding/metrics helpers in `lib/brand/campaigns-math.ts`, centrally configured bank transfer instructions in `lib/brand/bank-instructions.ts`, membership-scoped brand campaign services in `lib/brand/campaigns.ts`, and brand API auth/error helpers in `lib/brand/http.ts`. Implemented `GET /api/brand/campaigns`, `POST /api/brand/campaigns`, `GET /api/brand/campaigns/[id]`, `PATCH /api/brand/campaigns/[id]`, and `POST /api/brand/campaigns/[id]/submit` enforcing `BRAND` session + active `BrandMembership` scoping (`404` on cross-brand access, `.strict()` rejection of forged `brandId`/status fields, edits restricted to `DRAFT` + `DRAFT`/`CHANGES_REQUESTED`, rights confirmation on submit, and zero creator PII or internal admin notes). Built the `/brand` workspace overview (`app/brand/page.tsx`), filterable campaign list (`/brand/campaigns`), create/edit draft flows (`/brand/campaigns/new`, `/brand/campaigns/[id]/edit`, `components/brand/brand-campaign-form.tsx`) supporting all 4 campaign types (`CLIPPING`, `MUSIC`, `LOGO`, `UGC`) and integer-santim ETB inputs, and `/brand/campaigns/[id]` detail view (`components/brand/brand-campaign-detail.tsx`) with 8-state lifecycle tracking, reviewer explanation, copyable `depositRefCode` + bank instructions, ledger-derived funding/settlement breakdown, and public report sharing. Added unit tests in `tests/brand-campaigns.test.ts`; `npm test` (24/24 tests), `npx tsc --noEmit`, `npx eslint` on Feature 17 files, and `npm run build` (exit code 0) pass.
 
 ## In Progress
 
@@ -46,7 +47,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-1. `17-brand-workspace-and-campaign-management.md`
+- None (Features 01–17 complete).
 
 ## Open Questions
 

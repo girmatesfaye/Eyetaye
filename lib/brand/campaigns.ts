@@ -1,0 +1,589 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+import {
+  CampaignReviewStatus,
+  CampaignStatus,
+  LedgerEntryType,
+  Prisma,
+} from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
+import {
+  canBrandEditCampaign,
+  canBrandSubmitCampaign,
+  computeBrandCampaignFinancials,
+  computeBrandSubmissionMetrics,
+  deriveBrandCampaignStage,
+} from "@/lib/brand/campaigns-math";
+
+const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
+const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
+const platformSchema = z.enum(["TIKTOK", "INSTAGRAM", "YOUTUBE"]);
+const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
+const optionalCoverUrlSchema = z
+  .union([z.url({ protocol: /^https$/ }), z.literal("")])
+  .nullable()
+  .optional();
+
+const brandCampaignFieldsSchema = z.object({
+  title: z.string().trim().min(3, "Title must be at least 3 characters.").max(120),
+  brief: z.string().trim().min(10, "Brief must be at least 10 characters.").max(8000),
+  assetsUrl: optionalUrlSchema,
+  coverImageUrl: optionalCoverUrlSchema,
+  type: campaignTypeSchema,
+  moderationMode: moderationModeSchema.default("MANUAL"),
+  budgetSantim: z.number().int().positive("Budget must be greater than 0 ETB."),
+  cpmSantim: z.number().int().nonnegative().nullable(),
+  flatFeeSantim: z.number().int().nonnegative(),
+  minViews: z.number().int().positive("Minimum views must be at least 1."),
+  capPerPostSantim: z.number().int().positive().nullable(),
+  capPerCreatorSantim: z.number().int().positive().nullable(),
+  minEtSharePct: z.number().int().min(0).max(100),
+  maxSubsPerDay: z.number().int().positive().nullable(),
+  categories: z.array(z.string().trim().min(1).max(50)).max(30),
+  languages: z.array(z.string().trim().min(1).max(50)).max(30),
+  platforms: z.array(platformSchema).max(3),
+  endsAt: z.iso.datetime().transform((value) => new Date(value)),
+});
+
+export const createBrandCampaignSchema = brandCampaignFieldsSchema
+  .extend({
+    rightsConfirmed: z.boolean().default(false),
+  })
+  .strict();
+
+export const updateBrandCampaignSchema = brandCampaignFieldsSchema
+  .partial()
+  .extend({
+    rightsConfirmed: z.boolean().optional(),
+  })
+  .strict();
+
+export const submitBrandCampaignSchema = z
+  .object({
+    rightsConfirmed: z.boolean().optional(),
+  })
+  .strict()
+  .optional()
+  .default({});
+
+export class BrandOperationError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "BrandOperationError";
+  }
+}
+
+export async function getAuthorizedBrandIds(userId: string): Promise<string[]> {
+  const memberships = await prisma.brandMembership.findMany({
+    where: {
+      userId,
+      role: { in: ["OWNER", "MEMBER"] },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { brandId: true },
+  });
+  return memberships.map((m) => m.brandId);
+}
+
+export async function requirePrimaryBrandId(userId: string): Promise<string> {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    throw new BrandOperationError("Active brand workspace membership required.", 403);
+  }
+  return brandIds[0];
+}
+
+function validatePricingAndSchedule(input: {
+  budgetSantim: number;
+  cpmSantim: number | null;
+  flatFeeSantim: number;
+  endsAt: Date;
+}) {
+  if ((input.cpmSantim ?? 0) <= 0 && input.flatFeeSantim <= 0) {
+    throw new BrandOperationError(
+      "Set a positive CPM rate or flat fee per approved post.",
+      400,
+    );
+  }
+  if (input.endsAt.getTime() <= Date.now()) {
+    throw new BrandOperationError("Campaign end date must be in the future.", 400);
+  }
+}
+
+export async function listBrandCampaigns(userId: string) {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    return [];
+  }
+
+  const campaigns = await prisma.campaign.findMany({
+    where: { brandId: { in: brandIds } },
+    orderBy: [{ createdAt: "desc" }],
+    select: {
+      id: true,
+      brandId: true,
+      title: true,
+      type: true,
+      status: true,
+      reviewStatus: true,
+      reviewNote: true,
+      budgetSantim: true,
+      spentSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
+      platforms: true,
+      depositRefCode: true,
+      publicReportToken: true,
+      rightsConfirmedAt: true,
+      endsAt: true,
+      createdAt: true,
+      updatedAt: true,
+      brand: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      submissions: {
+        select: {
+          userId: true,
+          status: true,
+          baselineViews: true,
+          finalViews: true,
+        },
+      },
+      ledgerEntries: {
+        where: {
+          entryType: {
+            in: [
+              LedgerEntryType.BRAND_DEPOSIT,
+              LedgerEntryType.CREATOR_EARNING,
+              LedgerEntryType.PLATFORM_FEE,
+              LedgerEntryType.BRAND_REFUND,
+            ],
+          },
+        },
+        select: {
+          entryType: true,
+          amountSantim: true,
+          depositRefCode: true,
+        },
+      },
+    },
+  });
+
+  return campaigns.map(({ submissions, ledgerEntries, ...campaign }) => {
+    const financials = computeBrandCampaignFinancials(
+      campaign.budgetSantim,
+      campaign.depositRefCode,
+      ledgerEntries,
+      campaign.status,
+    );
+    const metrics = computeBrandSubmissionMetrics(submissions);
+
+    return {
+      ...campaign,
+      stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+      verifiedFundingSantim: financials.verifiedFundingSantim,
+      depositVerified: financials.depositVerified,
+      submissionCount: metrics.totalSubmissions,
+      approvedSubmissions: metrics.approvedSubmissions,
+      verifiedViews: metrics.verifiedViews,
+      publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
+    };
+  });
+}
+
+export async function createBrandCampaign(
+  userId: string,
+  input: z.infer<typeof createBrandCampaignSchema>,
+) {
+  const brandId = await requirePrimaryBrandId(userId);
+  validatePricingAndSchedule({
+    budgetSantim: input.budgetSantim,
+    cpmSantim: input.cpmSantim,
+    flatFeeSantim: input.flatFeeSantim,
+    endsAt: input.endsAt,
+  });
+
+  const { rightsConfirmed, ...fields } = input;
+
+  const campaign = await prisma.campaign.create({
+    data: {
+      ...fields,
+      assetsUrl: fields.assetsUrl || null,
+      coverImageUrl: fields.coverImageUrl || null,
+      brandId,
+      status: CampaignStatus.DRAFT,
+      reviewStatus: CampaignReviewStatus.DRAFT,
+      submittedById: userId,
+      rightsConfirmedAt: rightsConfirmed ? new Date() : null,
+      depositRefCode: `KLP-${randomBytes(5).toString("hex").toUpperCase()}`,
+      publicReportToken: randomBytes(24).toString("base64url"),
+    },
+    select: {
+      id: true,
+      brandId: true,
+      title: true,
+      brief: true,
+      assetsUrl: true,
+      coverImageUrl: true,
+      type: true,
+      status: true,
+      moderationMode: true,
+      reviewStatus: true,
+      reviewNote: true,
+      budgetSantim: true,
+      spentSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
+      minEtSharePct: true,
+      maxSubsPerDay: true,
+      categories: true,
+      languages: true,
+      platforms: true,
+      depositRefCode: true,
+      publicReportToken: true,
+      rightsConfirmedAt: true,
+      endsAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return {
+    ...campaign,
+    stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+    publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
+  };
+}
+
+export async function getBrandCampaignDetail(userId: string, campaignId: string) {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  const campaign = await prisma.campaign.findFirst({
+    where: {
+      id: campaignId,
+      brandId: { in: brandIds },
+    },
+    select: {
+      id: true,
+      brandId: true,
+      title: true,
+      brief: true,
+      assetsUrl: true,
+      coverImageUrl: true,
+      type: true,
+      status: true,
+      moderationMode: true,
+      reviewStatus: true,
+      reviewNote: true,
+      reviewedAt: true,
+      budgetSantim: true,
+      spentSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
+      minEtSharePct: true,
+      maxSubsPerDay: true,
+      categories: true,
+      languages: true,
+      platforms: true,
+      depositRefCode: true,
+      publicReportToken: true,
+      rightsConfirmedAt: true,
+      endsAt: true,
+      createdAt: true,
+      updatedAt: true,
+      brand: {
+        select: {
+          id: true,
+          name: true,
+          website: true,
+        },
+      },
+      submissions: {
+        select: {
+          userId: true,
+          status: true,
+          baselineViews: true,
+          finalViews: true,
+        },
+      },
+      ledgerEntries: {
+        where: {
+          entryType: {
+            in: [
+              LedgerEntryType.BRAND_DEPOSIT,
+              LedgerEntryType.CREATOR_EARNING,
+              LedgerEntryType.PLATFORM_FEE,
+              LedgerEntryType.BRAND_REFUND,
+            ],
+          },
+        },
+        select: {
+          entryType: true,
+          amountSantim: true,
+          depositRefCode: true,
+        },
+      },
+    },
+  });
+
+  if (!campaign) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  const { submissions, ledgerEntries, ...rest } = campaign;
+  const financials = computeBrandCampaignFinancials(
+    campaign.budgetSantim,
+    campaign.depositRefCode,
+    ledgerEntries,
+    campaign.status,
+  );
+  const metrics = computeBrandSubmissionMetrics(submissions);
+  const utilizationPct =
+    campaign.budgetSantim > 0
+      ? Math.min(100, Math.round((campaign.spentSantim / campaign.budgetSantim) * 100))
+      : 0;
+
+  return {
+    ...rest,
+    stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+    canEdit: canBrandEditCampaign(campaign.status, campaign.reviewStatus),
+    canSubmit: canBrandSubmitCampaign(campaign.status, campaign.reviewStatus),
+    publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
+    bankInstructions: getBankTransferInstructions(),
+    funding: {
+      depositRefCode: campaign.depositRefCode,
+      budgetSantim: campaign.budgetSantim,
+      verifiedFundingSantim: financials.verifiedFundingSantim,
+      depositVerified: financials.depositVerified,
+    },
+    performance: {
+      totalSubmissions: metrics.totalSubmissions,
+      approvedSubmissions: metrics.approvedSubmissions,
+      activeCreators: metrics.activeCreators,
+      verifiedViews: metrics.verifiedViews,
+      spentSantim: campaign.spentSantim,
+      utilizationPct,
+    },
+    settlement: {
+      isSettled: campaign.status === "CLOSED",
+      creatorPayoutsSantim: financials.creatorPayoutsSantim,
+      platformFeeSantim: financials.platformFeeSantim,
+      brandRefundSantim: financials.brandRefundSantim,
+      totalSettledSpendSantim: financials.totalSettledSpendSantim,
+    },
+  };
+}
+
+export async function updateBrandCampaign(
+  userId: string,
+  campaignId: string,
+  input: z.infer<typeof updateBrandCampaignSchema>,
+) {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  const existing = await prisma.campaign.findFirst({
+    where: {
+      id: campaignId,
+      brandId: { in: brandIds },
+    },
+    select: {
+      id: true,
+      status: true,
+      reviewStatus: true,
+      budgetSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      endsAt: true,
+    },
+  });
+
+  if (!existing) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  if (!canBrandEditCampaign(existing.status, existing.reviewStatus)) {
+    throw new BrandOperationError(
+      "Campaigns can only be edited while in Draft or Changes Requested state.",
+      409,
+    );
+  }
+
+  const nextBudget = input.budgetSantim ?? existing.budgetSantim;
+  const nextCpm = input.cpmSantim !== undefined ? input.cpmSantim : existing.cpmSantim;
+  const nextFlatFee = input.flatFeeSantim ?? existing.flatFeeSantim;
+  const nextEndsAt = input.endsAt ?? existing.endsAt;
+
+  validatePricingAndSchedule({
+    budgetSantim: nextBudget,
+    cpmSantim: nextCpm,
+    flatFeeSantim: nextFlatFee,
+    endsAt: nextEndsAt,
+  });
+
+  const { rightsConfirmed, ...updates } = input;
+  const data: Prisma.CampaignUpdateInput = {
+    ...updates,
+    ...(updates.assetsUrl !== undefined ? { assetsUrl: updates.assetsUrl || null } : {}),
+    ...(updates.coverImageUrl !== undefined
+      ? { coverImageUrl: updates.coverImageUrl || null }
+      : {}),
+    ...(rightsConfirmed !== undefined
+      ? { rightsConfirmedAt: rightsConfirmed ? new Date() : null }
+      : {}),
+  };
+
+  const updated = await prisma.campaign.update({
+    where: { id: existing.id },
+    data,
+    select: {
+      id: true,
+      brandId: true,
+      title: true,
+      brief: true,
+      assetsUrl: true,
+      coverImageUrl: true,
+      type: true,
+      status: true,
+      moderationMode: true,
+      reviewStatus: true,
+      reviewNote: true,
+      budgetSantim: true,
+      spentSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
+      minEtSharePct: true,
+      maxSubsPerDay: true,
+      categories: true,
+      languages: true,
+      platforms: true,
+      depositRefCode: true,
+      publicReportToken: true,
+      rightsConfirmedAt: true,
+      endsAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return {
+    ...updated,
+    stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
+    publicReportPath: `/report/${encodeURIComponent(updated.publicReportToken)}`,
+  };
+}
+
+export async function submitBrandCampaign(
+  userId: string,
+  campaignId: string,
+  input: z.infer<typeof submitBrandCampaignSchema>,
+) {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  const existing = await prisma.campaign.findFirst({
+    where: {
+      id: campaignId,
+      brandId: { in: brandIds },
+    },
+    select: {
+      id: true,
+      title: true,
+      brief: true,
+      status: true,
+      reviewStatus: true,
+      budgetSantim: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
+      endsAt: true,
+      rightsConfirmedAt: true,
+    },
+  });
+
+  if (!existing) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  if (!canBrandSubmitCampaign(existing.status, existing.reviewStatus)) {
+    throw new BrandOperationError(
+      "Only Draft or Changes Requested campaigns can be submitted for review.",
+      409,
+    );
+  }
+
+  if (existing.title.trim().length < 3 || existing.brief.trim().length < 10) {
+    throw new BrandOperationError(
+      "Campaign title and brief are required before submitting.",
+      400,
+    );
+  }
+
+  validatePricingAndSchedule({
+    budgetSantim: existing.budgetSantim,
+    cpmSantim: existing.cpmSantim,
+    flatFeeSantim: existing.flatFeeSantim,
+    endsAt: existing.endsAt,
+  });
+
+  const rightsConfirmed =
+    input.rightsConfirmed === true ||
+    (input.rightsConfirmed !== false && existing.rightsConfirmedAt !== null);
+
+  if (!rightsConfirmed) {
+    throw new BrandOperationError(
+      "You must confirm content rights and ownership before submitting for review.",
+      400,
+    );
+  }
+
+  const updated = await prisma.campaign.update({
+    where: { id: existing.id },
+    data: {
+      reviewStatus: CampaignReviewStatus.SUBMITTED,
+      reviewNote: null,
+      submittedById: userId,
+      rightsConfirmedAt: existing.rightsConfirmedAt ?? new Date(),
+    },
+    select: {
+      id: true,
+      status: true,
+      reviewStatus: true,
+      reviewNote: true,
+      rightsConfirmedAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return {
+    ...updated,
+    stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
+  };
+}
+
