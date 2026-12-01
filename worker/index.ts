@@ -40,11 +40,15 @@ async function start(): Promise<void> {
   await boss.work<CampaignSettlementSweepPayload>(
     "campaign-settlement-sweep",
     async (jobs: Job<CampaignSettlementSweepPayload>[]) => {
+      const { runCampaignSettlementSweep } = await import("./jobs/settlement");
       for (const job of jobs) {
-        console.log("[pg-boss] Campaign settlement sweep stub", {
-          jobId: job.id,
-          triggeredAt: job.data.triggeredAt,
-        });
+        const enqueued = await runCampaignSettlementSweep(boss);
+        if (enqueued > 0) {
+          console.log("[pg-boss] Campaign settlement sweep enqueued campaigns", {
+            jobId: job.id,
+            enqueued,
+          });
+        }
       }
     },
   );
@@ -52,11 +56,9 @@ async function start(): Promise<void> {
   await boss.work<SettleCampaignPayload>(
     "settle-campaign",
     async (jobs: Job<SettleCampaignPayload>[]) => {
+      const { runSettleCampaign } = await import("./jobs/settlement");
       for (const job of jobs) {
-        console.log("[pg-boss] Settle campaign stub", {
-          jobId: job.id,
-          campaignId: job.data.campaignId,
-        });
+        await runSettleCampaign(job.data.campaignId);
       }
     },
   );

@@ -1,0 +1,240 @@
+import type { SocialAccount } from "@prisma/client";
+import { computeCampaignSettlement } from "../../lib/ledger/settlement";
+import { prisma } from "../../lib/prisma";
+import type { SettleCampaignPayload } from "../../lib/queue";
+import { socialStatsClients } from "../../lib/social/clients";
+import { notifyCampaignSettled } from "../../lib/telegram/notify";
+import type { PgBoss } from "pg-boss";
+
+const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
+
+async function ensureFreshSocialAccount(account: SocialAccount): Promise<SocialAccount> {
+  const isExpiring =
+    account.tokenExpiresAt !== null &&
+    account.tokenExpiresAt.getTime() <= Date.now() + TOKEN_REFRESH_BUFFER_MS;
+
+  if (!isExpiring || !account.refreshTokenEnc) {
+    return account;
+  }
+
+  const client = socialStatsClients[account.platform];
+  await client.refreshAccessToken(account);
+  return prisma.socialAccount.findUniqueOrThrow({ where: { id: account.id } });
+}
+
+export async function runCampaignSettlementSweep(boss: PgBoss): Promise<number> {
+  const now = new Date();
+  const expiredCampaigns = await prisma.campaign.findMany({
+    where: {
+      status: "LIVE",
+      endsAt: { lte: now },
+    },
+    select: { id: true },
+  });
+
+  let enqueued = 0;
+  for (const campaign of expiredCampaigns) {
+    const claimed = await prisma.campaign.updateMany({
+      where: { id: campaign.id, status: "LIVE" },
+      data: { status: "SETTLING" },
+    });
+    if (claimed.count === 0) continue;
+
+    await boss.send("settle-campaign", { campaignId: campaign.id } satisfies SettleCampaignPayload);
+    enqueued += 1;
+  }
+
+  return enqueued;
+}
+
+export async function runSettleCampaign(campaignId: string): Promise<void> {
+  const campaign = await prisma.campaign.findUnique({
+    where: { id: campaignId },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      budgetSantim: true,
+      flatFeeSantim: true,
+      cpmSantim: true,
+      minViews: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
+      minEtSharePct: true,
+    },
+  });
+
+  if (!campaign) {
+    console.warn("[settlement] Campaign not found; skipping.", { campaignId });
+    return;
+  }
+
+  if (campaign.status === "CLOSED") {
+    return;
+  }
+
+  if (campaign.status !== "SETTLING" && campaign.status !== "LIVE") {
+    console.warn("[settlement] Campaign is not in a settleable status; skipping.", {
+      campaignId,
+      status: campaign.status,
+    });
+    return;
+  }
+
+  const approvedSubmissions = await prisma.submission.findMany({
+    where: {
+      campaignId: campaign.id,
+      status: "APPROVED",
+    },
+    orderBy: [{ approvedAt: "asc" }, { submittedAt: "asc" }, { id: "asc" }],
+    include: {
+      socialAccount: true,
+      user: {
+        select: {
+          id: true,
+          telegramChatId: true,
+          alertsEnabled: true,
+        },
+      },
+    },
+  });
+
+  const refreshedAccounts = new Map<string, SocialAccount>();
+  const settlementInputs = [];
+
+  for (const submission of approvedSubmissions) {
+    let finalViews = submission.baselineViews ?? 0;
+    let etSharePct = submission.etSharePct ?? null;
+
+    try {
+      let account = refreshedAccounts.get(submission.socialAccountId) ?? submission.socialAccount;
+      if (!refreshedAccounts.has(submission.socialAccountId)) {
+        account = await ensureFreshSocialAccount(account);
+        refreshedAccounts.set(submission.socialAccountId, account);
+      }
+
+      const client = socialStatsClients[submission.platform];
+      const postId = submission.platformPostId ?? client.parsePostId(submission.postUrl);
+      if (postId) {
+        const stats = await client.fetchPostStats(account, postId);
+        finalViews = stats.views;
+        etSharePct = stats.etSharePct;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown stats error";
+      console.warn("[settlement] Failed to fetch final stats; falling back to baseline.", {
+        campaignId: campaign.id,
+        submissionId: submission.id,
+        platform: submission.platform,
+        error: message,
+      });
+    }
+
+    settlementInputs.push({
+      id: submission.id,
+      userId: submission.userId,
+      baselineViews: submission.baselineViews,
+      finalViews,
+      etSharePct,
+      approvedAt: submission.approvedAt,
+      submittedAt: submission.submittedAt,
+    });
+  }
+
+  const settlement = computeCampaignSettlement(campaign, settlementInputs);
+
+  const committed = await prisma.$transaction(async (tx) => {
+    const lockResult = await tx.campaign.updateMany({
+      where: {
+        id: campaign.id,
+        status: { in: ["LIVE", "SETTLING"] },
+      },
+      data: {
+        status: "CLOSED",
+        spentSantim: settlement.totalSpentSantim,
+      },
+    });
+
+    if (lockResult.count === 0) {
+      return false;
+    }
+
+    const settledAt = new Date();
+    for (const item of settlement.submissions) {
+      await tx.submission.update({
+        where: { id: item.id },
+        data: {
+          finalViews: item.finalViews,
+          etSharePct: item.etSharePct,
+          payoutSantim: item.payoutSantim,
+          status: "SETTLED",
+          settledAt,
+        },
+      });
+    }
+
+    const earningEntries = settlement.submissions
+      .filter((item) => item.payoutSantim > 0)
+      .map((item) => ({
+        campaignId: campaign.id,
+        userId: item.userId,
+        submissionId: item.id,
+        entryType: "CREATOR_EARNING" as const,
+        amountSantim: item.payoutSantim,
+        note: `Campaign settlement payout (${item.countableViews.toLocaleString("en-US")} countable views).`,
+      }));
+
+    if (earningEntries.length > 0) {
+      await tx.ledgerEntry.createMany({ data: earningEntries });
+    }
+
+    if (settlement.platformFeeSantim > 0) {
+      await tx.ledgerEntry.create({
+        data: {
+          campaignId: campaign.id,
+          entryType: "PLATFORM_FEE",
+          amountSantim: settlement.platformFeeSantim,
+          note: "10% platform fee on settled creator spend.",
+        },
+      });
+    }
+
+    if (settlement.brandRefundSantim > 0) {
+      await tx.ledgerEntry.create({
+        data: {
+          campaignId: campaign.id,
+          entryType: "BRAND_REFUND",
+          amountSantim: -settlement.brandRefundSantim,
+          note: "Unspent campaign budget returned to brand at close.",
+        },
+      });
+    }
+
+    return true;
+  });
+
+  if (!committed) {
+    return;
+  }
+
+  const earningUserIds = new Set(
+    settlement.submissions.filter((item) => item.payoutSantim > 0).map((item) => item.userId),
+  );
+  const chatIds = new Set<string>();
+  for (const submission of approvedSubmissions) {
+    if (
+      earningUserIds.has(submission.userId) &&
+      submission.user.alertsEnabled &&
+      submission.user.telegramChatId
+    ) {
+      chatIds.add(submission.user.telegramChatId);
+    }
+  }
+
+  if (chatIds.size > 0) {
+    await Promise.allSettled(
+      Array.from(chatIds).map((chatId) => notifyCampaignSettled(chatId, campaign.title)),
+    );
+  }
+}
+

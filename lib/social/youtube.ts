@@ -1,5 +1,5 @@
-import { decrypt, encrypt } from "@/lib/crypto";
-import { prisma } from "@/lib/prisma";
+import { decrypt, encrypt } from "../crypto-core";
+import { prisma } from "../prisma";
 import type { SocialStatsClient } from "./types";
 
 const client: SocialStatsClient = {

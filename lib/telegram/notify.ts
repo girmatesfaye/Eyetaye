@@ -32,6 +32,17 @@ export function notifyPayoutSent(
   return notify(chatId, `Your Telebirr payout of ${amountEtb} was sent.\nProvider reference: ${providerRef}`);
 }
 
+export function notifyPayoutFailed(
+  chatId: string | null | undefined,
+  amountEtb: string,
+  failureReason: string,
+): Promise<boolean> {
+  return notify(
+    chatId,
+    `Your Telebirr payout of ${amountEtb} could not be completed and has been reversed to your KlipET wallet.\nReason: ${failureReason}`,
+  );
+}
+
 export function notifyAppealResolved(
   chatId: string | null | undefined,
   campaignTitle: string,

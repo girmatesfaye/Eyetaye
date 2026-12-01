@@ -272,3 +272,28 @@ export async function publishAdminCampaign(id: string) {
 
   return campaign;
 }
+
+export async function closeAdminCampaign(id: string) {
+  return prisma.$transaction(async (transaction) => {
+    const current = await transaction.campaign.findUnique({ where: { id } });
+    if (!current) throw new CampaignOperationError("Campaign not found.", 404);
+    if (current.status === CampaignStatus.CLOSED) {
+      throw new CampaignOperationError("Campaign is already closed.", 409);
+    }
+    if (current.status === CampaignStatus.SETTLING) {
+      return current;
+    }
+    if (current.status !== CampaignStatus.LIVE) {
+      throw new CampaignOperationError("Only live campaigns can be closed early.", 409);
+    }
+
+    const result = await transaction.campaign.updateMany({
+      where: { id, status: CampaignStatus.LIVE },
+      data: { status: CampaignStatus.SETTLING },
+    });
+    if (result.count !== 1) {
+      throw new CampaignOperationError("Campaign state changed. Reload and try again.", 409);
+    }
+    return { ...current, status: CampaignStatus.SETTLING };
+  });
+}

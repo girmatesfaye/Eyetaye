@@ -390,6 +390,22 @@ export function CampaignManagement() {
     }
   }
 
+  async function closeCampaign() {
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/admin/campaigns/${selected.id}/close`, "POST");
+      setNotice("Campaign closed and settlement queued.");
+      await loadCampaigns();
+    } catch (closeError) {
+      setError(closeError instanceof Error ? closeError.message : "Unable to close the campaign.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function copyReport(token: string) {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/report/${token}`);
@@ -686,6 +702,14 @@ export function CampaignManagement() {
                   {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
                   Publish and alert creators
                 </Button>
+              ) : selected.status === "LIVE" ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void closeCampaign()} disabled={busy}>
+                    {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />}
+                    Close and settle
+                  </Button>
+                </div>
               ) : (
                 <Badge variant="outline" className={`mt-3 ${campaignStatusClass(selected.status)}`}>{selected.status}</Badge>
               )}
