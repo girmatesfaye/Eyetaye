@@ -1,0 +1,51 @@
+// Transactional email delivery adapter supporting Resend API with safe unconfigured fallback.
+export interface EmailSendResult {
+  sent: boolean;
+  reason?: string;
+}
+
+/** Sends an email verification link via Resend when RESEND_API_KEY is configured. */
+export async function sendVerificationEmail(
+  to: string,
+  verificationUrl: string,
+): Promise<EmailSendResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>";
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn("[email] RESEND_API_KEY is not configured; verification email not sent.");
+    }
+    return { sent: false, reason: "EMAIL_PROVIDER_UNCONFIGURED" };
+  }
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: "Verify your KlipET email address",
+        html: `<p>Welcome to KlipET.</p><p>Please verify your email address by opening the link below:</p><p><a href="${verificationUrl}">Verify email address</a></p><p>This link expires in 24 hours.</p>`,
+        text: `Welcome to KlipET.\n\nVerify your email address by opening this link (expires in 24 hours):\n${verificationUrl}`,
+      }),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error("[email] Verification email delivery failed:", response.status, errorText);
+      return { sent: false, reason: `HTTP_${response.status}` };
+    }
+
+    return { sent: true };
+  } catch (error) {
+    console.error("[email] Verification email request error:", error);
+    return { sent: false, reason: "NETWORK_ERROR" };
+  }
+}
+

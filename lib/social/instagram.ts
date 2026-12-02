@@ -1,6 +1,44 @@
+// Instagram Graph API OAuth client for Reels ownership, view stats, and Ethiopia audience share.
 import { decrypt, encrypt } from "../crypto-core";
 import { prisma } from "../prisma";
 import type { SocialStatsClient } from "./types";
+
+async function fetchInstagramEtSharePct(
+  accessToken: string,
+  postId: string,
+): Promise<number | null> {
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v23.0/${encodeURIComponent(postId)}/insights?metric=reach&breakdown=country&access_token=${encodeURIComponent(accessToken)}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as {
+      data?: Array<{
+        total_value?: {
+          breakdowns?: Array<{
+            results?: Array<{ dimension_values?: string[]; value?: number }>;
+          }>;
+        };
+      }>;
+    };
+    const results = payload.data?.[0]?.total_value?.breakdowns?.[0]?.results;
+    if (!results || results.length === 0) return null;
+
+    let total = 0;
+    let etTotal = 0;
+    for (const row of results) {
+      const value = Number(row.value ?? 0);
+      total += value;
+      if (row.dimension_values?.[0] === "ET") etTotal += value;
+    }
+    if (total <= 0) return null;
+    return Math.round((etTotal / total) * 100);
+  } catch {
+    return null;
+  }
+}
 
 const client: SocialStatsClient = {
   parsePostId(url: string) {
@@ -21,10 +59,12 @@ const client: SocialStatsClient = {
 
     const data = await response.json() as { id: string; timestamp?: string; views?: number; owner?: { id?: string } };
     if (!data.owner?.id || !data.timestamp) throw new Error("Instagram did not return complete post ownership and publish details.");
+    const etSharePct = await fetchInstagramEtSharePct(accessToken, postId);
+
     return {
       ownerId: data.owner.id,
       views: data.views ?? 0,
-      etSharePct: null,
+      etSharePct,
       publishedAt: new Date(data.timestamp),
     };
   },

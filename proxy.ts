@@ -16,6 +16,14 @@ export async function proxy(request: NextRequest) {
   const isBrandPrivate = pathname === "/brand" || pathname.startsWith("/brand/");
   const isAdminPrivate = pathname === "/admin" || pathname.startsWith("/admin/");
 
+  if (pathname === "/" && session) {
+    if (session.role === "ADMIN") {
+      return NextResponse.redirect(new URL(session.twoFactorVerified ? "/admin" : "/admin/2fa", request.url));
+    }
+    if (session.role === "BRAND") return NextResponse.redirect(new URL("/brand", request.url));
+    return NextResponse.redirect(new URL("/discover", request.url));
+  }
+
   if (!session && (isCreatorPrivate || isBrandPrivate)) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
@@ -49,5 +57,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/clips/:path*", "/wallet/:path*", "/profile/:path*", "/appeals/:path*", "/support/:path*", "/brand/:path*", "/admin/:path*", "/sign-in", "/sign-up", "/sign-up/brand"],
+  matcher: ["/", "/clips/:path*", "/wallet/:path*", "/profile/:path*", "/appeals/:path*", "/support/:path*", "/brand/:path*", "/admin/:path*", "/sign-in", "/sign-up", "/sign-up/brand"],
 };

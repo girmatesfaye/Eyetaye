@@ -1,6 +1,8 @@
+// Creator Telebirr withdrawal request endpoint with row-locked balance check and optional email verification gate.
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isEmailVerificationEnforced } from "@/lib/auth/email-verification";
 import { getSession } from "@/lib/auth/server";
 import {
   MIN_WITHDRAWAL_SANTIM,
@@ -52,8 +54,14 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(
       async (tx) => {
         const lockedUsers = await tx.$queryRaw<
-          Array<{ id: string; isBanned: boolean; telebirrPhone: string | null }>
-        >`SELECT id, "isBanned", "telebirrPhone" FROM "User" WHERE id = ${session.userId} FOR UPDATE`;
+          Array<{
+            id: string;
+            email: string | null;
+            emailVerifiedAt: Date | null;
+            isBanned: boolean;
+            telebirrPhone: string | null;
+          }>
+        >`SELECT id, email, "emailVerifiedAt", "isBanned", "telebirrPhone" FROM "User" WHERE id = ${session.userId} FOR UPDATE`;
 
         const user = lockedUsers[0];
         if (!user) {
@@ -63,6 +71,12 @@ export async function POST(request: Request) {
           throw new WithdrawalError(
             403,
             "Your account is suspended from requesting withdrawals.",
+          );
+        }
+        if (isEmailVerificationEnforced() && user.email && !user.emailVerifiedAt) {
+          throw new WithdrawalError(
+            403,
+            "Verify your email address before requesting a withdrawal.",
           );
         }
         if (!user.telebirrPhone) {

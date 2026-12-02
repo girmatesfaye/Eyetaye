@@ -47,7 +47,16 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-- None (Features 01–17 complete).
+- Configure live OAuth (`TIKTOK_*`, `META_*`, `GOOGLE_*`), Telegram (`NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`), and Resend (`RESEND_API_KEY`, `EMAIL_FROM`) credentials in staging/production and run end-to-end verification.
+
+## Production Readiness & Remaining Features
+
+- **Admin Overview (`/admin`)**: Replaced `<SectionPlaceholder page="admin" />` in `app/admin/page.tsx` with an operational dashboard querying live counts for submitted brand campaign reviews, pending clip moderations, open appeals, pending Telebirr withdrawals (count + total ETB), and live campaigns, with quick links to each queue and `/admin/reconciliation`.
+- **Creator Support (`/support`)**: Replaced `<SectionPlaceholder page="support" />` in `app/(creator)/support/page.tsx` with Telebirr payout rules/SLA (200 ETB minimum, 24–48h processing, automatic reversal on failure), TikTok/Instagram/YouTube OAuth linking guides, creator FAQ, and Telegram support/bot links.
+- **OAuth Token Refresh Worker (`oauth-token-refresh`)**: Implemented `runOAuthTokenRefresh` and `runOAuthTokenRefreshSweep` in `worker/jobs/oauth-refresh.ts` and wired `worker/index.ts` to refresh active `SocialAccount` tokens via `socialStatsClients[account.platform].refreshAccessToken(account)` on a 6-hour cron sweep (`0 */6 * * *`) for accounts expiring within 24 hours.
+- **Transactional Email Verification**: Added `lib/email/mailer.ts` (`sendVerificationEmail` via Resend API with safe unconfigured fallback), wired email dispatch into `POST /api/auth/register` and `POST /api/auth/register/brand` (which now also creates an `EmailVerificationToken`), and added `isEmailVerificationEnforced()` gating in `POST /api/wallet/withdraw` and `POST /api/brand/campaigns/[id]/submit` when `RESEND_API_KEY` or `ENFORCE_EMAIL_VERIFICATION=true` is set.
+- **Ethiopia Audience Share (`etSharePct`)**: Added `fetchYouTubeEtSharePct` (YouTube Analytics `country==ET` view share) in `lib/social/youtube.ts` and `fetchInstagramEtSharePct` (Instagram Graph `reach` `breakdown=country`) in `lib/social/instagram.ts` with graceful `null` fallback when permissions/insights are unavailable; TikTok Display API (`lib/social/tiktok.ts`) retains `etSharePct: null`.
+- **Remaining External Setup**: Provision production/sandbox OAuth app credentials, register the Telegram webhook, configure `RESEND_API_KEY` + bank details, and verify with live linked social accounts.
 
 ## Open Questions
 

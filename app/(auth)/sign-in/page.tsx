@@ -29,6 +29,7 @@ export default function SignInPage() {
         return;
       }
       if (data.user.twoFactorRequired) router.replace("/admin/2fa");
+      else if (data.user.role === "ADMIN") router.replace("/admin");
       else if (data.user.role === "BRAND") router.replace("/brand");
       else router.replace("/discover");
       router.refresh();

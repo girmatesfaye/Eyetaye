@@ -1,3 +1,4 @@
+// TikTok Display API v2 OAuth client for video ownership, view stats, and token refresh.
 import { decrypt, encrypt } from "../crypto-core";
 import { prisma } from "../prisma";
 import type { SocialStatsClient } from "./types";

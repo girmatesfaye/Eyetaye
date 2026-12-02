@@ -1,3 +1,4 @@
+// Responsive creator workspace shell with desktop sidebar, mobile bottom nav, and secondary menu.
 "use client";
 
 import Link from "next/link";
@@ -145,6 +146,10 @@ export function CreatorShell({ children }: { children: ReactNode }) {
             <Link href="/appeals" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary">
               <Scale className="size-4 shrink-0" aria-hidden="true" />
               Appeals
+            </Link>
+            <Link href="/support" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary">
+              <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
+              Support
             </Link>
             <SignOutButton className="h-10 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
           </div>

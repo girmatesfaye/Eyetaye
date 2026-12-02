@@ -1,6 +1,51 @@
+// YouTube Data & Analytics OAuth client for Shorts ownership, view stats, and Ethiopia audience share.
 import { decrypt, encrypt } from "../crypto-core";
 import { prisma } from "../prisma";
 import type { SocialStatsClient } from "./types";
+
+async function fetchYouTubeEtSharePct(
+  accessToken: string,
+  postId: string,
+  publishedAtIso: string,
+): Promise<number | null> {
+  try {
+    const startDate = publishedAtIso.slice(0, 10);
+    const endDate = new Date().toISOString().slice(0, 10);
+    const params = new URLSearchParams({
+      ids: "channel==MINE",
+      startDate,
+      endDate,
+      metrics: "views",
+      dimensions: "country",
+      filters: `video==${postId}`,
+    });
+    const response = await fetch(
+      `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as {
+      rows?: Array<[string, number]>;
+    };
+    if (!data.rows || data.rows.length === 0) return null;
+
+    let totalViews = 0;
+    let etViews = 0;
+    for (const [country, views] of data.rows) {
+      const count = Number(views ?? 0);
+      totalViews += count;
+      if (country === "ET") etViews += count;
+    }
+    if (totalViews <= 0) return null;
+    return Math.round((etViews / totalViews) * 100);
+  } catch {
+    return null;
+  }
+}
 
 const client: SocialStatsClient = {
   parsePostId(url: string) {
@@ -24,10 +69,16 @@ const client: SocialStatsClient = {
     if (!video) throw new Error("YouTube Short was not found.");
     if (!video.snippet?.channelId || !video.snippet.publishedAt) throw new Error("YouTube did not return complete post ownership and publish details.");
 
+    const etSharePct = await fetchYouTubeEtSharePct(
+      accessToken,
+      postId,
+      video.snippet.publishedAt,
+    );
+
     return {
       ownerId: video.snippet.channelId,
       views: Number(video.statistics?.viewCount ?? 0),
-      etSharePct: null,
+      etSharePct,
       publishedAt: new Date(video.snippet.publishedAt),
     };
   },

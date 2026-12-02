@@ -1,3 +1,4 @@
+// Standalone pg-boss background worker for Telegram broadcasts, settlement sweeps, and OAuth token refreshes.
 import "dotenv/config";
 import { PgBoss, type Job } from "pg-boss";
 import type {
@@ -23,6 +24,7 @@ async function start(): Promise<void> {
     "campaign-settlement-sweep",
     "settle-campaign",
     "oauth-token-refresh",
+    "oauth-token-refresh-sweep",
   ] as const) {
     await boss.createQueue(queueName);
   }
@@ -66,11 +68,25 @@ async function start(): Promise<void> {
   await boss.work<OAuthTokenRefreshPayload>(
     "oauth-token-refresh",
     async (jobs: Job<OAuthTokenRefreshPayload>[]) => {
+      const { runOAuthTokenRefresh } = await import("./jobs/oauth-refresh");
       for (const job of jobs) {
-        console.log("[pg-boss] OAuth token refresh stub", {
-          jobId: job.id,
-          socialAccountId: job.data.socialAccountId,
-        });
+        await runOAuthTokenRefresh(job.data.socialAccountId);
+      }
+    },
+  );
+
+  await boss.work<CampaignSettlementSweepPayload>(
+    "oauth-token-refresh-sweep",
+    async (jobs: Job<CampaignSettlementSweepPayload>[]) => {
+      const { runOAuthTokenRefreshSweep } = await import("./jobs/oauth-refresh");
+      for (const job of jobs) {
+        const enqueued = await runOAuthTokenRefreshSweep(boss);
+        if (enqueued > 0) {
+          console.log("[pg-boss] OAuth token refresh sweep enqueued accounts", {
+            jobId: job.id,
+            enqueued,
+          });
+        }
       }
     },
   );
@@ -78,6 +94,12 @@ async function start(): Promise<void> {
   await boss.schedule(
     "campaign-settlement-sweep",
     "*/15 * * * *",
+    { triggeredAt: new Date().toISOString() } satisfies CampaignSettlementSweepPayload,
+  );
+
+  await boss.schedule(
+    "oauth-token-refresh-sweep",
+    "0 */6 * * *",
     { triggeredAt: new Date().toISOString() } satisfies CampaignSettlementSweepPayload,
   );
 

@@ -59,8 +59,8 @@ function drawPayoutCardCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Deep Pine background with subtle Sage radial glow
-  ctx.fillStyle = "#121711";
+  // Black background with subtle Coolors green radial glow
+  ctx.fillStyle = "#0A0A0A";
   ctx.fillRect(0, 0, width, height);
 
   const glow = ctx.createRadialGradient(
@@ -71,14 +71,14 @@ function drawPayoutCardCanvas(
     height * 0.34,
     width * 0.85,
   );
-  glow.addColorStop(0, "rgba(157, 192, 139, 0.22)");
-  glow.addColorStop(0.55, "rgba(96, 153, 102, 0.08)");
-  glow.addColorStop(1, "rgba(18, 23, 17, 0)");
+  glow.addColorStop(0, "rgba(167, 201, 87, 0.22)");
+  glow.addColorStop(0.55, "rgba(106, 153, 78, 0.1)");
+  glow.addColorStop(1, "rgba(10, 10, 10, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
   // Subtle architectural grid lines
-  ctx.strokeStyle = "rgba(157, 192, 139, 0.07)";
+  ctx.strokeStyle = "rgba(167, 201, 87, 0.08)";
   ctx.lineWidth = 2;
   const step = 120;
   for (let x = step; x < width; x += step) {
@@ -94,12 +94,12 @@ function drawPayoutCardCanvas(
     ctx.stroke();
   }
 
-  // Outer Sage frame
+  // Outer Hunter Green frame
   const pad = 64;
   drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 48);
-  ctx.fillStyle = "rgba(26, 34, 24, 0.86)";
+  ctx.fillStyle = "rgba(18, 20, 18, 0.9)";
   ctx.fill();
-  ctx.strokeStyle = "#40513B";
+  ctx.strokeStyle = "#386641";
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -108,11 +108,11 @@ function drawPayoutCardCanvas(
   const leftX = 128;
 
   drawRoundedRect(ctx, leftX, topY, 84, 84, 22);
-  ctx.fillStyle = "#609966";
+  ctx.fillStyle = "#6A994E";
   ctx.fill();
 
   // Play/Clip glyph inside logo mark
-  ctx.fillStyle = "#EDF1D6";
+  ctx.fillStyle = "#F2E8CF";
   ctx.beginPath();
   ctx.moveTo(leftX + 33, topY + 25);
   ctx.lineTo(leftX + 59, topY + 42);
@@ -120,7 +120,7 @@ function drawPayoutCardCanvas(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#EDF1D6";
+  ctx.fillStyle = "#F2E8CF";
   ctx.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textBaseline = "middle";
   ctx.fillText("KlipET", leftX + 108, topY + 44);
@@ -131,18 +131,18 @@ function drawPayoutCardCanvas(
   const badgeX = width - 128 - badgeW;
   const badgeY = topY + 14;
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 28);
-  ctx.fillStyle = "rgba(157, 192, 139, 0.16)";
+  ctx.fillStyle = "rgba(167, 201, 87, 0.16)";
   ctx.fill();
-  ctx.strokeStyle = "#9DC08B";
+  ctx.strokeStyle = "#A7C957";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Checkmark circle
   ctx.beginPath();
   ctx.arc(badgeX + 32, badgeY + 28, 12, 0, Math.PI * 2);
-  ctx.fillStyle = "#9DC08B";
+  ctx.fillStyle = "#A7C957";
   ctx.fill();
-  ctx.strokeStyle = "#121711";
+  ctx.strokeStyle = "#0A0A0A";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(badgeX + 26, badgeY + 28);
@@ -150,7 +150,7 @@ function drawPayoutCardCanvas(
   ctx.lineTo(badgeX + 38, badgeY + 23);
   ctx.stroke();
 
-  ctx.fillStyle = "#EDF1D6";
+  ctx.fillStyle = "#F2E8CF";
   ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText("Verified Payout", badgeX + 56, badgeY + 29);
 
@@ -162,23 +162,23 @@ function drawPayoutCardCanvas(
   const heroBoxY = centerY - heroBoxH / 2;
 
   drawRoundedRect(ctx, heroBoxX, heroBoxY, heroBoxW, heroBoxH, 40);
-  ctx.fillStyle = "#EDF1D6";
+  ctx.fillStyle = "#F2E8CF";
   ctx.fill();
 
   // "Cashed out" label
   ctx.textAlign = "center";
-  ctx.fillStyle = "#53664E";
+  ctx.fillStyle = "#386641";
   ctx.font = '600 32px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText("Cashed out via Telebirr", width / 2, heroBoxY + (format === "story" ? 115 : 88));
 
   // Big ETB amount
-  ctx.fillStyle = "#40513B";
+  ctx.fillStyle = "#1B2E1E";
   const fontSize = amountText.length > 11 ? 82 : 104;
   ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
   ctx.fillText(amountText, width / 2, heroBoxY + (format === "story" ? 255 : 200));
 
   // Divider inside cream card
-  ctx.strokeStyle = "#C8D6B9";
+  ctx.strokeStyle = "#DED3B8";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(heroBoxX + 72, heroBoxY + heroBoxH - 138);
@@ -186,14 +186,14 @@ function drawPayoutCardCanvas(
   ctx.stroke();
 
   // Paid date + optional public handle (never PII)
-  ctx.fillStyle = "#53664E";
+  ctx.fillStyle = "#386641";
   ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
   const metaLine = publicHandle ? `${publicHandle}  •  Paid ${paidDateText}` : `Paid ${paidDateText}`;
   ctx.fillText(metaLine, width / 2, heroBoxY + heroBoxH - 72);
 
   // Bottom tagline
   const footerY = height - (format === "story" ? 168 : 124);
-  ctx.fillStyle = "#9DC08B";
+  ctx.fillStyle = "#A7C957";
   ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText("Clip. Post. Earn Verified ETB.", width / 2, footerY);
 

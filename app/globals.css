@@ -42,11 +42,11 @@
   --color-border: var(--border-default);
   --color-input: var(--border-default);
   --color-ring: var(--accent-primary);
-  --color-chart-1: var(--accent-primary);
-  --color-chart-2: var(--accent-soft);
-  --color-chart-3: var(--state-success);
-  --color-chart-4: var(--state-warning);
-  --color-chart-5: var(--state-error);
+  --color-chart-1: #386641;
+  --color-chart-2: #6a994e;
+  --color-chart-3: #a7c957;
+  --color-chart-4: #f2e8cf;
+  --color-chart-5: #bc4749;
   --color-sidebar: var(--bg-surface);
   --color-sidebar-foreground: var(--text-primary);
   --color-sidebar-primary: var(--accent-primary);
@@ -66,81 +66,56 @@
 
 :root {
   color-scheme: light;
-  --bg-base: #EDF1D6;
-  --bg-surface: #F8FAF0;
+  --bg-base: #FFFFFF;
+  --bg-surface: #FCF9F2;
   --bg-elevated: #FFFFFF;
-  --bg-subtle: #E1E8C5;
-  --border-default: #C8D6B9;
-  --border-subtle: #D9E2CC;
-  --text-primary: #40513B;
-  --text-secondary: #53664E;
-  --text-muted: #6F826A;
-  --accent-primary: #609966;
-  --accent-primary-hover: #4E8254;
-  --accent-soft: #9DC08B;
-  --accent-primary-dim: rgba(96, 153, 102, 0.14);
+  --bg-subtle: #F2E8CF;
+  --border-default: #E2D6B8;
+  --border-subtle: #EFE6D1;
+  --text-primary: #1B2E1E;
+  --text-secondary: #386641;
+  --text-muted: #5C7357;
+  --accent-primary: #386641;
+  --accent-primary-hover: #2C5233;
+  --accent-soft: #6A994E;
+  --accent-primary-dim: rgba(56, 102, 65, 0.12);
   --text-on-brand: #FFFFFF;
-  --state-success: #2E7D32;
+  --state-success: #6A994E;
   --state-warning: #B45309;
-  --state-error: #C62828;
+  --state-error: #BC4749;
+  --landing-band-bg: #386641;
+  --landing-band-card: color-mix(in srgb, #0A0A0A 32%, #386641);
+  --landing-band-card-border: color-mix(in srgb, #F2E8CF 20%, transparent);
+  --landing-rail-bg: #386641;
   --radius: 0.75rem;
-  --market-bg: #171717;
-  --market-surface: #232323;
-  --market-elevated: #2A2A2A;
-  --market-subtle: #343434;
-  --market-border: #3B3B3B;
-  --market-border-subtle: #303030;
-  --market-copy: #F5F5F5;
-  --market-copy-secondary: #D0D0D0;
-  --market-copy-muted: #A0A0A0;
-  --market-accent: #F23B65;
-  --market-accent-hover: #FF557A;
-  --market-accent-dim: rgba(242, 59, 101, 0.16);
 }
 
 .dark {
   color-scheme: dark;
-  --bg-base: #121711;
-  --bg-surface: #1A2218;
-  --bg-elevated: #232D20;
-  --bg-subtle: #2C3828;
-  --border-default: #40513B;
-  --border-subtle: #2F3D2B;
-  --text-primary: #EDF1D6;
-  --text-secondary: #C5D1B8;
-  --text-muted: #8FA186;
-  --accent-primary: #9DC08B;
-  --accent-primary-hover: #B1CF9F;
-  --accent-soft: #609966;
-  --accent-primary-dim: rgba(157, 192, 139, 0.16);
-  --text-on-brand: #121711;
-  --state-success: #6EE7B7;
-  --state-warning: #FBBF24;
-  --state-error: #F87171;
+  --bg-base: #0A0A0A;
+  --bg-surface: #121412;
+  --bg-elevated: #1A1D1A;
+  --bg-subtle: #232822;
+  --border-default: #2E362C;
+  --border-subtle: #1F241E;
+  --text-primary: #F2E8CF;
+  --text-secondary: #CEC5AE;
+  --text-muted: #8F9485;
+  --accent-primary: #A7C957;
+  --accent-primary-hover: #B8D66E;
+  --accent-soft: #6A994E;
+  --accent-primary-dim: rgba(167, 201, 87, 0.16);
+  --text-on-brand: #0A0A0A;
+  --state-success: #A7C957;
+  --state-warning: #E9B44C;
+  --state-error: #D96B6D;
+  --landing-band-bg: var(--bg-surface);
+  --landing-band-card: var(--bg-elevated);
+  --landing-band-card-border: var(--border-default);
+  --landing-rail-bg: var(--bg-subtle);
 }
 
-body:has([data-marketplace]) {
-  --bg-base: var(--market-bg);
-  --bg-surface: var(--market-surface);
-  --bg-elevated: var(--market-elevated);
-  --bg-subtle: var(--market-subtle);
-  --border-default: var(--market-border);
-  --border-subtle: var(--market-border-subtle);
-  --text-primary: var(--market-copy);
-  --text-secondary: var(--market-copy-secondary);
-  --text-muted: var(--market-copy-muted);
-  --accent-primary: var(--market-accent);
-  --accent-primary-hover: var(--market-accent-hover);
-  --accent-soft: #F7A6B8;
-  --accent-primary-dim: var(--market-accent-dim);
-  --text-on-brand: #FFFFFF;
-  --state-success: #69D39A;
-  --state-warning: #FFC15C;
-  --state-error: #FF728C;
-  background-color: var(--market-bg);
-}
-
-[data-creator-shell]:has([data-marketplace]) > main {
+[data-creator-shell]:has([data-marketplace])>main {
   max-width: none;
 }
 
@@ -148,9 +123,11 @@ body:has([data-marketplace]) {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }

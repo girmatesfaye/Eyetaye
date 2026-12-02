@@ -24,9 +24,11 @@ export async function POST(request: Request) {
     const valid = await verifyPassword(parsed.data.password, user.passwordHash);
     if (!valid) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
 
-    const twoFactorVerified = user.role === "ADMIN" ? false : false;
+    const isAdmin = user.role === "ADMIN";
+    const twoFactorRequired = isAdmin && process.env.NODE_ENV === "production";
+    const twoFactorVerified = isAdmin && !twoFactorRequired;
     const token = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
-    const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired: user.role === "ADMIN" } });
+    const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired } });
     response.cookies.set({ ...sessionCookieOptions(), value: token });
     return response;
   } catch (error) {
