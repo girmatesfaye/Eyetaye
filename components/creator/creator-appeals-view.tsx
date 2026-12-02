@@ -150,15 +150,24 @@ export function CreatorAppealsView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
+    let ignore = false;
     fetch("/api/submissions/rejected")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load rejected clips.");
         return res.json() as Promise<{ submissions: RejectedSubmission[] }>;
       })
-      .then(({ submissions }) => setSubmissions(submissions))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load."))
-      .finally(() => setLoading(false));
+      .then(({ submissions }) => {
+        if (!ignore) setSubmissions(submissions);
+      })
+      .catch((err: unknown) => {
+        if (!ignore) setError(err instanceof Error ? err.message : "Failed to load.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   function handleAppealed(submissionId: string, appeal: AppealData) {

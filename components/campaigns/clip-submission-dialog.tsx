@@ -84,8 +84,6 @@ export function ClipSubmissionDialog({
   useEffect(() => {
     const trimmed = postUrl.trim();
     if (!open || !trimmed) {
-      setPreflight(null);
-      setIsChecking(false);
       return;
     }
 
@@ -149,8 +147,16 @@ export function ClipSubmissionDialog({
 
   const failedCount = preflight ? preflight.totalCount - preflight.passedCount : 0;
 
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setPreflight(null);
+      setIsChecking(false);
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <button type="button" disabled={!canSubmit} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50">
           Submit clip <Send className="size-4" aria-hidden="true" />
@@ -188,7 +194,14 @@ export function ClipSubmissionDialog({
               required
               type="url"
               value={postUrl}
-              onChange={(event) => setPostUrl(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setPostUrl(value);
+                if (!value.trim()) {
+                  setPreflight(null);
+                  setIsChecking(false);
+                }
+              }}
               placeholder="https://www.tiktok.com/@you/video/..."
               className="min-h-11 w-full rounded-xl border border-surface-border bg-base px-3 text-sm font-normal text-copy-primary outline-none placeholder:text-copy-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
             />

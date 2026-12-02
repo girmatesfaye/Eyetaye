@@ -28,6 +28,5 @@ Build the responsive mobile-first navigation shell. KlipET's web interface is En
 
 ## Current Implementation Status
 
-- Creator and admin shells and placeholder routes exist.
-- The Discover route and other feature pages are placeholders, not functional feature implementations.
-- The brand shell is planned but not implemented. The creator-shell logout control is currently disabled pending authentication.
+- Creator, admin, and brand shells are implemented with English-only navigation, responsive mobile/desktop layouts, and working `SignOutButton` logout controls.
+- All v1 creator (`/discover`, `/clips`, `/wallet`, `/profile`, `/appeals`, `/support`), admin (`/admin`, `/admin/campaigns`, `/admin/moderation`, `/admin/appeals`, `/admin/withdrawals`, `/admin/reconciliation`), and brand (`/brand`, `/brand/campaigns`, `/brand/account`) routes are implemented.

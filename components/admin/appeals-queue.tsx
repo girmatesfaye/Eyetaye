@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import {
   Check,
   ExternalLink,
@@ -168,15 +168,24 @@ export function AppealsQueue() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
+    let ignore = false;
     fetch("/api/admin/appeals")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load appeals.");
         return res.json() as Promise<{ appeals: Appeal[] }>;
       })
-      .then(({ appeals }) => setAppeals(appeals))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load."))
-      .finally(() => setLoading(false));
+      .then(({ appeals }) => {
+        if (!ignore) setAppeals(appeals);
+      })
+      .catch((err: unknown) => {
+        if (!ignore) setError(err instanceof Error ? err.message : "Failed to load.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   function handleResolved(id: string) {

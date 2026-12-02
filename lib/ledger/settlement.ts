@@ -80,7 +80,11 @@ export function computeCampaignSettlement(
 
     let payoutSantim = 0;
     const meetsMinViews = countableViews >= campaign.minViews;
-    const meetsEtShare = campaign.minEtSharePct <= 0 || (submission.etSharePct ?? 0) >= campaign.minEtSharePct;
+    // Skip geo-share gating when provider analytics do not supply etSharePct (e.g. TikTok).
+    const meetsEtShare =
+      campaign.minEtSharePct <= 0 ||
+      submission.etSharePct === null ||
+      submission.etSharePct >= campaign.minEtSharePct;
 
     if (meetsMinViews && meetsEtShare) {
       const cpmPart = Math.floor((countableViews * (campaign.cpmSantim ?? 0)) / 1000);

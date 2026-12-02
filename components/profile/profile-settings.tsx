@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, ExternalLink, LoaderCircle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ const platformNames: Record<SocialAccount["platform"], string> = {
 };
 
 export function ProfileSettings({ initialProfile }: { initialProfile: CreatorProfile | null }) {
+  const router = useRouter();
   const [profile, setProfile] = useState<CreatorProfile | null>(initialProfile);
   const [saving, setSaving] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -129,7 +131,7 @@ export function ProfileSettings({ initialProfile }: { initialProfile: CreatorPro
   async function connectSocial(platform: SocialAccount["platform"]) {
     setSocialConnecting(platform);
     setError("");
-    window.location.assign(`/api/oauth/${platform.toLowerCase()}/start`);
+    router.push(`/api/oauth/${platform.toLowerCase()}/start`);
   }
 
   async function unlinkSocial(accountId: string) {

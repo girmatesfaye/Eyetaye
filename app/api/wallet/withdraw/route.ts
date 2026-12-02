@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isEmailVerificationEnforced } from "@/lib/auth/email-verification";
+import { isRateLimited } from "@/lib/auth/rate-limit";
 import { getSession } from "@/lib/auth/server";
 import {
   MIN_WITHDRAWAL_SANTIM,
@@ -37,6 +38,12 @@ export async function POST(request: Request) {
   }
   if (session.role !== "CREATOR") {
     return NextResponse.json({ error: "Creator access required." }, { status: 403 });
+  }
+  if (await isRateLimited(`withdraw:${session.userId}`, 5)) {
+    return NextResponse.json(
+      { error: "Too many withdrawal requests. Try again later." },
+      { status: 429 },
+    );
   }
 
   const parsed = withdrawSchema.safeParse(await request.json().catch(() => null));

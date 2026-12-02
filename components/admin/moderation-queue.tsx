@@ -297,17 +297,32 @@ export function ModerationQueue() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let ignore = false;
     fetch(`/api/admin/submissions?status=${statusFilter}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load moderation queue.");
         return res.json() as Promise<{ submissions: Submission[] }>;
       })
-      .then(({ submissions }) => setSubmissions(submissions))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load."))
-      .finally(() => setLoading(false));
+      .then(({ submissions }) => {
+        if (!ignore) setSubmissions(submissions);
+      })
+      .catch((err: unknown) => {
+        if (!ignore) setError(err instanceof Error ? err.message : "Failed to load.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [statusFilter]);
+
+  function selectStatus(next: "PENDING_REVIEW" | "APPROVED") {
+    if (next === statusFilter) return;
+    setLoading(true);
+    setError(null);
+    setStatusFilter(next);
+  }
 
   function handleDecision(id: string) {
     setSubmissions((prev) => prev.filter((s) => s.id !== id));
@@ -319,14 +334,14 @@ export function ModerationQueue() {
         <Button
           size="sm"
           variant={statusFilter === "PENDING_REVIEW" ? "default" : "outline"}
-          onClick={() => setStatusFilter("PENDING_REVIEW")}
+          onClick={() => selectStatus("PENDING_REVIEW")}
         >
           Pending review
         </Button>
         <Button
           size="sm"
           variant={statusFilter === "APPROVED" ? "default" : "outline"}
-          onClick={() => setStatusFilter("APPROVED")}
+          onClick={() => selectStatus("APPROVED")}
         >
           Approved (spot-check)
         </Button>
