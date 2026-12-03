@@ -59,6 +59,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - **ESLint Cleanup**: Resolved all `react-hooks/set-state-in-effect`, unused import, and `@next/next/no-location-assign-relative-destination` issues across `components/admin/appeals-queue.tsx`, `components/admin/moderation-queue.tsx`, `components/campaigns/clip-submission-dialog.tsx`, `components/creator/creator-appeals-view.tsx`, and `components/profile/profile-settings.tsx`.
 - **Withdrawal Rate Limiting**: Added `isRateLimited` (`withdraw:<userId>`, 5 requests / 15 min) to `POST /api/wallet/withdraw` returning `429` on excess requests.
 - **Environment & Docs Sync**: Documented bank transfer details (`KLIPET_BANK_*`), `ADMIN_TELEGRAM_CHAT_ID`, and Resend email env vars in `.env.example`, and synced stale status notes in `context/progress-tracker.md` and `context/feature-specs/02-i18n-and-app-shell.md`.
+- **Google & Telegram Social Sign-In (`/sign-in` & `/sign-up`)**: Added dedicated Google OAuth sign-in routes (`GET /api/auth/google/start` and `GET /api/auth/google/callback` with `google_auth_state` CSRF validation, `email_verified` enforcement, `isBanned` check, auto-`CREATOR` provisioning, and admin TOTP 2FA handling), hardened `POST /api/auth/telegram` (`isBanned` check) and `TelegramLoginButton` (`onError` forwarding + `router.refresh()`), created shared `GoogleLoginButton`, and wired both Google and Telegram login buttons into `/sign-in` (with `?error=` query display) and `/sign-up`. Verified with `npx tsc --noEmit`, `npm test` (24/24), and `npm run lint` (0 errors).
 - **Deferred (Development)**: Adjustment plan item **2.1 Enforce Admin 2FA on Test Job Route (or Remove)** (`app/api/admin/jobs/test/route.ts`) is intentionally left open during active development and must be locked down or removed before production launch.
 - **Remaining External Setup**: Provision production/sandbox OAuth app credentials, register the Telegram webhook, configure `RESEND_API_KEY` + real `KLIPET_BANK_ACCOUNT_NUMBER`, and verify with live linked social accounts.
 
@@ -70,7 +71,7 @@ Update this file whenever the current phase, active feature, or implementation s
 ## Architecture Decisions
 
 - **Brand:** KlipET, Sage & Deep Pine palette (`#EDF1D6`, `#9DC08B`, `#609966`, `#40513B`), Light + Dark toggle.
-- **Auth:** Custom HTTP-only JWT (`jose`) supporting Email+Password and Telegram Login Widget; Admin requires TOTP 2FA.
+- **Auth:** Custom HTTP-only JWT (`jose`) supporting Email+Password, Google OAuth (`openid email profile`), and Telegram Login Widget; Admin requires TOTP 2FA.
 - **Verification:** Strict OAuth API-only (TikTok, Instagram Reels, YouTube Shorts).
 - **Campaigns:** Full 4-type parity (`CLIPPING`, `MUSIC`, `LOGO`, `UGC`) + optional hybrid pricing (`flatFee` + `CPM`).
 - **Brand access:** Email-registered brand accounts own a workspace and campaign drafts; admins review rights and verify bank transfers before publishing. Online checkout and team invitations are out of v1 scope.

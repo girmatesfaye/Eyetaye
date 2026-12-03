@@ -1,0 +1,127 @@
+// Brand API endpoint to create a JamiDev checkout session for an approved, unfunded campaign.
+import { CampaignReviewStatus, CampaignStatus, LedgerEntryType } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { requireBrandApi } from "@/lib/brand/http";
+import { createJamiCheckoutSession } from "@/lib/payments/jami";
+import { prisma } from "@/lib/prisma";
+import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
+
+// Creates a JamiDev hosted checkout URL when JAMI_BRAND_CHECKOUT_ENABLED is "1" and the campaign is approved.
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const enabled = await isFeatureEnabled(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED);
+  if (!enabled) {
+    return NextResponse.json(
+      { error: "Online checkout is currently disabled." },
+      { status: 403 },
+    );
+  }
+
+  const auth = await requireBrandApi();
+  if (auth.response) return auth.response;
+
+  const { id } = await context.params;
+  const campaign = await prisma.campaign.findFirst({
+    where: {
+      id,
+      brand: {
+        memberships: {
+          some: { userId: auth.session.userId },
+        },
+      },
+    },
+    select: {
+      id: true,
+      brandId: true,
+      title: true,
+      status: true,
+      reviewStatus: true,
+      rightsConfirmedAt: true,
+      budgetSantim: true,
+      depositRefCode: true,
+      endsAt: true,
+    },
+  });
+
+  if (!campaign) {
+    return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  }
+
+  if (campaign.status !== CampaignStatus.DRAFT) {
+    return NextResponse.json(
+      { error: "Only draft campaigns can be funded." },
+      { status: 409 },
+    );
+  }
+
+  if (
+    campaign.reviewStatus !== CampaignReviewStatus.APPROVED ||
+    !campaign.rightsConfirmedAt
+  ) {
+    return NextResponse.json(
+      { error: "Admin rights approval is required before paying online." },
+      { status: 400 },
+    );
+  }
+
+  if (campaign.endsAt <= new Date()) {
+    return NextResponse.json(
+      { error: "Campaign end date must be in the future." },
+      { status: 400 },
+    );
+  }
+
+  const existingDeposit = await prisma.ledgerEntry.findUnique({
+    where: { depositRefCode: campaign.depositRefCode },
+    select: { id: true, entryType: true },
+  });
+  if (existingDeposit?.entryType === LedgerEntryType.BRAND_DEPOSIT) {
+    return NextResponse.json(
+      { error: "Campaign is already funded." },
+      { status: 409 },
+    );
+  }
+
+  // Fetches the brand user's email for the optional JamiDev checkout receipt field.
+  const brandUser = await prisma.user.findUnique({
+    where: { id: auth.session.userId },
+    select: { email: true },
+  });
+
+  const appUrl =
+    process.env.APP_URL?.replace(/\/+$/, "") || new URL(request.url).origin;
+  const successUrl = `${appUrl}/brand/campaigns/${campaign.id}?checkout_session={CHECKOUT_ID}`;
+
+  try {
+    const checkout = await createJamiCheckoutSession({
+      amountSantim: campaign.budgetSantim,
+      description: `KlipET: ${campaign.title}`.slice(0, 120),
+      successUrl,
+      metadata: {
+        campaignId: campaign.id,
+        brandId: campaign.brandId,
+        depositRefCode: campaign.depositRefCode,
+      },
+      customerEmail: brandUser?.email ?? undefined,
+    });
+
+    if (!checkout.checkoutUrl) {
+      return NextResponse.json(
+        { error: "JamiDev did not return a checkout URL." },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({
+      sessionId: checkout.sessionId,
+      checkoutUrl: checkout.checkoutUrl,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to start checkout.";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
+}
+

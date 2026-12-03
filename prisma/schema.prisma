@@ -242,6 +242,9 @@ model LedgerEntry {
   submissionId   String?
   withdrawalId   String?
   depositRefCode String?            @unique
+  // JamiDev checkout session and unique order IDs for idempotent webhook settlement.
+  jamiSessionId  String?
+  jamiOrderId    String?            @unique
   entryType      LedgerEntryType
   amountSantim   Int
   note           String?
@@ -325,4 +328,15 @@ model RateLimitEntry {
   updatedAt DateTime @updatedAt
 
   @@index([resetAt])
+}
+
+// Standalone runtime feature toggle and configuration table with no foreign keys to core models.
+model SystemSetting {
+  id          String   @id @default(cuid())
+  syscode     String   @unique
+  description String
+  value       String   @default("0")
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

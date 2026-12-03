@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { TelegramLoginButton } from "@/components/auth/telegram-login-button";
 
 export default function CreatorSignUpPage() {
@@ -157,9 +158,12 @@ export default function CreatorSignUpPage() {
             </div>
           </div>
 
-          {/* Telegram */}
-          <div className="flex justify-center">
-            <TelegramLoginButton />
+          {/* Google and Telegram social sign-up options */}
+          <div className="space-y-3">
+            <GoogleLoginButton />
+            <div className="flex justify-center">
+              <TelegramLoginButton onError={setError} />
+            </div>
           </div>
 
           <p className="text-center text-sm text-copy-secondary">

@@ -7,6 +7,7 @@ import {
   FileStack,
   LayoutDashboard,
   Scale,
+  Settings,
   WalletCards,
   ArrowLeftRight,
 } from "lucide-react";
@@ -22,6 +23,8 @@ const adminLinks = [
   { href: "/admin/withdrawals", label: "Withdrawals", icon: WalletCards },
   { href: "/admin/appeals", label: "Appeals", icon: Scale },
   { href: "/admin/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
+  // Link to runtime system settings and feature toggles.
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export function AdminShell({ children }: { children: ReactNode }) {

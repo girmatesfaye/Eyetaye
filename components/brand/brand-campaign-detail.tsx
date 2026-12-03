@@ -96,13 +96,17 @@ function getStepIndex(stage: BrandCampaignLifecycleStage): number {
 
 export function BrandCampaignDetail({
   campaign,
+  jamiCheckoutEnabled = false,
 }: {
   campaign: BrandCampaignDetailData;
+  jamiCheckoutEnabled?: boolean;
 }) {
   const router = useRouter();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [rightsChecked, setRightsChecked] = useState(Boolean(campaign.rightsConfirmedAt));
   const [submitting, setSubmitting] = useState(false);
+  // Tracks loading state while creating a JamiDev online checkout session.
+  const [startingCheckout, setStartingCheckout] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stageMeta = getBrandStageMeta(campaign.stage);
@@ -115,6 +119,31 @@ export function BrandCampaignDetail({
       setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
     } catch {
       // Clipboard API unavailable
+    }
+  }
+
+  // Starts a JamiDev hosted checkout session and redirects the brand to pay online.
+  async function handleOnlineCheckout() {
+    setError(null);
+    setStartingCheckout(true);
+    try {
+      const res = await fetch(
+        `/api/brand/campaigns/${encodeURIComponent(campaign.id)}/checkout`,
+        { method: "POST" },
+      );
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        checkoutUrl?: string;
+      } | null;
+      if (!res.ok || !data?.checkoutUrl) {
+        setError(data?.error ?? "Unable to start online checkout.");
+        return;
+      }
+      window.location.assign(data.checkoutUrl);
+    } catch {
+      setError("Network error while starting online checkout.");
+    } finally {
+      setStartingCheckout(false);
     }
   }
 
@@ -369,6 +398,32 @@ export function BrandCampaignDetail({
           <p className="text-xs leading-5 text-copy-muted">
             {campaign.bankInstructions.instructions}
           </p>
+
+          {/* Shows JamiDev online payment option only when enabled in SystemSetting and campaign awaits deposit. */}
+          {jamiCheckoutEnabled &&
+            campaign.stage === "AWAITING_DEPOSIT" &&
+            !campaign.funding.depositVerified && (
+              <div className="border-t border-border-subtle pt-4">
+                <Button
+                  type="button"
+                  disabled={startingCheckout}
+                  onClick={() => void handleOnlineCheckout()}
+                  className="w-full rounded-xl"
+                >
+                  {startingCheckout ? (
+                    <>
+                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                      Redirecting to checkout...
+                    </>
+                  ) : (
+                    <>
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      Pay Online (Telebirr / M-PESA / CBE)
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
         </section>
 
         <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">

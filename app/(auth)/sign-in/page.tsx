@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { GoogleLoginButton } from "@/components/auth/google-login-button";
+import { TelegramLoginButton } from "@/components/auth/telegram-login-button";
 
-export default function SignInPage() {
+// Render the sign-in form and read OAuth query-string errors via searchParams.
+function SignInContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const displayError = error || searchParams.get("error") || "";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,9 +127,9 @@ export default function SignInPage() {
               />
             </div>
 
-            {error && (
+            {displayError && (
               <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg px-3 py-2">
-                {error}
+                {displayError}
               </p>
             )}
 
@@ -142,12 +147,20 @@ export default function SignInPage() {
               <span className="w-full border-t border-surface-border" />
             </div>
             <div className="relative flex justify-center text-xs text-copy-muted">
-              <span className="bg-base px-3">or</span>
+              <span className="bg-base px-3">or continue with</span>
+            </div>
+          </div>
+
+          {/* Google and Telegram social login options */}
+          <div className="space-y-3">
+            <GoogleLoginButton />
+            <div className="flex justify-center">
+              <TelegramLoginButton onError={setError} />
             </div>
           </div>
 
           {/* Account type links */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 pt-1">
             <Link
               href="/sign-up"
               className="h-11 flex items-center justify-center rounded-lg border border-surface-border bg-elevated hover:bg-subtle text-sm font-medium text-copy-primary transition-colors"
@@ -171,5 +184,14 @@ export default function SignInPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+// Wrap sign-in content in Suspense for useSearchParams compatibility.
+export default function SignInPage() {
+  return (
+    <Suspense>
+      <SignInContent />
+    </Suspense>
   );
 }

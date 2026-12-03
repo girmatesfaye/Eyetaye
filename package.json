@@ -8,6 +8,7 @@
     "start": "next start",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "seed:campaigns": "tsx scripts/seed-campaigns.ts",
+    "seed:settings": "tsx scripts/seed-settings.ts",
     "admin:totp-setup": "tsx scripts/export-admin-totp-setup.ts",
     "admin:totp-code": "tsx scripts/admin-totp-code.ts",
     "worker": "tsx worker/index.ts",

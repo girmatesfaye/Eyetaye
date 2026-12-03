@@ -6,6 +6,8 @@ import {
   BrandOperationError,
   getBrandCampaignDetail,
 } from "@/lib/brand/campaigns";
+// Reads the runtime JAMI_BRAND_CHECKOUT_ENABLED system setting to gate online checkout UI.
+import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
 import { BrandCampaignDetail } from "@/components/brand/brand-campaign-detail";
 
 export const instant = false;
@@ -28,6 +30,11 @@ export default async function BrandCampaignDetailPage(props: {
     throw error;
   }
 
+  // Checks whether JamiDev online checkout is enabled in SystemSetting.
+  const jamiCheckoutEnabled = await isFeatureEnabled(
+    SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED,
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -41,6 +48,7 @@ export default async function BrandCampaignDetailPage(props: {
       </div>
 
       <BrandCampaignDetail
+        jamiCheckoutEnabled={jamiCheckoutEnabled}
         campaign={{
           ...detail,
           reviewedAt: detail.reviewedAt ? detail.reviewedAt.toISOString() : null,
