@@ -49,3 +49,48 @@ export async function sendVerificationEmail(
   }
 }
 
+/** Sends a password reset link via Resend when RESEND_API_KEY is configured. */
+export async function sendPasswordResetEmail(
+  to: string,
+  resetUrl: string,
+): Promise<EmailSendResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>";
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn("[email] RESEND_API_KEY is not configured; password reset email not sent.");
+    }
+    return { sent: false, reason: "EMAIL_PROVIDER_UNCONFIGURED" };
+  }
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: "Reset your KlipET password",
+        html: `<p>We received a request to reset your KlipET password.</p><p>Click the link below to set a new password (expires in 1 hour):</p><p><a href="${resetUrl}">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
+        text: `We received a request to reset your KlipET password.\n\nOpen this link to set a new password (expires in 1 hour):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+      }),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error("[email] Password reset email delivery failed:", response.status, errorText);
+      return { sent: false, reason: `HTTP_${response.status}` };
+    }
+
+    return { sent: true };
+  } catch (error) {
+    console.error("[email] Password reset email request error:", error);
+    return { sent: false, reason: "NETWORK_ERROR" };
+  }
+}
+

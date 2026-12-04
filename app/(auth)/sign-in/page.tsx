@@ -113,9 +113,14 @@ function SignInContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm font-medium text-copy-primary">
-                Password
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="password" className="text-sm font-medium text-copy-primary">
+                  Password
+                </label>
+                <Link href="/forgot-password" className="text-xs font-medium text-brand hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <Input
                 id="password"
                 name="password"

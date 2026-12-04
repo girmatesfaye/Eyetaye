@@ -11,6 +11,7 @@ interface SignOutButtonProps {
   variant?: "default" | "outline" | "ghost";
   className?: string;
   label?: string;
+  iconOnly?: boolean;
 }
 
 export function SignOutButton({
@@ -18,6 +19,7 @@ export function SignOutButton({
   variant = "ghost",
   className,
   label = "Log out",
+  iconOnly = false,
 }: SignOutButtonProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function SignOutButton({
       title={label}
     >
       <LogOut className="size-4 shrink-0" aria-hidden="true" />
-      <span>{busy ? "Signing out…" : label}</span>
+      <span className={iconOnly ? "sr-only" : undefined}>{busy ? "Signing out…" : label}</span>
     </Button>
   );
 }
