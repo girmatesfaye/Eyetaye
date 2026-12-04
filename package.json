@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
     "start": "next start",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "seed:campaigns": "tsx scripts/seed-campaigns.ts",
@@ -13,7 +12,9 @@
     "admin:totp-code": "tsx scripts/admin-totp-code.ts",
     "worker": "tsx worker/index.ts",
     "test": "tsx --test tests/*.test.ts",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.18",
