@@ -76,12 +76,25 @@ export default function CreatorSignUpPage() {
         </div>
 
         {/* Footer note */}
-        <p className="text-xs text-copy-muted">
-          Already have an account?{" "}
-          <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
-            Sign in
-          </Link>
-        </p>
+        <div className="space-y-2 text-xs text-copy-muted">
+          <p>
+            Already have an account?{" "}
+            <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
+              Sign in
+            </Link>
+          </p>
+          <p>
+            By signing up, you agree to our{" "}
+            <Link href="/terms" className="text-brand hover:underline underline-offset-4 font-medium">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="text-brand hover:underline underline-offset-4 font-medium">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
       </div>
 
       {/* ── Right panel ── */}

@@ -385,6 +385,8 @@ export function LandingPage() {
           <Link href="/discover">Browse campaigns</Link>
           <Link href="/sign-in">Sign in</Link>
           <Link href="/sign-up/brand">For brands</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
         </div>
         <span className={styles.footerCopyright}>© KlipET</span>
       </footer>
