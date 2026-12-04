@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, MapPin, Music2, Video } from "lucide-react";
@@ -8,11 +11,19 @@ type CampaignCardData = Awaited<ReturnType<typeof listPublicCampaigns>>[number];
 
 const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
-function postedAgo(date: Date) {
+function formatPostedAgo(date: Date) {
   const hours = Math.floor((Date.now() - date.getTime()) / 3_600_000);
   if (hours < 1) return relativeTime.format(0, "hour");
   if (hours < 24) return relativeTime.format(-hours, "hour");
   return relativeTime.format(-Math.floor(hours / 24), "day");
+}
+
+function PostedAgo({ date }: { date: Date }) {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    setLabel(formatPostedAgo(new Date(date)));
+  }, [date]);
+  return <>{label}</>;
 }
 
 function formatCampaignRate(campaign: CampaignCardData) {
@@ -83,7 +94,7 @@ export function CampaignCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-copy-muted">
-                <span className="capitalize">{campaign.type.toLowerCase()}</span><span aria-hidden="true"> · </span>{postedAgo(campaign.createdAt)}
+                <span className="capitalize">{campaign.type.toLowerCase()}</span><span aria-hidden="true"> · </span><PostedAgo date={campaign.createdAt} />
               </p>
               <h3 className={`${featured ? "mt-2 text-lg sm:text-xl" : "mt-1 text-sm"} line-clamp-2 font-bold leading-snug text-copy-primary`}>
                 <Link href={`/campaigns/${campaign.id}`} className="outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-brand">

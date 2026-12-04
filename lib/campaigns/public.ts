@@ -90,6 +90,7 @@ function withRemainingBudget<T extends { budgetSantim: number; spentSantim: numb
 }
 
 export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> = { type: "ALL", platform: "ALL" }) {
+  "use cache";
   const campaigns = await prisma.campaign.findMany({
     where: {
       ...publicCampaignAvailabilityWhere(new Date()),
@@ -111,6 +112,7 @@ export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type
 }
 
 export async function getPublicCampaignFacets() {
+  "use cache";
   const campaigns = await prisma.campaign.findMany({
     where: publicCampaignAvailabilityWhere(new Date()),
     select: { categories: true, languages: true },
