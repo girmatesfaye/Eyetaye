@@ -91,7 +91,7 @@ export function LegalPage({
         </div>
 
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-copy-muted">
-          <span>© {new Date().getFullYear()} KlipET. All rights reserved.</span>
+          <span>© 2026 KlipET. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="hover:text-copy transition-colors">
               Terms of Service

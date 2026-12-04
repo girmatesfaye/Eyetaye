@@ -77,6 +77,29 @@
 .footerLinks a:hover,
 .brandLink:hover { color: var(--accent-primary); }
 
+.industryMenu { position: relative; }
+.industryTrigger { display: inline-flex; min-height: 2.5rem; align-items: center; gap: 0.3rem; cursor: pointer; list-style: none; }
+.industryTrigger::-webkit-details-marker { display: none; }
+.industryChevron { width: 0.9rem; transition: transform 160ms ease; }
+.industryMenu[open] .industryChevron { transform: rotate(180deg); }
+.industryPanel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  width: 15rem;
+  padding: 0.4rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.85rem;
+  background: var(--bg-elevated);
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+.industryOption { display: grid; gap: 0.2rem; padding: 0.65rem 0.75rem; border-radius: 0.55rem; color: var(--landing-ink); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+.industryOption span { color: var(--landing-muted); font-size: 0.68rem; font-weight: 500; }
+.industryOption:hover,
+.industryOption:focus-visible { background: var(--bg-subtle); outline: none; }
+
 .headerActions { gap: 1rem; }
 .headerCta,
 .primaryCta {
@@ -545,9 +568,12 @@
   .headerInner { min-height: 3.7rem; padding: 0.45rem 0.6rem 0.45rem 0.75rem; }
   .brand { gap: 0.45rem; font-size: 1rem; }
   .brandIcon { width: 2.1rem; border-radius: 0.65rem; }
-  .headerNav { display: none; }
+  .headerNav { display: flex; margin-left: auto; gap: 0.45rem; }
+  .headerNav > .navLink { display: none; }
+  .industryTrigger { min-height: 2.4rem; }
+  .industryPanel { right: -0.5rem; width: min(15rem, calc(100vw - 2rem)); }
   .headerActions { gap: 0.65rem; }
-  .signIn { font-size: 0.78rem; }
+  .signIn { display: none; }
   .headerCta { min-height: 2.55rem; gap: 0.35rem; padding-inline: 0.7rem; font-size: 0.75rem; }
   .headerCta svg { display: none; }
   .hero { grid-template-columns: 1fr; gap: 1.5rem; min-height: auto; padding: 4.2rem 1.25rem 4.5rem; }

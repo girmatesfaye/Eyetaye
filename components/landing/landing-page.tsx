@@ -8,6 +8,7 @@ import {
   Check,
   CirclePlay,
   Clapperboard,
+  ChevronDown,
   Eye,
   ShieldCheck,
   Sparkles,
@@ -22,7 +23,7 @@ import "./landing-page.module.css";
 
 const styles = Object.fromEntries(
   [
-    "page", "header", "headerInner", "brand", "brandIcon", "headerNav", "navLink", "headerActions",
+    "page", "header", "headerInner", "brand", "brandIcon", "headerNav", "navLink", "industryMenu", "industryTrigger", "industryChevron", "industryPanel", "industryOption", "headerActions",
     "headerCta", "signIn", "hero", "heroCopy", "heroHeadingVisual", "heroPromise", "rotatingWindow", "rotatingTrack", "kicker", "heroDescription", "heroActions", "primaryCta",
     "secondaryCta", "heroFootnote", "previewStage", "previewOrbit", "activityStream", "activityToast", "activityToastViews", "activityToastEarned", "activityToastApproved", "campaignPreview", "previewTopline",
     "liveMark", "previewMenu", "previewCampaign", "previewArtwork", "artworkFrame", "artworkStamp",
@@ -163,6 +164,19 @@ export function LandingPage() {
             <Link href="#how-it-works" className={styles.navLink}>How it works</Link>
             <Link href="#leaderboard" className={styles.navLink}>Leaderboard</Link>
             <Link href="#brand-campaigns" className={styles.navLink}>For brands</Link>
+            <details className={styles.industryMenu}>
+              <summary className={`${styles.navLink} ${styles.industryTrigger}`}>
+                Explore <ChevronDown className={styles.industryChevron} aria-hidden="true" />
+              </summary>
+              <div className={styles.industryPanel}>
+                <Link href="/all" className={styles.industryOption}>All campaigns<span>Browse every open brief</span></Link>
+                <Link href="/music" className={styles.industryOption}>Music<span>Promote tracks and sounds</span></Link>
+                <Link href="/streaming" className={styles.industryOption}>Streaming<span>Turn moments into clips</span></Link>
+                <Link href="/gaming" className={styles.industryOption}>Gaming<span>Find gaming campaigns</span></Link>
+                <Link href="/movies" className={styles.industryOption}>Movies<span>Find film campaigns</span></Link>
+                <Link href="/brands" className={styles.industryOption}>Brands<span>Launch a campaign</span></Link>
+              </div>
+            </details>
           </nav>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
