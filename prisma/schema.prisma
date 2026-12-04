@@ -91,6 +91,9 @@ model User {
   email                   String?                  @unique
   emailVerifiedAt         DateTime?
   passwordHash            String?
+  name                    String?
+  username                String?                  @unique
+  onboardingCompletedAt   DateTime?
   telegramChatId          String?                  @unique
   telegramUsername        String?
   telebirrPhone           String?
@@ -127,10 +130,14 @@ model User {
 }
 
 model Brand {
-  id          String            @id @default(cuid())
-  name        String
-  website     String?
-  createdAt   DateTime          @default(now())
+  id             String            @id @default(cuid())
+  name           String
+  website        String?
+  isAgency       Boolean           @default(false)
+  logoUrl        String?
+  industry       String?
+  referralSource String?
+  createdAt      DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
   memberships BrandMembership[]
   campaigns   Campaign[]

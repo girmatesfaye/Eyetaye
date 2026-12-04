@@ -93,9 +93,11 @@ export async function GET(request: Request) {
       ? "/admin/2fa"
       : user.role === "ADMIN"
         ? "/admin"
-        : user.role === "BRAND"
-          ? "/brand"
-          : "/discover";
+        : !user.onboardingCompletedAt
+          ? "/onboarding"
+          : user.role === "BRAND"
+            ? "/brand"
+            : "/discover";
 
     const response = clearStateCookie(NextResponse.redirect(`${origin}${destination}`));
     response.cookies.set({ ...sessionCookieOptions(), value: sessionToken });

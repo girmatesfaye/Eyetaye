@@ -164,19 +164,10 @@ function SignInContent() {
             </div>
           </div>
 
-          {/* Account type links */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <Link
-              href="/sign-up"
-              className="h-11 flex items-center justify-center rounded-lg border border-surface-border bg-elevated hover:bg-subtle text-sm font-medium text-copy-primary transition-colors"
-            >
-              Creator account
-            </Link>
-            <Link
-              href="/sign-up/brand"
-              className="h-11 flex items-center justify-center rounded-lg border border-surface-border bg-elevated hover:bg-subtle text-sm font-medium text-copy-primary transition-colors"
-            >
-              Brand account
+          <div className="pt-1 text-center text-sm text-copy-secondary">
+            New to KlipET?{" "}
+            <Link href="/sign-up" className="font-medium text-primary hover:underline">
+              Create an account
             </Link>
           </div>
 
