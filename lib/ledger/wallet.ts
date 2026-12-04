@@ -1,5 +1,7 @@
+// Server-side creator wallet snapshot aggregating ledger balances, withdrawals, and live pending clip estimates.
 import "server-only";
 
+import { estimateSubmissionEarningsSantim } from "@/lib/campaigns/live-stats-math";
 import { prisma } from "@/lib/prisma";
 import {
   getCreatorWalletBalance,
@@ -29,6 +31,8 @@ export interface WalletWithdrawalItem {
 
 export interface CreatorWalletSnapshot {
   balances: CreatorWalletBalance;
+  estimatedPendingSantim: number;
+  activeApprovedClipsCount: number;
   profile: {
     telebirrPhone: string | null;
     isBanned: boolean;
@@ -52,7 +56,7 @@ function formatPublicHandle(
 export async function getCreatorWalletSnapshot(
   userId: string,
 ): Promise<CreatorWalletSnapshot | null> {
-  const [user, balances, ledgerEntries, withdrawals] = await Promise.all([
+  const [user, balances, ledgerEntries, withdrawals, activeSubmissions] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -103,12 +107,45 @@ export async function getCreatorWalletSnapshot(
         processedAt: true,
       },
     }),
+    prisma.submission.findMany({
+      where: {
+        userId,
+        status: "APPROVED",
+        campaign: { status: { in: ["LIVE", "SETTLING"] } },
+      },
+      select: {
+        baselineViews: true,
+        latestViews: true,
+        campaign: {
+          select: {
+            minViews: true,
+            flatFeeSantim: true,
+            cpmSantim: true,
+            capPerPostSantim: true,
+          },
+        },
+      },
+    }),
   ]);
 
   if (!user) return null;
 
+  let estimatedPendingSantim = 0;
+  for (const sub of activeSubmissions) {
+    estimatedPendingSantim += estimateSubmissionEarningsSantim({
+      baselineViews: sub.baselineViews,
+      latestViews: sub.latestViews,
+      minViews: sub.campaign.minViews,
+      flatFeeSantim: sub.campaign.flatFeeSantim,
+      cpmSantim: sub.campaign.cpmSantim,
+      capPerPostSantim: sub.campaign.capPerPostSantim,
+    }).estimatedSantim;
+  }
+
   return {
     balances,
+    estimatedPendingSantim,
+    activeApprovedClipsCount: activeSubmissions.length,
     profile: {
       telebirrPhone: user.telebirrPhone,
       isBanned: user.isBanned,

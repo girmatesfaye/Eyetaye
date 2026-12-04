@@ -96,7 +96,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
     );
   }
 
-  const { balances, profile, ledgerEntries, withdrawals } = snapshot;
+  const { balances, estimatedPendingSantim, activeApprovedClipsCount, profile, ledgerEntries, withdrawals } = snapshot;
   const hasTelebirr = Boolean(profile.telebirrPhone);
   const meetsMinimum = balances.availableSantim >= MIN_WITHDRAWAL_SANTIM;
   const canWithdraw = !profile.isBanned && hasTelebirr && meetsMinimum;
@@ -200,7 +200,24 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
       </section>
 
       {/* Secondary Balance Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium text-copy-secondary">Estimated Pending</p>
+            <Link href="/clips" className="text-xs font-semibold text-brand hover:underline">
+              View clips
+            </Link>
+          </div>
+          <p className="font-mono text-2xl font-bold tabular-nums text-brand">
+            {formatEtb(estimatedPendingSantim)}
+          </p>
+          <p className="text-xs text-copy-muted">
+            {activeApprovedClipsCount === 0
+              ? "No active approved clips yet"
+              : `From ${activeApprovedClipsCount} active ${activeApprovedClipsCount === 1 ? "clip" : "clips"} (settles at close)`}
+          </p>
+        </div>
+
         <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-1">
           <p className="text-sm font-medium text-copy-secondary">Pending Withdrawals</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">

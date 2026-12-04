@@ -1,10 +1,12 @@
+// Typed pg-boss queue singleton and job payload contracts for background worker execution.
 import { PgBoss } from "pg-boss";
 
 export type JobName =
   | "telegram-campaign-broadcast"
   | "campaign-settlement-sweep"
   | "settle-campaign"
-  | "oauth-token-refresh";
+  | "oauth-token-refresh"
+  | "sync-live-submission-views";
 
 export interface TelegramCampaignBroadcastPayload {
   campaignId: string;
@@ -48,6 +50,7 @@ export async function getQueue(): Promise<PgBoss> {
       "campaign-settlement-sweep",
       "settle-campaign",
       "oauth-token-refresh",
+      "sync-live-submission-views",
     ] as const) {
       await boss.createQueue(queueName);
     }

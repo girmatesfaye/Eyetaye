@@ -57,6 +57,28 @@ export function notifyAppealResolved(
   return notify(chatId, `Appeal result for "${campaignTitle}":\n${outcomeText}${noteText}`);
 }
 
+export function notifyMinViewsReached(
+  chatId: string | null | undefined,
+  campaignTitle: string,
+  minViews: number,
+): Promise<boolean> {
+  return notify(
+    chatId,
+    `Milestone reached! Your clip for "${campaignTitle}" passed ${minViews.toLocaleString("en-ET")} verified views and is now eligible for payout at settlement.`,
+  );
+}
+
+export function notifyLowCampaignBudget(
+  chatId: string | null | undefined,
+  campaignTitle: string,
+  campaignId: string,
+): Promise<boolean> {
+  return notify(
+    chatId,
+    `Last chance to clip: "${campaignTitle}" has less than 20% of its budget remaining. Submit before it closes: /campaigns/${campaignId}`,
+  );
+}
+
 async function notifyAdmins(text: string): Promise<void> {
   try {
     const admins = await prisma.user.findMany({

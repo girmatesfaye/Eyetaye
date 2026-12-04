@@ -98,11 +98,17 @@ model User {
   languages               String[]                 @default([])
   categories              String[]                 @default([])
   alertsEnabled           Boolean                  @default(true)
+  campaignAlertsEnabled   Boolean                  @default(true)
+  referredByUserId        String?
   totpSecretEnc           String?
   totpEnabled             Boolean                  @default(false)
   isBanned                Boolean                  @default(false)
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
+  referredBy              User?                    @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referrals               User[]                   @relation("UserReferrals")
+  referralRewardsEarned   ReferralReward[]         @relation("ReferralEarner")
+  referralRewardGiven     ReferralReward?          @relation("ReferredCreator")
   socialAccounts          SocialAccount[]
   submissions             Submission[]
   ledgerEntries           LedgerEntry[]
@@ -115,6 +121,8 @@ model User {
   reviewedCampaigns       Campaign[]               @relation("CampaignReviewer")
   submittedCampaigns      Campaign[]               @relation("CampaignSubmitter")
   emailVerificationTokens EmailVerificationToken[]
+
+  @@index([referredByUserId])
 }
 
 model Brand {
@@ -186,9 +194,12 @@ model Campaign {
   categories          String[]             @default([])
   languages           String[]             @default([])
   platforms           SocialPlatform[]     @default([])
+  dosRules            String[]             @default([])
+  dontsRules          String[]             @default([])
   depositRefCode      String               @unique
   publicReportToken   String               @unique
   rightsConfirmedAt   DateTime?
+  lowBudgetAlertedAt  DateTime?
   endsAt              DateTime
   isFeatured          Boolean              @default(false)
   createdAt           DateTime             @default(now())
@@ -216,8 +227,11 @@ model Submission {
   platformPostId  String?
   status          SubmissionStatus @default(PENDING_REVIEW)
   rejectionReason String?
-  baselineViews   Int?
-  finalViews      Int?
+  baselineViews      Int?
+  latestViews        Int?
+  latestViewsAt      DateTime?
+  minViewsNotifiedAt DateTime?
+  finalViews         Int?
   etSharePct      Int?
   payoutSantim    Int?
   submittedAt     DateTime         @default(now())
@@ -339,4 +353,19 @@ model SystemSetting {
   updatedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// Tracks one-time referral bonuses credited to a referring creator when a referred creator settles their first paid clip.
+model ReferralReward {
+  id             String   @id @default(cuid())
+  referrerUserId String
+  referredUserId String   @unique
+  submissionId   String
+  amountSantim   Int
+  ledgerEntryId  String
+  createdAt      DateTime @default(now())
+  referrer       User     @relation("ReferralEarner", fields: [referrerUserId], references: [id], onDelete: Restrict)
+  referred       User     @relation("ReferredCreator", fields: [referredUserId], references: [id], onDelete: Restrict)
+
+  @@index([referrerUserId])
 }

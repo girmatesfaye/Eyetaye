@@ -1,8 +1,11 @@
+// Telegram Login Widget authentication endpoint for creators with HMAC verification and referral attribution.
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { signSession, sessionCookieOptions } from "@/lib/auth/session";
 import { verifyTelegramLogin, type TelegramLoginPayload } from "@/lib/auth/telegram-login";
+import { REFERRAL_COOKIE_NAME, resolveReferrerUserId } from "@/lib/referrals";
 
 const schema = z.object({
   id: z.union([z.string(), z.number()]).transform((value) => String(value)),
@@ -26,9 +29,19 @@ export async function POST(request: Request) {
   if (existing?.isBanned) return NextResponse.json({ error: "Your account has been suspended." }, { status: 403 });
   if (existing && existing.role !== "CREATOR") return NextResponse.json({ error: "Telegram login is only available for creators." }, { status: 403 });
 
-  const user = existing ?? await prisma.user.create({
-    data: { role: "CREATOR", telegramChatId: payload.id, telegramUsername: payload.username },
-  });
+  let user = existing;
+  if (!user) {
+    const cookieStore = await cookies();
+    const referredByUserId = await resolveReferrerUserId(cookieStore.get(REFERRAL_COOKIE_NAME)?.value);
+    user = await prisma.user.create({
+      data: {
+        role: "CREATOR",
+        telegramChatId: payload.id,
+        telegramUsername: payload.username,
+        ...(referredByUserId ? { referredByUserId } : {}),
+      },
+    });
+  }
 
   const token = await signSession({ userId: user.id, role: "CREATOR", twoFactorVerified: false });
   const response = NextResponse.json({ user: { id: user.id, role: user.role } });

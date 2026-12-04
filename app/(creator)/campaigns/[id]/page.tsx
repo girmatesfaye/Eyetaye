@@ -1,9 +1,12 @@
+// Public campaign detail page with brief, rules, payout estimator, top clips, and share/submit actions.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Check, Download, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, CircleHelp, Download, ExternalLink, MapPin, TrendingUp, X } from "lucide-react";
 import { CampaignCountdown } from "@/components/campaigns/campaign-countdown";
 import { ClipSubmissionDialog } from "@/components/campaigns/clip-submission-dialog";
+import { ReferralCapture } from "@/components/campaigns/referral-capture";
+import { ShareCampaignButton } from "@/components/campaigns/share-campaign-button";
 import { getSession } from "@/lib/auth/server";
 import { getPublicCampaignDetails, isTransientDatabaseConnectionError } from "@/lib/campaigns/public";
 import { prisma } from "@/lib/prisma";
@@ -56,6 +59,8 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
     ? await prisma.user.findUnique({
         where: { id: creatorId },
         select: {
+          id: true,
+          telegramUsername: true,
           telebirrPhone: true,
           socialAccounts: {
             where: { isActive: true },
@@ -64,12 +69,14 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
         },
       })
     : null;
+  const referralCode = creator ? (creator.telegramUsername ?? creator.id) : null;
 
   const assetUrl = safeAssetUrl(campaign.assetsUrl);
   const urgent = campaign.remainingBudgetPercent < 25;
 
   return (
     <div className="space-y-7 pb-8">
+      <ReferralCapture />
       <Link href="/discover" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-copy-secondary hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <ArrowLeft className="size-4" aria-hidden="true" />
         All campaigns
@@ -109,14 +116,58 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-surface-border bg-surface p-4">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary"><Check className="size-4 text-success" aria-hidden="true" /> Do</h3>
-                <p className="mt-2 text-sm leading-6 text-copy-secondary">Follow the campaign brief and the requirements listed here.</p>
+                {campaign.dosRules.length > 0 ? (
+                  <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-6 text-copy-secondary">
+                    {campaign.dosRules.map((rule, idx) => <li key={idx}>{rule}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm leading-6 text-copy-secondary">Follow the campaign brief and the requirements listed here.</p>
+                )}
               </div>
               <div className="rounded-2xl border border-surface-border bg-surface p-4">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary"><X className="size-4 text-error" aria-hidden="true" /> Don’t</h3>
-                <p className="mt-2 text-sm leading-6 text-copy-secondary">Use claims or assets that the brief does not approve.</p>
+                {campaign.dontsRules.length > 0 ? (
+                  <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-6 text-copy-secondary">
+                    {campaign.dontsRules.map((rule, idx) => <li key={idx}>{rule}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm leading-6 text-copy-secondary">Use claims or assets that the brief does not approve.</p>
+                )}
               </div>
             </div>
           </section>
+
+          {campaign.topClips.length > 0 && (
+            <section aria-labelledby="top-clips-heading" className="space-y-3">
+              <h2 id="top-clips-heading" className="flex items-center gap-2 text-xl font-bold text-copy-primary">
+                <TrendingUp className="size-5 text-brand" aria-hidden="true" />
+                Top clips in this campaign
+              </h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {campaign.topClips.map((clip, index) => {
+                  const views = clip.finalViews ?? clip.latestViews ?? clip.baselineViews ?? 0;
+                  return (
+                    <li key={clip.id}>
+                      <a
+                        href={clip.postUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-surface-border bg-surface p-4 transition-colors hover:border-brand/50"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-copy-muted">#{index + 1} · {clip.platform}</p>
+                          <p className="mt-0.5 font-mono text-base font-bold tabular-nums text-copy-primary">
+                            {views.toLocaleString("en-ET")} views
+                          </p>
+                        </div>
+                        <ExternalLink className="size-4 shrink-0 text-copy-muted" aria-hidden="true" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           {campaign.languages.length > 0 && (
             <section aria-labelledby="languages-heading" className="space-y-3">
@@ -170,7 +221,24 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
               <Rule label="Min. ET audience" value={`${campaign.minEtSharePct}%`} />
               <Rule label="Max submissions / day" value={campaign.maxSubsPerDay === null ? "No daily limit" : campaign.maxSubsPerDay.toLocaleString("en-ET")} />
             </dl>
+            <details className="mt-4 border-t border-border-subtle pt-3 text-xs text-copy-muted">
+              <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-copy-secondary hover:text-copy-primary">
+                <CircleHelp className="size-3.5" aria-hidden="true" />
+                How payout terms work
+              </summary>
+              <ul className="mt-2 space-y-1.5 leading-5">
+                <li><strong>CPM:</strong> Amount earned per 1,000 new verified views gained after submission.</li>
+                <li><strong>Baseline views:</strong> Views your post already had at submission; only views gained after count toward CPM.</li>
+                <li><strong>ET audience %:</strong> Minimum share of viewers from Ethiopia required at settlement.</li>
+              </ul>
+            </details>
           </section>
+
+          <ShareCampaignButton
+            campaignId={campaign.id}
+            campaignTitle={campaign.title}
+            referralCode={referralCode}
+          />
 
           {assetUrl && (
             <a href={assetUrl} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-surface-border bg-surface px-4 text-sm font-semibold text-copy-primary transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">

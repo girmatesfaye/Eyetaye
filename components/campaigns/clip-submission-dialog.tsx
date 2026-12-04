@@ -1,3 +1,4 @@
+// Guided clip submission modal with prerequisite onboarding checklist and live preflight checks.
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -174,18 +175,33 @@ export function ClipSubmissionDialog({
           <li className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-copy-secondary">
               {accounts.length > 0 ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> : <AlertCircle className="size-4 text-warning" aria-hidden="true" />}
-              Social account
+              1. Link a social account
             </span>
-            {accounts.length > 0 ? <span className="text-copy-muted">Connected</span> : <Link className="font-semibold text-brand hover:underline" href="/profile">Connect in profile</Link>}
+            {accounts.length > 0 ? <span className="text-copy-muted">Connected</span> : <Link className="font-semibold text-brand hover:underline" href="/profile#social-accounts">Connect in profile</Link>}
           </li>
           <li className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-copy-secondary">
               {hasTelebirrPhone ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> : <AlertCircle className="size-4 text-warning" aria-hidden="true" />}
-              Telebirr phone
+              2. Add Telebirr payout number
             </span>
-            {hasTelebirrPhone ? <span className="text-copy-muted">Added</span> : <Link className="font-semibold text-brand hover:underline" href="/profile">Add in profile</Link>}
+            {hasTelebirrPhone ? <span className="text-copy-muted">Added</span> : <Link className="font-semibold text-brand hover:underline" href="/profile#telebirr">Add in profile</Link>}
           </li>
         </ul>
+
+        {(accounts.length === 0 || !hasTelebirrPhone) && (
+          <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs leading-relaxed text-copy-primary">
+            <p className="font-semibold">Complete the setup steps above before submitting.</p>
+            <p className="mt-1 text-copy-secondary">
+              We verify post ownership via your linked account and settle earnings directly to your Telebirr number.
+            </p>
+            <Link
+              href="/profile"
+              className="mt-2.5 inline-flex min-h-9 items-center rounded-lg bg-brand px-3 text-xs font-bold text-on-brand hover:bg-brand-hover"
+            >
+              Finish creator setup
+            </Link>
+          </div>
+        )}
 
         <form className="space-y-4" onSubmit={submit}>
           <label className="block space-y-1.5 text-sm font-semibold text-copy-primary">

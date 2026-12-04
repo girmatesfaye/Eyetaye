@@ -25,6 +25,7 @@ async function start(): Promise<void> {
     "settle-campaign",
     "oauth-token-refresh",
     "oauth-token-refresh-sweep",
+    "sync-live-submission-views",
   ] as const) {
     await boss.createQueue(queueName);
   }
@@ -91,6 +92,14 @@ async function start(): Promise<void> {
     },
   );
 
+  await boss.work<CampaignSettlementSweepPayload>(
+    "sync-live-submission-views",
+    async () => {
+      const { runLiveSubmissionViewsSync } = await import("./jobs/live-views");
+      await runLiveSubmissionViewsSync();
+    },
+  );
+
   await boss.schedule(
     "campaign-settlement-sweep",
     "*/15 * * * *",
@@ -100,6 +109,12 @@ async function start(): Promise<void> {
   await boss.schedule(
     "oauth-token-refresh-sweep",
     "0 */6 * * *",
+    { triggeredAt: new Date().toISOString() } satisfies CampaignSettlementSweepPayload,
+  );
+
+  await boss.schedule(
+    "sync-live-submission-views",
+    "0 */3 * * *",
     { triggeredAt: new Date().toISOString() } satisfies CampaignSettlementSweepPayload,
   );
 

@@ -1,17 +1,28 @@
-// Interactive 3-step brand campaign studio with live creator-card preview and ETB settlement estimator.
+// Interactive 3-step brand campaign studio with visual format cards, quick presets, live Discover-card preview, and ETB settlement estimator.
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  Calendar,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Circle,
+  Eye,
+  ImageIcon,
   LoaderCircle,
+  Music2,
   Save,
+  Scissors,
   Send,
+  ShieldCheck,
+  Sparkles,
+  Stamp,
+  Video,
+  Zap,
 } from "lucide-react";
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
@@ -19,27 +30,52 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatEtb } from "@/lib/utils";
 import { parseEtbToSantim } from "@/lib/ledger/balance-math";
+import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "@/lib/profile/options";
 import {
   createEmptyBrandCampaignForm,
   type BrandCampaignFormInitial,
 } from "@/lib/brand/campaign-form";
 
-const CAMPAIGN_TYPES: { value: CampaignType; label: string; hint: string }[] = [
-  { value: "CLIPPING", label: "Clipping", hint: "Short-form highlights from podcasts, streams, or interviews" },
-  { value: "MUSIC", label: "Music", hint: "Soundtrack & song promotion across Reels, TikTok, and Shorts" },
-  { value: "LOGO", label: "Logo", hint: "Creator edits featuring your brand watermark or visual placement" },
-  { value: "UGC", label: "UGC", hint: "Original creator-filmed reviews, unboxings, or demos" },
+const CAMPAIGN_TYPES: {
+  value: CampaignType;
+  label: string;
+  tagline: string;
+  icon: typeof Scissors;
+}[] = [
+  { value: "CLIPPING", label: "Clipping", tagline: "Podcast, stream & interview highlights", icon: Scissors },
+  { value: "MUSIC", label: "Music", tagline: "Track & sound promotion in shorts", icon: Music2 },
+  { value: "LOGO", label: "Logo", tagline: "Edits featuring your brand watermark", icon: Stamp },
+  { value: "UGC", label: "UGC", tagline: "Creator-filmed demos & reviews", icon: Video },
 ];
 
-const PLATFORMS: { value: SocialPlatform; label: string }[] = [
-  { value: "TIKTOK", label: "TikTok" },
-  { value: "INSTAGRAM", label: "Instagram Reels" },
-  { value: "YOUTUBE", label: "YouTube Shorts" },
+const BRIEF_TEMPLATES: { label: string; text: string }[] = [
+  {
+    label: "Podcast highlight",
+    text: "Clip the strongest 20–45s moment with bold hook text in the first 2 seconds, clean auto-captions, and our channel tag in the description.",
+  },
+  {
+    label: "Music promo",
+    text: "Use the official sound from the asset link, sync cuts to the beat drop, and keep the track audible for at least 15 seconds.",
+  },
+  {
+    label: "Product UGC",
+    text: "Film a natural 15–30s vertical video showing the product in use, highlight one clear benefit, and avoid competitor logos.",
+  },
 ];
+
+const PLATFORMS: { value: SocialPlatform; label: string; short: string }[] = [
+  { value: "TIKTOK", label: "TikTok", short: "TT" },
+  { value: "INSTAGRAM", label: "Instagram Reels", short: "IG" },
+  { value: "YOUTUBE", label: "YouTube Shorts", short: "YT" },
+];
+
+const VIEW_PRESETS = ["1000", "5000", "10000", "25000"] as const;
+const BUDGET_PRESETS = ["10000", "25000", "50000", "100000"] as const;
+const CPM_PRESETS = ["80", "120", "180"] as const;
 
 const STEPS = [
-  { id: 0, title: "Brief & Format", subtitle: "Format, title & assets" },
-  { id: 1, title: "Targeting & Rules", subtitle: "Platforms & moderation" },
+  { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
+  { id: 1, title: "Targeting & Rules", subtitle: "Channels & moderation" },
   { id: 2, title: "Budget & Launch", subtitle: "ETB pricing & rights" },
 ] as const;
 
@@ -75,6 +111,21 @@ function splitList(raw: string): string[] {
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function toggleListValue(raw: string, value: string): string {
+  const current = splitList(raw);
+  const exists = current.some((item) => item.toLowerCase() === value.toLowerCase());
+  const next = exists
+    ? current.filter((item) => item.toLowerCase() !== value.toLowerCase())
+    : [...current, value];
+  return next.join(", ");
+}
+
+function formatDateTimeLocal(daysFromNow: number): string {
+  const date = new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function Field({
@@ -302,6 +353,14 @@ export function BrandCampaignForm({
       ? form.platforms.map((p) => PLATFORMS.find((x) => x.value === p)?.label ?? p)
       : ["TikTok", "Instagram Reels", "YouTube Shorts"];
 
+  const selectedTypeMeta = CAMPAIGN_TYPES.find((t) => t.value === form.type) ?? CAMPAIGN_TYPES[0];
+  const SelectedTypeIcon = selectedTypeMeta.icon;
+  const selectedCategories = splitList(form.categories);
+  const selectedLanguages = splitList(form.languages);
+  const validCoverUrl = form.coverImageUrl.trim().startsWith("https://")
+    ? form.coverImageUrl.trim()
+    : null;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error ? (
@@ -313,77 +372,108 @@ export function BrandCampaignForm({
         </div>
       ) : null}
 
+      {/* Visual Stepper */}
       <nav
         aria-label="Campaign builder steps"
-        className="grid gap-2 rounded-2xl border border-surface-border bg-surface p-2 sm:grid-cols-3"
+        className="rounded-2xl border border-surface-border bg-surface p-2"
       >
-        {STEPS.map((item) => {
-          const active = step === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setStep(item.id)}
-              aria-current={active ? "step" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors",
-                active
-                  ? "bg-brand text-on-brand"
-                  : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
-              )}
-            >
-              <span
+        <div className="grid gap-2 sm:grid-cols-3">
+          {STEPS.map((item) => {
+            const active = step === item.id;
+            const completed = step > item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setStep(item.id)}
+                aria-current={active ? "step" : undefined}
                 className={cn(
-                  "grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold",
-                  active ? "bg-base/20 text-on-brand" : "bg-subtle text-copy-primary",
+                  "flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all",
+                  active
+                    ? "bg-brand text-on-brand shadow-sm"
+                    : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
                 )}
               >
-                {item.id + 1}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-bold">{item.title}</span>
                 <span
                   className={cn(
-                    "block truncate text-xs",
-                    active ? "text-on-brand/80" : "text-copy-muted",
+                    "grid size-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold",
+                    active
+                      ? "bg-white/20 text-on-brand"
+                      : completed
+                        ? "bg-brand-dim text-brand"
+                        : "bg-subtle text-copy-primary",
                   )}
                 >
-                  {item.subtitle}
+                  {completed ? <Check className="size-4" aria-hidden="true" /> : item.id + 1}
                 </span>
-              </span>
-            </button>
-          );
-        })}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold">{item.title}</span>
+                  <span
+                    className={cn(
+                      "block truncate text-xs",
+                      active ? "text-on-brand/80" : "text-copy-muted",
+                    )}
+                  >
+                    {item.subtitle}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-subtle">
+          <div
+            className="h-full rounded-full bg-brand transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
+        </div>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(19rem,0.9fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)] lg:items-start">
         <div className="rounded-2xl border border-surface-border bg-surface p-6">
           {step === 0 ? (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">Campaign type &amp; brief</h2>
+                <h2 className="text-lg font-bold text-copy-primary">Choose format &amp; brief</h2>
                 <p className="mt-1 text-sm text-copy-secondary">
-                  Choose the format creators will follow and provide clear creative instructions.
+                  Pick the clip style creators will produce and add a visual brief.
                 </p>
               </div>
 
+              {/* Visual Format Cards */}
               <div className="grid gap-3 sm:grid-cols-2">
                 {CAMPAIGN_TYPES.map((option) => {
                   const selected = form.type === option.value;
+                  const Icon = option.icon;
                   return (
                     <button
                       key={option.value}
                       type="button"
                       onClick={() => setForm((prev) => ({ ...prev, type: option.value }))}
                       className={cn(
-                        "rounded-2xl border p-4 text-left transition-colors",
+                        "group relative flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all",
                         selected
-                          ? "border-brand bg-brand-dim"
-                          : "border-surface-border bg-base hover:bg-subtle",
+                          ? "border-brand bg-brand-dim shadow-sm"
+                          : "border-surface-border bg-base hover:border-brand/40 hover:bg-subtle/60",
                       )}
                     >
-                      <p className="font-bold text-copy-primary">{option.label}</p>
-                      <p className="mt-1 text-xs leading-5 text-copy-secondary">{option.hint}</p>
+                      <span
+                        className={cn(
+                          "grid size-10 shrink-0 place-items-center rounded-xl transition-colors",
+                          selected
+                            ? "bg-brand text-on-brand"
+                            : "bg-subtle text-copy-primary group-hover:bg-brand-dim group-hover:text-brand",
+                        )}
+                      >
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-bold text-copy-primary">{option.label}</p>
+                          {selected && <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />}
+                        </div>
+                        <p className="mt-0.5 text-xs leading-5 text-copy-secondary">{option.tagline}</p>
+                      </div>
                     </button>
                   );
                 })}
@@ -397,50 +487,66 @@ export function BrandCampaignForm({
                   value={form.title}
                   onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="e.g. Addis Coffee Podcast Clips — Season 2"
-                  className="rounded-xl"
+                  className="h-11 rounded-xl bg-base"
                 />
               </Field>
 
-              <Field
-                label="Campaign brief & deliverables"
-                hint="Include hooks, required captions, audio/logo placement, and what gets a clip rejected."
-              >
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-copy-primary">Creative brief</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-copy-muted">
+                      <Sparkles className="size-3 text-brand" aria-hidden="true" />
+                      Quick fill:
+                    </span>
+                    {BRIEF_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.label}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, brief: tpl.text }))}
+                        className="rounded-full border border-surface-border bg-base px-2.5 py-1 text-[11px] font-semibold text-copy-secondary transition-colors hover:border-brand hover:text-brand"
+                      >
+                        {tpl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <Textarea
                   required
                   minLength={10}
                   maxLength={8000}
-                  rows={5}
+                  rows={4}
                   value={form.brief}
                   onChange={(e) => setForm((prev) => ({ ...prev, brief: e.target.value }))}
-                  placeholder="Describe what creators should clip or film, required hashtags, and quality standards."
-                  className="rounded-xl"
+                  placeholder="Describe hooks, required captions, audio/logo placement, and what gets a clip rejected."
+                  className="rounded-xl bg-base"
                 />
-              </Field>
+              </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Brand assets URL"
-                  hint="Google Drive, Dropbox, or direct link to raw clips, audio, or logos."
+                  hint="Drive, Dropbox, or direct link to raw clips, audio, or logos."
                 >
                   <Input
                     type="url"
                     value={form.assetsUrl}
                     onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
                     placeholder="https://drive.google.com/..."
-                    className="rounded-xl"
+                    className="h-11 rounded-xl bg-base"
                   />
                 </Field>
 
                 <Field
                   label="Cover image URL (optional)"
-                  hint="HTTPS image URL displayed on the creator discovery feed."
+                  hint="HTTPS image shown on the Discover feed card."
                 >
                   <Input
                     type="url"
                     value={form.coverImageUrl}
                     onChange={(e) => setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
                     placeholder="https://..."
-                    className="rounded-xl"
+                    className="h-11 rounded-xl bg-base"
                   />
                 </Field>
               </div>
@@ -448,20 +554,23 @@ export function BrandCampaignForm({
           ) : null}
 
           {step === 1 ? (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">Targeting &amp; quality rules</h2>
+                <h2 className="text-lg font-bold text-copy-primary">Platforms, targeting &amp; moderation</h2>
                 <p className="mt-1 text-sm text-copy-secondary">
-                  Set eligible platforms, audience thresholds, and how clips are moderated.
+                  Tap to select eligible platforms, creator niches, and review speed.
                 </p>
               </div>
 
+              {/* Visual Platform Cards */}
               <div className="space-y-2">
-                <p className="text-sm font-semibold text-copy-primary">Eligible platforms</p>
-                <p className="text-xs text-copy-muted">
-                  Leave all unchecked to allow TikTok, Instagram Reels, and YouTube Shorts.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-copy-primary">Eligible platforms</p>
+                  <span className="text-xs text-copy-muted">
+                    {form.platforms.length === 0 ? "All 3 platforms allowed" : `${form.platforms.length} selected`}
+                  </span>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-3">
                   {PLATFORMS.map((platform) => {
                     const checked = form.platforms.includes(platform.value);
                     return (
@@ -470,171 +579,337 @@ export function BrandCampaignForm({
                         type="button"
                         onClick={() => togglePlatform(platform.value)}
                         className={cn(
-                          "min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition-colors",
+                          "flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all",
                           checked
                             ? "border-brand bg-brand-dim text-brand"
                             : "border-surface-border bg-base text-copy-secondary hover:bg-subtle",
                         )}
                       >
-                        {platform.label}
+                        <span className="flex items-center gap-2.5">
+                          <span
+                            className={cn(
+                              "grid size-7 place-items-center rounded-lg font-mono text-[11px] font-bold",
+                              checked ? "bg-brand text-on-brand" : "bg-subtle text-copy-primary",
+                            )}
+                          >
+                            {platform.short}
+                          </span>
+                          <span className="text-sm font-semibold">{platform.label}</span>
+                        </span>
+                        {checked && <Check className="size-4 shrink-0" aria-hidden="true" />}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Content languages" hint="Comma-separated (e.g. Amharic, Afaan Oromo, English)">
-                  <Input
-                    value={form.languages}
-                    onChange={(e) => setForm((prev) => ({ ...prev, languages: e.target.value }))}
-                    placeholder="Amharic, English"
-                    className="rounded-xl"
-                  />
-                </Field>
+              {/* Interactive Category & Language Pills */}
+              <div className="space-y-4 rounded-2xl border border-surface-border bg-base p-4">
+                <div>
+                  <p className="text-xs font-semibold text-copy-primary">Categories / niches</p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {CREATOR_CATEGORIES.map((category) => {
+                      const active = selectedCategories.some(
+                        (c) => c.toLowerCase() === category.toLowerCase(),
+                      );
+                      return (
+                        <button
+                          key={category}
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              categories: toggleListValue(prev.categories, category),
+                            }))
+                          }
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                            active
+                              ? "border-brand bg-brand text-on-brand"
+                              : "border-surface-border bg-surface text-copy-secondary hover:border-brand/40",
+                          )}
+                        >
+                          {active && <Check className="size-3" aria-hidden="true" />}
+                          {category}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                <Field label="Categories / niches" hint="Comma-separated (e.g. Comedy, Music, Tech)">
-                  <Input
-                    value={form.categories}
-                    onChange={(e) => setForm((prev) => ({ ...prev, categories: e.target.value }))}
-                    placeholder="Entertainment, Lifestyle"
-                    className="rounded-xl"
-                  />
-                </Field>
+                <div className="border-t border-border-subtle pt-4">
+                  <p className="text-xs font-semibold text-copy-primary">Content languages</p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {CONTENT_LANGUAGES.map((language) => {
+                      const active = selectedLanguages.some(
+                        (l) => l.toLowerCase() === language.toLowerCase(),
+                      );
+                      return (
+                        <button
+                          key={language}
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              languages: toggleListValue(prev.languages, language),
+                            }))
+                          }
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                            active
+                              ? "border-brand bg-brand text-on-brand"
+                              : "border-surface-border bg-surface text-copy-secondary hover:border-brand/40",
+                          )}
+                        >
+                          {active && <Check className="size-3" aria-hidden="true" />}
+                          {language}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
+              {/* Minimum views with quick presets */}
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Minimum views per post">
-                  <Input
-                    required
-                    inputMode="numeric"
-                    value={form.minViews}
-                    onChange={(e) => setForm((prev) => ({ ...prev, minViews: e.target.value }))}
-                    placeholder="1000"
-                    className="rounded-xl font-mono"
-                  />
-                </Field>
+                <div className="space-y-2">
+                  <Field label="Min views per post">
+                    <Input
+                      required
+                      inputMode="numeric"
+                      value={form.minViews}
+                      onChange={(e) => setForm((prev) => ({ ...prev, minViews: e.target.value }))}
+                      placeholder="1000"
+                      className="h-10 rounded-xl bg-base font-mono"
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-1">
+                    {VIEW_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, minViews: preset }))}
+                        className={cn(
+                          "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors",
+                          form.minViews === preset
+                            ? "border-brand bg-brand-dim text-brand"
+                            : "border-surface-border bg-base text-copy-muted hover:text-copy-primary",
+                        )}
+                      >
+                        {Number(preset) / 1000}K
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                <Field label="Min Ethiopia audience (%)" hint="0 to 100">
+                <Field label="Min Ethiopia share (%)" hint="0 to 100">
                   <Input
                     required
                     inputMode="numeric"
                     value={form.minEtSharePct}
                     onChange={(e) => setForm((prev) => ({ ...prev, minEtSharePct: e.target.value }))}
                     placeholder="0"
-                    className="rounded-xl font-mono"
+                    className="h-10 rounded-xl bg-base font-mono"
                   />
                 </Field>
 
-                <Field label="Max submissions / day">
+                <Field label="Max clips / day" hint="Per creator">
                   <Input
                     inputMode="numeric"
                     value={form.maxSubsPerDay}
                     onChange={(e) => setForm((prev) => ({ ...prev, maxSubsPerDay: e.target.value }))}
                     placeholder="3"
-                    className="rounded-xl font-mono"
+                    className="h-10 rounded-xl bg-base font-mono"
                   />
                 </Field>
               </div>
 
-              <Field
-                label="Clip moderation mode"
-                hint="Manual review holds clips for admin approval. Auto-approve accepts clips that pass pre-flight checks immediately."
-              >
-                <select
-                  value={form.moderationMode}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      moderationMode: e.target.value as ModerationMode,
-                    }))
-                  }
-                  className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <option value="MANUAL">Manual review (recommended)</option>
-                  <option value="AUTO">Auto-approve after pre-flight checks</option>
-                </select>
-              </Field>
+              {/* Visual Moderation Mode Cards */}
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-copy-primary">Clip moderation mode</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        value: "MANUAL" as ModerationMode,
+                        title: "Manual review",
+                        desc: "Admin checks each clip before approval (recommended).",
+                        icon: ShieldCheck,
+                      },
+                      {
+                        value: "AUTO" as ModerationMode,
+                        title: "Auto-approve",
+                        desc: "Accepts clips immediately once pre-flight checks pass.",
+                        icon: Zap,
+                      },
+                    ] as const
+                  ).map((option) => {
+                    const selected = form.moderationMode === option.value;
+                    const Icon = option.icon;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, moderationMode: option.value }))}
+                        className={cn(
+                          "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
+                          selected
+                            ? "border-brand bg-brand-dim"
+                            : "border-surface-border bg-base hover:bg-subtle",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "grid size-9 shrink-0 place-items-center rounded-xl",
+                            selected ? "bg-brand text-on-brand" : "bg-subtle text-copy-secondary",
+                          )}
+                        >
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-copy-primary">{option.title}</p>
+                          <p className="mt-0.5 text-xs leading-4 text-copy-secondary">{option.desc}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           ) : null}
 
           {step === 2 ? (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">ETB budget, pricing &amp; rights</h2>
+                <h2 className="text-lg font-bold text-copy-primary">ETB budget, pricing &amp; launch</h2>
                 <p className="mt-1 text-sm text-copy-secondary">
-                  All amounts are in Ethiopian Birr (ETB). KlipET charges a 10% platform fee only on spent budget at settlement.
+                  Pick a preset or enter custom ETB amounts. KlipET charges 10% only on spent budget.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Total budget (ETB)">
-                  <Input
-                    required
-                    inputMode="decimal"
-                    value={form.budgetEtb}
-                    onChange={(e) => setForm((prev) => ({ ...prev, budgetEtb: e.target.value }))}
-                    placeholder="50000"
-                    className="rounded-xl font-mono"
-                  />
-                </Field>
+                <div className="space-y-2">
+                  <Field label="Total budget (ETB)">
+                    <Input
+                      required
+                      inputMode="decimal"
+                      value={form.budgetEtb}
+                      onChange={(e) => setForm((prev) => ({ ...prev, budgetEtb: e.target.value }))}
+                      placeholder="50000"
+                      className="h-11 rounded-xl bg-base font-mono"
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-1">
+                    {BUDGET_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, budgetEtb: preset }))}
+                        className={cn(
+                          "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors",
+                          form.budgetEtb === preset
+                            ? "border-brand bg-brand-dim text-brand"
+                            : "border-surface-border bg-base text-copy-muted hover:text-copy-primary",
+                        )}
+                      >
+                        {Number(preset) / 1000}K
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                <Field label="CPM rate (ETB / 1k views)" hint="Optional if flat fee set">
-                  <Input
-                    inputMode="decimal"
-                    value={form.cpmEtb}
-                    onChange={(e) => setForm((prev) => ({ ...prev, cpmEtb: e.target.value }))}
-                    placeholder="120"
-                    className="rounded-xl font-mono"
-                  />
-                </Field>
+                <div className="space-y-2">
+                  <Field label="CPM (ETB / 1K views)" hint="Optional if flat fee set">
+                    <Input
+                      inputMode="decimal"
+                      value={form.cpmEtb}
+                      onChange={(e) => setForm((prev) => ({ ...prev, cpmEtb: e.target.value }))}
+                      placeholder="120"
+                      className="h-11 rounded-xl bg-base font-mono"
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-1">
+                    {CPM_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, cpmEtb: preset }))}
+                        className={cn(
+                          "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors",
+                          form.cpmEtb === preset
+                            ? "border-brand bg-brand-dim text-brand"
+                            : "border-surface-border bg-base text-copy-muted hover:text-copy-primary",
+                        )}
+                      >
+                        {preset} ETB
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                <Field label="Flat fee / post (ETB)">
+                <Field label="Flat fee / post (ETB)" hint="Bonus or fixed rate">
                   <Input
                     inputMode="decimal"
                     value={form.flatFeeEtb}
                     onChange={(e) => setForm((prev) => ({ ...prev, flatFeeEtb: e.target.value }))}
                     placeholder="0"
-                    className="rounded-xl font-mono"
+                    className="h-11 rounded-xl bg-base font-mono"
                   />
                 </Field>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Cap per post (ETB, optional)">
+                <Field label="Cap per post (ETB)" hint="Optional">
                   <Input
                     inputMode="decimal"
                     value={form.capPerPostEtb}
                     onChange={(e) => setForm((prev) => ({ ...prev, capPerPostEtb: e.target.value }))}
                     placeholder="5000"
-                    className="rounded-xl font-mono"
+                    className="h-10 rounded-xl bg-base font-mono"
                   />
                 </Field>
 
-                <Field label="Cap per creator (ETB, optional)">
+                <Field label="Cap per creator (ETB)" hint="Optional">
                   <Input
                     inputMode="decimal"
                     value={form.capPerCreatorEtb}
                     onChange={(e) => setForm((prev) => ({ ...prev, capPerCreatorEtb: e.target.value }))}
                     placeholder="15000"
-                    className="rounded-xl font-mono"
+                    className="h-10 rounded-xl bg-base font-mono"
                   />
                 </Field>
 
-                <Field label="Campaign end date">
-                  <Input
-                    required
-                    type="datetime-local"
-                    value={form.endsAt}
-                    onChange={(e) => setForm((prev) => ({ ...prev, endsAt: e.target.value }))}
-                    className="rounded-xl font-mono"
-                  />
-                </Field>
+                <div className="space-y-2">
+                  <Field label="Campaign end date">
+                    <Input
+                      required
+                      type="datetime-local"
+                      value={form.endsAt}
+                      onChange={(e) => setForm((prev) => ({ ...prev, endsAt: e.target.value }))}
+                      className="h-10 rounded-xl bg-base font-mono"
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-1">
+                    {([7, 14, 30] as const).map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({ ...prev, endsAt: formatDateTimeLocal(days) }))
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-[11px] font-semibold text-copy-muted hover:text-copy-primary"
+                      >
+                        <Calendar className="size-3" aria-hidden="true" />
+                        +{days}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-border-subtle bg-base p-4">
+              <div className="rounded-2xl border border-surface-border bg-base p-4">
                 <h3 className="text-sm font-bold text-copy-primary">Rights &amp; ownership attestation</h3>
-                <label className="mt-2.5 flex items-start gap-3 text-xs leading-5 text-copy-secondary cursor-pointer">
+                <label className="mt-2.5 flex cursor-pointer items-start gap-3 text-xs leading-5 text-copy-secondary">
                   <input
                     type="checkbox"
                     checked={form.rightsConfirmed}
@@ -716,83 +991,121 @@ export function BrandCampaignForm({
           </div>
         </div>
 
+        {/* Visual Live Card Preview + Budget Split */}
         <aside className="space-y-4 lg:sticky lg:top-6">
-          <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-copy-muted">Creator feed preview</span>
-              <span className="rounded-full bg-brand-dim px-2.5 py-0.5 text-[11px] font-bold text-brand">
-                {form.type}
-              </span>
-            </div>
-
-            <div>
-              <h3 className="text-base font-bold text-copy-primary line-clamp-2">
-                {form.title.trim() || "Your campaign title"}
-              </h3>
-              <p className="mt-1.5 text-xs leading-5 text-copy-secondary line-clamp-3">
-                {form.brief.trim() ||
-                  "Creators will see your creative brief, required hooks, and deliverables here."}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {activePlatforms.map((label) => (
-                <span
-                  key={label}
-                  className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-[11px] font-medium text-copy-secondary"
-                >
-                  {label}
+          <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand">
+              {validCoverUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={validCoverUrl}
+                  alt="Campaign cover preview"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#386641] to-[#1B2E1E] text-white/85">
+                  <SelectedTypeIcon className="size-8" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
+                    <ImageIcon className="size-3" aria-hidden="true" />
+                    Add cover URL for custom art
+                  </span>
+                </div>
+              )}
+              <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
+                  {form.type}
                 </span>
-              ))}
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#1B2E1E]">
+                  Live preview
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
+            <div className="space-y-3.5 p-5">
               <div>
-                <p className="text-[11px] text-copy-muted">Payout rate</p>
-                <p className="font-mono text-sm font-bold text-brand tabular-nums">
-                  {estimator.cpmSantim > 0
-                    ? `${formatEtb(estimator.cpmSantim)} / 1k`
-                    : estimator.flatSantim > 0
-                      ? `${formatEtb(estimator.flatSantim)} flat`
-                      : "Set rate"}
+                <h3 className="line-clamp-2 text-base font-bold text-copy-primary">
+                  {form.title.trim() || "Your campaign title"}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-5 text-copy-secondary">
+                  {form.brief.trim() ||
+                    "Creators will see your creative brief, hooks, and deliverables here."}
                 </p>
               </div>
-              <div>
-                <p className="text-[11px] text-copy-muted">Total budget</p>
-                <p className="font-mono text-sm font-bold text-copy-primary tabular-nums">
-                  {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
-                </p>
+
+              <div className="flex flex-wrap gap-1.5">
+                {activePlatforms.map((label) => (
+                  <span
+                    key={label}
+                    className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-[11px] font-medium text-copy-secondary"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
+                <div>
+                  <p className="text-[11px] text-copy-muted">Payout rate</p>
+                  <p className="font-mono text-sm font-bold tabular-nums text-brand">
+                    {estimator.cpmSantim > 0
+                      ? `${formatEtb(estimator.cpmSantim)} / 1K`
+                      : estimator.flatSantim > 0
+                        ? `${formatEtb(estimator.flatSantim)} flat`
+                        : "Set rate"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-copy-muted">Total budget</p>
+                  <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
+                    {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-3">
-            <h3 className="text-sm font-bold text-copy-primary">ETB Settlement Estimator</h3>
+          {/* Visual Settlement Split */}
+          <div className="space-y-3 rounded-2xl border border-surface-border bg-surface p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-copy-primary">ETB Settlement Split</h3>
+              {estimator.estViews !== null && (
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-brand">
+                  <Eye className="size-3.5" aria-hidden="true" />
+                  ~{estimator.estViews.toLocaleString("en-ET")}
+                </span>
+              )}
+            </div>
+
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-subtle">
+              <div className="flex h-full w-full">
+                <div className="h-full bg-brand" style={{ width: "90.9%" }} />
+                <div className="h-full bg-amber-500/70" style={{ width: "9.1%" }} />
+              </div>
+            </div>
+
             <dl className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <dt className="text-copy-muted">Max creator payout pool</dt>
+                <dt className="flex items-center gap-1.5 text-copy-muted">
+                  <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
+                  Creator payout pool
+                </dt>
                 <dd className="font-mono font-semibold tabular-nums text-copy-primary">
                   {formatEtb(estimator.maxCreatorPool)}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-copy-muted">10% platform fee (on spend)</dt>
+                <dt className="flex items-center gap-1.5 text-copy-muted">
+                  <span className="size-2 rounded-full bg-amber-500/70" aria-hidden="true" />
+                  10% platform fee (on spend)
+                </dt>
                 <dd className="font-mono font-semibold tabular-nums text-copy-secondary">
                   {formatEtb(estimator.maxPlatformFee)}
                 </dd>
               </div>
-              {estimator.estViews !== null ? (
-                <div className="flex items-center justify-between border-t border-border-subtle pt-2">
-                  <dt className="text-copy-muted">Estimated payable views</dt>
-                  <dd className="font-mono font-bold tabular-nums text-brand">
-                    ~{estimator.estViews.toLocaleString("en-ET")}
-                  </dd>
-                </div>
-              ) : null}
             </dl>
           </div>
 
-          <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-2.5">
+          <div className="space-y-2.5 rounded-2xl border border-surface-border bg-surface p-5">
             <h3 className="text-sm font-bold text-copy-primary">Launch readiness</h3>
             <ul className="space-y-2">
               {readiness.map((item) => (
@@ -807,7 +1120,7 @@ export function BrandCampaignForm({
                     ) : (
                       <Circle className="size-4 shrink-0 text-copy-muted" aria-hidden="true" />
                     )}
-                    <span className={item.ready ? "text-copy-primary font-medium" : "text-copy-muted"}>
+                    <span className={item.ready ? "font-medium text-copy-primary" : "text-copy-muted"}>
                       {item.label}
                     </span>
                   </button>

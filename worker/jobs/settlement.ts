@@ -1,7 +1,9 @@
+// Campaign settlement job calculating final payouts, ledger entries, and first-settlement referral bonuses.
 import type { SocialAccount } from "@prisma/client";
 import { computeCampaignSettlement } from "../../lib/ledger/settlement";
 import { prisma } from "../../lib/prisma";
 import type { SettleCampaignPayload } from "../../lib/queue";
+import { creditReferralBonusIfEligible } from "../../lib/referrals";
 import { socialStatsClients } from "../../lib/social/clients";
 import { notifyCampaignSettled } from "../../lib/telegram/notify";
 import type { PgBoss } from "pg-boss";
@@ -186,6 +188,15 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
 
     if (earningEntries.length > 0) {
       await tx.ledgerEntry.createMany({ data: earningEntries });
+      for (const item of settlement.submissions) {
+        if (item.payoutSantim > 0) {
+          await creditReferralBonusIfEligible(tx, {
+            referredUserId: item.userId,
+            submissionId: item.id,
+            campaignId: campaign.id,
+          });
+        }
+      }
     }
 
     if (settlement.platformFeeSantim > 0) {

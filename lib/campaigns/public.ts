@@ -1,3 +1,4 @@
+// Public campaign discovery queries, availability filtering, and campaign detail payloads.
 import "server-only";
 
 import { CampaignType, type Prisma } from "@prisma/client";
@@ -43,6 +44,8 @@ const publicCampaignDetailSelect = {
   capPerCreatorSantim: true,
   minEtSharePct: true,
   maxSubsPerDay: true,
+  dosRules: true,
+  dontsRules: true,
 } satisfies Prisma.CampaignSelect;
 
 export type CampaignListQuery = z.infer<typeof campaignListQuerySchema>;
@@ -151,12 +154,28 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
       })
     : Promise.resolve(undefined);
 
-  const [campaign, mySubmissions] = await Promise.all([
+  const [campaign, mySubmissions, topClips] = await Promise.all([
     prisma.campaign.findFirst({
       where: { id, ...publicCampaignAvailabilityWhere(new Date()) },
       select: publicCampaignDetailSelect,
     }),
     submissionsPromise,
+    prisma.submission.findMany({
+      where: {
+        campaignId: id,
+        status: { in: ["APPROVED", "SETTLED"] },
+      },
+      orderBy: [{ finalViews: "desc" }, { latestViews: "desc" }, { baselineViews: "desc" }],
+      take: 4,
+      select: {
+        id: true,
+        platform: true,
+        postUrl: true,
+        baselineViews: true,
+        latestViews: true,
+        finalViews: true,
+      },
+    }),
   ]);
   if (!campaign) return null;
 
@@ -165,6 +184,7 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
 
   return {
     ...availableCampaign,
+    topClips,
     ...(creatorId ? { mySubmissions } : {}),
   };
 }

@@ -1,4 +1,5 @@
-// Creator email/password registration endpoint with hashed email verification token dispatch.
+// Creator email/password registration endpoint with hashed email verification token dispatch and referral attribution.
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +8,7 @@ import { signSession, sessionCookieOptions } from "@/lib/auth/session";
 import { isRateLimited } from "@/lib/auth/rate-limit";
 import { createEmailVerificationToken, getEmailVerificationUrl } from "@/lib/auth/email-verification";
 import { sendVerificationEmail } from "@/lib/email/mailer";
+import { REFERRAL_COOKIE_NAME, resolveReferrerUserId } from "@/lib/referrals";
 
 const schema = z.object({
   email: z.string().email().max(254).transform((value) => value.trim().toLowerCase()),
@@ -23,8 +25,18 @@ export async function POST(request: Request) {
   const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
   if (existing) return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
 
+  const cookieStore = await cookies();
+  const referredByUserId = await resolveReferrerUserId(cookieStore.get(REFERRAL_COOKIE_NAME)?.value);
+
   const passwordHash = await hashPassword(parsed.data.password);
-  const user = await prisma.user.create({ data: { email: parsed.data.email, passwordHash, role: "CREATOR" } });
+  const user = await prisma.user.create({
+    data: {
+      email: parsed.data.email,
+      passwordHash,
+      role: "CREATOR",
+      ...(referredByUserId ? { referredByUserId } : {}),
+    },
+  });
   const verification = createEmailVerificationToken();
   await prisma.emailVerificationToken.create({
     data: {

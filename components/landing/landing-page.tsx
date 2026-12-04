@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -15,6 +16,8 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
+import { LandingLeaderboard } from "@/components/landing/landing-leaderboard";
+import { getPublicCreatorLeaderboard } from "@/lib/profile/leaderboard";
 import "./landing-page.module.css";
 
 const styles = Object.fromEntries(
@@ -144,6 +147,11 @@ function CampaignPreview() {
   );
 }
 
+async function LiveLandingLeaderboard() {
+  const creators = await getPublicCreatorLeaderboard(5);
+  return <LandingLeaderboard creators={creators} />;
+}
+
 export function LandingPage() {
   return (
     <main className={styles.page}>
@@ -153,6 +161,7 @@ export function LandingPage() {
           <nav className={styles.headerNav} aria-label="Main navigation">
             <Link href="/discover" className={styles.navLink}>Campaigns</Link>
             <Link href="#how-it-works" className={styles.navLink}>How it works</Link>
+            <Link href="#leaderboard" className={styles.navLink}>Leaderboard</Link>
             <Link href="#brand-campaigns" className={styles.navLink}>For brands</Link>
           </nav>
           <div className={styles.headerActions}>
@@ -218,6 +227,10 @@ export function LandingPage() {
           ))}
         </ol>
       </section>
+
+      <Suspense fallback={<LandingLeaderboard creators={[]} />}>
+        <LiveLandingLeaderboard />
+      </Suspense>
 
       <section className={styles.trustSection}>
         <div className={styles.trustVisual}>

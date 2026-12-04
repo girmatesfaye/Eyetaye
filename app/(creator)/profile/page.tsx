@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ProfileSettings } from "@/components/profile/profile-settings";
 import { getSession } from "@/lib/auth/server";
+import { getCreatorLeaderboard } from "@/lib/profile/leaderboard";
 import { getCreatorProfile } from "@/lib/profile/service";
 
 export default function ProfilePage() {
@@ -13,6 +14,12 @@ export default function ProfilePage() {
 
 async function ProfileContent() {
   const session = await getSession();
-  const profile = session?.role === "CREATOR" ? await getCreatorProfile(session.userId) : null;
-  return <ProfileSettings initialProfile={profile} />;
+  const [profile, leaderboard] =
+    session?.role === "CREATOR"
+      ? await Promise.all([
+          getCreatorProfile(session.userId),
+          getCreatorLeaderboard(session.userId, 10),
+        ])
+      : [null, null];
+  return <ProfileSettings initialProfile={profile} leaderboard={leaderboard} />;
 }

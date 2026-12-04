@@ -20,6 +20,8 @@ export interface BrandCampaignFormInitial {
   categories: string;
   languages: string;
   platforms: SocialPlatform[];
+  dosRules: string;
+  dontsRules: string;
   endsAt: string;
   rightsConfirmed: boolean;
 }
@@ -48,6 +50,8 @@ export function createEmptyBrandCampaignForm(): BrandCampaignFormInitial {
     categories: "",
     languages: "Amharic, English",
     platforms: ["TIKTOK", "INSTAGRAM"],
+    dosRules: "",
+    dontsRules: "",
     endsAt: toLocalDatetimeInput(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)),
     rightsConfirmed: false,
   };
@@ -72,6 +76,8 @@ export function formFromBrandCampaign(campaign: {
   categories: string[];
   languages: string[];
   platforms: SocialPlatform[];
+  dosRules?: string[];
+  dontsRules?: string[];
   endsAt: string;
   rightsConfirmedAt: string | null;
 }): BrandCampaignFormInitial {
@@ -96,6 +102,8 @@ export function formFromBrandCampaign(campaign: {
     categories: campaign.categories.join(", "),
     languages: campaign.languages.join(", "),
     platforms: campaign.platforms,
+    dosRules: (campaign.dosRules ?? []).join("\n"),
+    dontsRules: (campaign.dontsRules ?? []).join("\n"),
     endsAt: toLocalDatetimeInput(new Date(campaign.endsAt)),
     rightsConfirmed: Boolean(campaign.rightsConfirmedAt),
   };
