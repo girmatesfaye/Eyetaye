@@ -31,7 +31,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, next: "/onboarding/company" });
   } catch (error) {
     console.error("Onboarding name error:", error);
-    return NextResponse.json({ error: "Unable to save name." }, { status: 500 });
+    const code = (error as { code?: string })?.code;
+    return NextResponse.json(
+      { error: code ? `Unable to save name (${code}).` : "Unable to save name." },
+      { status: 500 },
+    );
   }
 }
 

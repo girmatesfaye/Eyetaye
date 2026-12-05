@@ -43,7 +43,11 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error("Onboarding role error:", error);
-    return NextResponse.json({ error: "Unable to save role." }, { status: 500 });
+    const code = (error as { code?: string })?.code;
+    return NextResponse.json(
+      { error: code ? `Unable to save role (${code}).` : "Unable to save role." },
+      { status: 500 },
+    );
   }
 }
 
