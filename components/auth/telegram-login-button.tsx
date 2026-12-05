@@ -16,7 +16,7 @@ export function TelegramLoginButton({ onError }: { onError?: (message: string) =
   }, [onError]);
 
   useEffect(() => {
-    const botName = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+    const botName = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
     const container = containerRef.current;
     if (!botName || !container) return;
 
