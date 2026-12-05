@@ -42,10 +42,16 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
       const token = await tokenResponse.json() as { access_token?: string; refresh_token?: string; expires_in?: number; open_id?: string; error?: string };
       if (!tokenResponse.ok || !token.access_token) throw new Error(token.error ?? "TikTok token exchange failed.");
       const profileResponse = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", { headers: { Authorization: `Bearer ${token.access_token}` }, cache: "no-store" });
-      const profile = await profileResponse.json() as { data?: { user?: { open_id?: string; username?: string; display_name?: string } } };
+      const profile = await profileResponse.json() as {
+        data?: { user?: { open_id?: string; username?: string; display_name?: string } };
+        error?: { code?: string; message?: string };
+      };
       const user = profile.data?.user;
-      if (!user?.open_id) throw new Error("Could not read your TikTok profile.");
-      identity = { platform: "TIKTOK", platformUserId: user.open_id, handle: user.username ? `@${user.username}` : user.display_name ?? "TikTok account", accessToken: token.access_token, refreshToken: token.refresh_token, expiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : undefined };
+      const openId = user?.open_id ?? token.open_id;
+      if (!openId) {
+        throw new Error(profile.error?.message || profile.error?.code || "Could not read your TikTok profile.");
+      }
+      identity = { platform: "TIKTOK", platformUserId: openId, handle: user?.username ? `@${user.username}` : user?.display_name ?? "TikTok account", accessToken: token.access_token, refreshToken: token.refresh_token, expiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : undefined };
     } else if (parsed.data === "instagram") {
       const tokenResponse = await fetch(`https://graph.facebook.com/v23.0/oauth/access_token?client_id=${encodeURIComponent(process.env.META_APP_ID ?? "")}&client_secret=${encodeURIComponent(process.env.META_APP_SECRET ?? "")}&redirect_uri=${encodeURIComponent(callback)}&code=${encodeURIComponent(code)}`, { cache: "no-store" });
       const token = await tokenResponse.json() as { access_token?: string; expires_in?: number; error?: { message?: string } };

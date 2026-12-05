@@ -1,7 +1,6 @@
-export type TelegramInlineButton = {
-  text: string;
-  url: string;
-};
+export type TelegramInlineButton =
+  | { text: string; url: string }
+  | { text: string; callback_data: string };
 
 export class TelegramApiError extends Error {
   constructor(
@@ -38,7 +37,13 @@ export async function sendTelegramMessage(
     ...(buttons.length
       ? {
           reply_markup: {
-            inline_keyboard: [buttons.map((button) => ({ text: button.text, url: button.url }))],
+            inline_keyboard: [
+              buttons.map((button) =>
+                "url" in button
+                  ? { text: button.text, url: button.url }
+                  : { text: button.text, callback_data: button.callback_data },
+              ),
+            ],
           },
         }
       : {}),
@@ -68,4 +73,17 @@ export async function sendTelegramMessage(
   }
 
   return { ok: true, blocked: false };
+}
+
+export async function answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      callback_query_id: callbackQueryId,
+      ...(text ? { text } : {}),
+    }),
+  }).catch(() => undefined);
 }
