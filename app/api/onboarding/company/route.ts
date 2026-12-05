@@ -4,11 +4,34 @@ import { getSession } from "@/lib/auth/server";
 import { sessionCookieOptions, signSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 
+const isValidLogo = (val: string) => {
+  if (!val) return true;
+  if (val.startsWith("data:image/")) {
+    return val.length <= 2_800_000; // ~2MB base64 limit
+  }
+  try {
+    new URL(val);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const companySchema = z.object({
   isAgency: z.boolean(),
   companyName: z.string().trim().min(2, "Company name is required.").max(120),
-  website: z.string().trim().url("Please enter a valid website URL (including https://)."),
-  logoUrl: z.string().trim().url().optional().or(z.literal("")),
+  website: z
+    .string()
+    .trim()
+    .url("Please enter a valid website URL (including https://).")
+    .optional()
+    .or(z.literal("")),
+  logoUrl: z
+    .string()
+    .trim()
+    .refine(isValidLogo, "Please provide a valid logo URL or image file under 2MB.")
+    .optional()
+    .or(z.literal("")),
   industry: z.string().trim().min(2, "Please select an industry.").max(60),
   referralSource: z.string().trim().max(80).optional().or(z.literal("")),
   acceptedTerms: z.literal(true, { message: "You must agree to the Terms and Privacy Policy." }),
@@ -43,7 +66,7 @@ export async function POST(request: Request) {
           where: { id: existingMembership.brandId },
           data: {
             name: companyName,
-            website,
+            website: website || null,
             isAgency,
             logoUrl: logoUrl || null,
             industry,
@@ -54,7 +77,7 @@ export async function POST(request: Request) {
         const brand = await tx.brand.create({
           data: {
             name: companyName,
-            website,
+            website: website || null,
             isAgency,
             logoUrl: logoUrl || null,
             industry,

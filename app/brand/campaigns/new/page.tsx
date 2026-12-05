@@ -21,9 +21,6 @@ export default async function NewBrandCampaignPage() {
           Back to campaigns
         </Link>
         <h1 className="mt-3 text-3xl font-bold">New campaign draft</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
-          Configure your campaign brief, targeting, ETB pricing, and rights confirmation. Save as a draft or submit immediately for admin review.
-        </p>
       </header>
 
       <BrandCampaignForm mode="create" />

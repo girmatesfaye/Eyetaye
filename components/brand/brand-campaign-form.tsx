@@ -21,7 +21,9 @@ import {
   ShieldCheck,
   Sparkles,
   Stamp,
+  Upload,
   Video,
+  X,
   Zap,
 } from "lucide-react";
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
@@ -75,7 +77,7 @@ const CPM_PRESETS = ["80", "120", "180"] as const;
 
 const STEPS = [
   { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
-  { id: 1, title: "Targeting & Rules", subtitle: "Channels & moderation" },
+  { id: 1, title: "Targeting & Rules", subtitle: "Channels & targeting" },
   { id: 2, title: "Budget & Launch", subtitle: "ETB pricing & rights" },
 ] as const;
 
@@ -139,9 +141,9 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5 text-sm">
-      <span className="font-semibold text-copy-primary">{label}</span>
-      {hint ? <span className="block text-xs text-copy-muted">{hint}</span> : null}
+      <span className="block font-semibold text-copy-primary">{label}</span>
       {children}
+      {hint ? <span className="block text-xs text-copy-muted">{hint}</span> : null}
     </label>
   );
 }
@@ -162,7 +164,37 @@ export function BrandCampaignForm({
   const [mountTime] = useState(() => Date.now());
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
+  const [uploadingField, setUploadingField] = useState<"assets" | "cover" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleBlobUpload(kind: "assets" | "cover", file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setUploadingField(kind);
+    try {
+      const body = new FormData();
+      body.append("kind", kind);
+      body.append("file", file);
+      const res = await fetch("/api/brand/upload", {
+        method: "POST",
+        body,
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { url?: string; error?: string }
+        | null;
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error ?? "Upload failed.");
+      }
+      setForm((prev) => ({
+        ...prev,
+        ...(kind === "cover" ? { coverImageUrl: data.url! } : { assetsUrl: data.url! }),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploadingField(null);
+    }
+  }
 
   function togglePlatform(platform: SocialPlatform) {
     setForm((prev) => ({
@@ -434,10 +466,7 @@ export function BrandCampaignForm({
           {step === 0 ? (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">Choose format &amp; brief</h2>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Pick the clip style creators will produce and add a visual brief.
-                </p>
+                <h2 className="text-lg font-bold text-copy-primary">Format &amp; brief</h2>
               </div>
 
               {/* Visual Format Cards */}
@@ -526,28 +555,96 @@ export function BrandCampaignForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Brand assets URL"
-                  hint="Drive, Dropbox, or direct link to raw clips, audio, or logos."
+                  hint="Upload a file/ZIP (up to 50 MB) or paste a Drive, Dropbox, or direct link."
                 >
-                  <Input
-                    type="url"
-                    value={form.assetsUrl}
-                    onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
-                    placeholder="https://drive.google.com/..."
-                    className="h-11 rounded-xl bg-base"
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="url"
+                      value={form.assetsUrl}
+                      onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
+                      placeholder="https://drive.google.com/..."
+                      className="h-11 rounded-xl bg-base"
+                    />
+                    <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
+                      {uploadingField === "assets" ? (
+                        <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" />
+                      )}
+                      <span>{uploadingField === "assets" ? "Uploading" : "Upload"}</span>
+                      <input
+                        type="file"
+                        className="sr-only"
+                        disabled={uploadingField !== null}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void handleBlobUpload("assets", file);
+                        }}
+                      />
+                    </label>
+                  </div>
                 </Field>
 
                 <Field
                   label="Cover image URL (optional)"
-                  hint="HTTPS image shown on the Discover feed card."
+                  hint="Upload PNG/JPG/WebP (up to 5 MB) or paste an HTTPS image URL."
                 >
-                  <Input
-                    type="url"
-                    value={form.coverImageUrl}
-                    onChange={(e) => setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
-                    placeholder="https://..."
-                    className="h-11 rounded-xl bg-base"
-                  />
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="url"
+                        value={form.coverImageUrl}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))
+                        }
+                        placeholder="https://..."
+                        className="h-11 rounded-xl bg-base"
+                      />
+                      <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
+                        {uploadingField === "cover" ? (
+                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5" />
+                        )}
+                        <span>{uploadingField === "cover" ? "Uploading" : "Upload"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="sr-only"
+                          disabled={uploadingField !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            void handleBlobUpload("cover", file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    {form.coverImageUrl ? (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={form.coverImageUrl}
+                            alt="Cover preview"
+                            className="h-9 w-14 shrink-0 rounded-lg object-cover"
+                          />
+                          <span className="truncate text-xs text-copy-secondary">
+                            Cover image ready
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: "" }))}
+                          className="rounded-lg p-1 text-copy-tertiary hover:bg-muted hover:text-copy-primary"
+                          aria-label="Remove cover image"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
                 </Field>
               </div>
             </div>
@@ -556,10 +653,7 @@ export function BrandCampaignForm({
           {step === 1 ? (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">Platforms, targeting &amp; moderation</h2>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Tap to select eligible platforms, creator niches, and review speed.
-                </p>
+                <h2 className="text-lg font-bold text-copy-primary">Platforms &amp; targeting</h2>
               </div>
 
               {/* Visual Platform Cards */}
@@ -724,57 +818,6 @@ export function BrandCampaignForm({
                 </Field>
               </div>
 
-              {/* Visual Moderation Mode Cards */}
-              <div className="space-y-2">
-                <p className="text-sm font-semibold text-copy-primary">Clip moderation mode</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {(
-                    [
-                      {
-                        value: "MANUAL" as ModerationMode,
-                        title: "Manual review",
-                        desc: "Admin checks each clip before approval (recommended).",
-                        icon: ShieldCheck,
-                      },
-                      {
-                        value: "AUTO" as ModerationMode,
-                        title: "Auto-approve",
-                        desc: "Accepts clips immediately once pre-flight checks pass.",
-                        icon: Zap,
-                      },
-                    ] as const
-                  ).map((option) => {
-                    const selected = form.moderationMode === option.value;
-                    const Icon = option.icon;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => setForm((prev) => ({ ...prev, moderationMode: option.value }))}
-                        className={cn(
-                          "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
-                          selected
-                            ? "border-brand bg-brand-dim"
-                            : "border-surface-border bg-base hover:bg-subtle",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "grid size-9 shrink-0 place-items-center rounded-xl",
-                            selected ? "bg-brand text-on-brand" : "bg-subtle text-copy-secondary",
-                          )}
-                        >
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-copy-primary">{option.title}</p>
-                          <p className="mt-0.5 text-xs leading-4 text-copy-secondary">{option.desc}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           ) : null}
 
@@ -782,9 +825,6 @@ export function BrandCampaignForm({
             <div className="space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-copy-primary">ETB budget, pricing &amp; launch</h2>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Pick a preset or enter custom ETB amounts. KlipET charges 10% only on spent budget.
-                </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
@@ -1039,6 +1079,14 @@ export function BrandCampaignForm({
                     className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-[11px] font-medium text-copy-secondary"
                   >
                     {label}
+                  </span>
+                ))}
+                {selectedCategories.map((category) => (
+                  <span
+                    key={category}
+                    className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-[11px] font-semibold text-brand"
+                  >
+                    {category}
                   </span>
                 ))}
               </div>
