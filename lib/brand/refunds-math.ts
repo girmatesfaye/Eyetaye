@@ -12,6 +12,21 @@ export interface RefundBreakdown {
   feePct: number;
 }
 
+export function shouldAutoCreditLeftover(params: {
+  closedAt: Date | null;
+  now: Date;
+  hasRefundRequest: boolean;
+  alreadyCredited: boolean;
+  fallbackDays?: number;
+}): boolean {
+  if (!params.closedAt || params.hasRefundRequest || params.alreadyCredited) {
+    return false;
+  }
+  const fallbackDays = params.fallbackDays ?? AUTO_CREDIT_FALLBACK_DAYS;
+  const eligibleAt = params.closedAt.getTime() + fallbackDays * 24 * 60 * 60 * 1000;
+  return params.now.getTime() >= eligibleAt;
+}
+
 export function calculateRefundBreakdown(
   grossSantim: number,
   fundingMethod: BrandFundingMethod,

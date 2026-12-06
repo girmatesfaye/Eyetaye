@@ -58,7 +58,6 @@ export function BrandLeftoverBudgetCard({
   useEffect(() => {
     if (!shouldShow) return;
     let active = true;
-    setLoading(true);
     fetch(`/api/brand/campaigns/${campaignId}/refund`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json: RefundStateResponse | null) => {
@@ -119,59 +118,77 @@ export function BrandLeftoverBudgetCard({
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-border-subtle bg-surface-elevated p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-5 rounded-2xl border border-brand/25 bg-brand-dim/10 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-border pb-4">
         <div>
-          <h3 className="text-sm font-semibold text-copy-primary">
-            Unspent Budget: {formatEtb(brandRefundSantim ?? 0)}
-          </h3>
-          <p className="text-xs text-copy-muted">
+          <p className="text-xs font-semibold text-copy-muted">Unspent budget</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-copy-primary">
+            {formatEtb(brandRefundSantim ?? 0)}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary">
             Keep 100% as Klipet Brand Credit for your next campaign, or request a manual bank refund.
           </p>
         </div>
+        <span className="rounded-full border border-brand/30 bg-brand-dim px-2.5 py-1 text-xs font-semibold text-brand">
+          Available
+        </span>
       </div>
 
-      {loading && <p className="mt-2 text-xs text-copy-muted">Loading refund options...</p>}
-      {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+      {loading && <p className="mt-3 text-xs text-copy-muted">Loading refund options...</p>}
+      {error && (
+        <p className="mt-3 rounded-lg border border-state-error/30 bg-state-error/10 px-3 py-2 text-xs text-state-error">
+          {error}
+        </p>
+      )}
 
       {data?.walletTransaction && (
-        <div className="mt-3 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+        <div className="mt-4 rounded-xl border border-state-success/30 bg-state-success/10 p-3.5 text-xs font-medium text-state-success">
           Moved {formatEtb(data.walletTransaction.amountSantim)} to your Brand Credit wallet.
         </div>
       )}
 
       {data?.refundRequest && (
-        <div className="mt-3 rounded-lg bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
-          Cash refund status: <strong>{data.refundRequest.status}</strong> — Net payout{" "}
-          {formatEtb(data.refundRequest.netSantim)} to {data.refundRequest.bankName} (
-          {data.refundRequest.accountNumber})
-          {data.refundRequest.providerRef ? ` · Ref: ${data.refundRequest.providerRef}` : ""}.
+        <div className="mt-4 rounded-xl border border-state-warning/30 bg-state-warning/10 p-3.5 text-xs text-copy-primary">
+          {data.refundRequest.status === "CANCELLED" ? (
+            <>The previous refund request was cancelled. You can choose Brand Credit or submit a new request.</>
+          ) : (
+            <>Cash refund status: <strong>{data.refundRequest.status}</strong> — Net payout{" "}
+              <span className="font-mono font-semibold">{formatEtb(data.refundRequest.netSantim)}</span> to{" "}
+              {data.refundRequest.bankName} ({data.refundRequest.accountNumber})
+              {data.refundRequest.providerRef ? ` · Ref: ${data.refundRequest.providerRef}` : ""}.</>
+          )}
         </div>
       )}
 
-      {data && !data.walletTransaction && !data.refundRequest && (
-        <div className="mt-3 space-y-3">
-          <div className="flex flex-wrap gap-2">
+      {data && !data.walletTransaction && (!data.refundRequest || data.refundRequest.status === "CANCELLED") && (
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               disabled={submitting}
               onClick={handleMoveToCredit}
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              className="flex flex-col items-start rounded-xl bg-brand px-4 py-3 text-left text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              Keep 100% as Brand Credit ({formatEtb(data.breakdown.grossSantim)})
+              <span className="text-xs font-bold">Keep 100% as Brand Credit</span>
+              <span className="mt-0.5 font-mono text-xs opacity-90">
+                {formatEtb(data.breakdown.grossSantim)} · Instant
+              </span>
             </button>
             <button
               type="button"
               disabled={submitting}
               onClick={() => setShowRefundForm((v) => !v)}
-              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-copy-primary hover:bg-surface-muted disabled:opacity-50"
+              className="flex flex-col items-start rounded-xl border border-surface-border bg-base px-4 py-3 text-left text-copy-primary transition-colors hover:bg-subtle disabled:opacity-50"
             >
-              Request Cash Refund
+              <span className="text-xs font-bold">Request Cash Refund</span>
+              <span className="mt-0.5 text-xs text-copy-muted">
+                Manual bank transfer · 1–3 business days
+              </span>
             </button>
           </div>
 
           {showRefundForm && (
-            <form onSubmit={handleRequestRefund} className="space-y-2 rounded-lg border border-border-subtle p-3">
+            <form onSubmit={handleRequestRefund} className="space-y-3 rounded-xl border border-surface-border bg-base p-4">
               {data.fundingMethod === "JAMI" ? (
                 <p className="text-xs text-amber-700 dark:text-amber-300">
                   This campaign was funded via JamiDev. A non-refundable {data.breakdown.feePct}% gateway

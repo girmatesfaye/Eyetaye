@@ -1,22 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
   BadgeCheck,
-  Banknote,
   Check,
   CirclePlay,
   Clapperboard,
   ChevronDown,
   Eye,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Users,
   Video,
   Wallet,
 } from "lucide-react";
+import { LandingHero } from "@/components/landing/hero/landing-hero";
 import { LandingLeaderboard } from "@/components/landing/landing-leaderboard";
 import { getPublicCreatorLeaderboard } from "@/lib/profile/leaderboard";
 import "./landing-page.module.css";
@@ -96,58 +94,6 @@ function BrandMark() {
   );
 }
 
-function CampaignPreview() {
-  return (
-    <div className={styles.previewStage} aria-label="Illustrative campaign and earnings preview">
-      <div className={styles.previewOrbit} aria-hidden="true" />
-      <div className={styles.activityStream} aria-hidden="true">
-        <div className={`${styles.activityToast} ${styles.activityToastViews}`}><Eye className="size-4" /><span><strong>+1,240 views</strong><small>Verified on TikTok</small></span></div>
-        <div className={`${styles.activityToast} ${styles.activityToastEarned}`}><Banknote className="size-4" /><span><strong>+840 ETB</strong><small>Added to creator wallet</small></span></div>
-        <div className={`${styles.activityToast} ${styles.activityToastApproved}`}><BadgeCheck className="size-4" /><span><strong>Clip approved</strong><small>Campaign: Afrobeats edit</small></span></div>
-      </div>
-      <article className={styles.campaignPreview}>
-        <div className={styles.previewTopline}>
-          <span className={styles.liveMark}><span /> Illustrative preview</span>
-          <span className={styles.previewMenu} aria-hidden="true">•••</span>
-        </div>
-        <div className={styles.previewCampaign}>
-          <div className={styles.previewArtwork}>
-            <div className={styles.artworkFrame}>
-              <CirclePlay className="size-8" aria-hidden="true" />
-              <span>YOUR NEXT CLIP</span>
-            </div>
-            <div className={styles.artworkStamp}>ET<br />✳</div>
-          </div>
-          <div className={styles.previewDetails}>
-            <div className={styles.previewTags}><span>CLIPPING</span><span>OPEN BRIEF</span></div>
-            <h2>Make something worth watching.</h2>
-            <p>Pick a brief. Shape it in your style.</p>
-            <div className={styles.previewPlatforms} aria-label="Supported platforms">
-              <span><Video className="size-4" aria-hidden="true" /> Short video</span>
-              <span><Check className="size-4" aria-hidden="true" /> Verified views</span>
-            </div>
-          </div>
-        </div>
-        <div className={styles.previewFooter}>
-          <div>
-            <span className={styles.previewLabel}>Your work, your wallet</span>
-            <strong><Banknote className="size-4" aria-hidden="true" /> ETB</strong>
-          </div>
-          <span className={styles.previewArrow}><ArrowRight className="size-5" aria-hidden="true" /></span>
-        </div>
-      </article>
-      <div className={`${styles.floatNote} ${styles.floatNoteTop}`}>
-        <span className={styles.noteIcon}><BadgeCheck className="size-4" aria-hidden="true" /></span>
-        <span><strong>Views checked</strong><small>Platform data, not screenshots</small></span>
-      </div>
-      <div className={`${styles.floatNote} ${styles.floatNoteBottom}`}>
-        <span className={styles.noteIconAlt}><Wallet className="size-4" aria-hidden="true" /></span>
-        <span><strong>Earn in ETB</strong><small>Clear campaign terms</small></span>
-      </div>
-    </div>
-  );
-}
-
 async function LiveLandingLeaderboard() {
   const creators = await getPublicCreatorLeaderboard(5);
   return <LandingLeaderboard creators={creators} />;
@@ -185,35 +131,7 @@ export function LandingPage() {
         </div>
       </header>
 
-      <section className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <p className={styles.kicker}><Sparkles className="size-4" aria-hidden="true" /> Built for creators in Ethiopia</p>
-          <h1>
-            <span className={styles.heroHeadingVisual} aria-hidden="true">
-              Make the clip.
-              <span className={styles.heroPromise}>
-                <span className={styles.rotatingWindow}>
-                  <span className={styles.rotatingTrack}>
-                    <span>Earn in ETB.</span>
-                    <span>Verified views.</span>
-                    <span>Find a brief.</span>
-                    <span>Earn in ETB.</span>
-                  </span>
-                </span>
-              </span>
-            </span>
-            <span className="sr-only">Make the clip. Earn on verified views.</span>
-          </h1>
-          <p className={styles.heroDescription}>Create short videos for campaigns you care about. Get paid in ETB for views verified by the platforms you post on.</p>
-          <div className={styles.heroActions}>
-            <Link href="/discover" className={styles.primaryCta}>Explore campaigns <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/sign-up" className={styles.secondaryCta}>Create your account</Link>
-          </div>
-          <p className={styles.heroFootnote}>See live briefs first. Sign up when you are ready to post.</p>
-        </div>
-        <CampaignPreview />
-        <a className={styles.scrollCue} href="#how-it-works"><ArrowDown className="size-4" aria-hidden="true" /> See how it works</a>
-      </section>
+      <LandingHero />
 
       <section className={styles.platformStrip} aria-label="Supported social platforms and payout">
         <p>Made for short-form creators</p>

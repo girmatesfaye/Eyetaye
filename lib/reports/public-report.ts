@@ -60,7 +60,7 @@ export async function getPublicCampaignReport(
       ledgerEntries: {
         where: {
           entryType: {
-            in: ["CREATOR_EARNING", "PLATFORM_FEE", "BRAND_REFUND", "BRAND_DEPOSIT"],
+            in: ["CREATOR_EARNING", "PLATFORM_FEE", "BRAND_REFUND", "BRAND_DEPOSIT", "BRAND_CREDIT"],
           },
         },
         select: {

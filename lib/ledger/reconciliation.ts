@@ -1,5 +1,7 @@
 export const LEDGER_ENTRY_TYPES = [
   "BRAND_DEPOSIT",
+  "BRAND_CREDIT",
+  "BRAND_WITHDRAWAL",
   "CREATOR_EARNING",
   "PLATFORM_FEE",
   "BRAND_REFUND",
@@ -14,6 +16,9 @@ export interface ReconciliationEntryInput {
   createdAt: Date | string;
   entryType: string;
   amountSantim: number;
+  brandId?: string | null;
+  brandRefundRequestId?: string | null;
+  actorId?: string | null;
   campaignId: string | null;
   userId: string | null;
   submissionId: string | null;
@@ -79,7 +84,7 @@ export function summarizeLedgerEntries(
   }));
 
   const brandDeposit = totals.get("BRAND_DEPOSIT") ?? 0;
-  const brandRefund = totals.get("BRAND_REFUND") ?? 0;
+  const brandWithdrawal = totals.get("BRAND_WITHDRAWAL") ?? 0;
   const creatorEarning = totals.get("CREATOR_EARNING") ?? 0;
   const platformFee = totals.get("PLATFORM_FEE") ?? 0;
   const payoutDebit = totals.get("PAYOUT_DEBIT") ?? 0;
@@ -89,7 +94,7 @@ export function summarizeLedgerEntries(
     byType,
     totalCount: entries.length,
     netLedgerSumSantim,
-    netBankBrandFlowSantim: brandDeposit + brandRefund,
+    netBankBrandFlowSantim: brandDeposit + brandWithdrawal,
     netTelebirrPayoutSantim: -(payoutDebit + payoutReversal),
     platformFeeSantim: platformFee,
     creatorLiabilitySantim: creatorEarning + payoutDebit + payoutReversal,
@@ -194,7 +199,7 @@ export function buildReconciliationCsv(params: {
   );
   lines.push(
     csvRow([
-      "Net Brand Bank Flow (BRAND_DEPOSIT + BRAND_REFUND)",
+      "Net Brand Bank Flow (BRAND_DEPOSIT + BRAND_WITHDRAWAL)",
       summary.netBankBrandFlowSantim,
       formatSantimAsDecimalEtb(summary.netBankBrandFlowSantim),
     ]),
@@ -231,6 +236,9 @@ export function buildReconciliationCsv(params: {
       "amount_santim",
       "amount_etb",
       "campaign_id",
+      "brand_id",
+      "brand_refund_request_id",
+      "actor_id",
       "user_id",
       "submission_id",
       "withdrawal_id",
@@ -252,6 +260,9 @@ export function buildReconciliationCsv(params: {
         entry.amountSantim,
         formatSantimAsDecimalEtb(entry.amountSantim),
         entry.campaignId,
+        entry.brandId,
+        entry.brandRefundRequestId,
+        entry.actorId,
         entry.userId,
         entry.submissionId,
         entry.withdrawalId,

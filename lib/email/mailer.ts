@@ -4,6 +4,42 @@ export interface EmailSendResult {
   reason?: string;
 }
 
+export async function sendTransactionalEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<EmailSendResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return { sent: false, reason: "EMAIL_PROVIDER_UNCONFIGURED" };
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>",
+        to: [params.to],
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+      }),
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      console.error("[email] Transactional email delivery failed:", response.status);
+      return { sent: false, reason: `HTTP_${response.status}` };
+    }
+    return { sent: true };
+  } catch (error) {
+    console.error("[email] Transactional email request error:", error);
+    return { sent: false, reason: "NETWORK_ERROR" };
+  }
+}
+
 /** Sends an email verification link via Resend when RESEND_API_KEY is configured. */
 export async function sendVerificationEmail(
   to: string,

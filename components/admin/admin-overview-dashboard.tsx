@@ -29,6 +29,16 @@ export interface AdminOverviewData {
   openAppeals: number;
   pendingWithdrawalCount: number;
   pendingWithdrawalSantim: number;
+  pendingBrandRefundCount: number;
+  pendingBrandRefundSantim: number;
+  unclaimedBrandLeftovers: Array<{
+    id: string;
+    title: string;
+    brandName: string;
+    amountSantim: number;
+    fundingMethod: string;
+    closedAt: string | null;
+  }>;
   lifecycle: {
     draft: number;
     live: number;
@@ -102,6 +112,14 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
         icon: WalletCards,
         color: "var(--color-chart-5)",
       },
+      {
+        label: "Brand refunds",
+        count: data.pendingBrandRefundCount,
+        detail: `${formatEtb(data.pendingBrandRefundSantim)} queued`,
+        href: "/admin/brand-refunds",
+        icon: WalletCards,
+        color: "var(--color-chart-4)",
+      },
     ],
     [
       data.pendingCampaignReviews,
@@ -109,6 +127,8 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
       data.openAppeals,
       data.pendingWithdrawalCount,
       data.pendingWithdrawalSantim,
+      data.pendingBrandRefundCount,
+      data.pendingBrandRefundSantim,
     ],
   );
 
@@ -458,6 +478,28 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
             <span>{visibleSeries[visibleSeries.length - 1]?.label ?? ""}</span>
           </div>
         </div>
+        {data.unclaimedBrandLeftovers.length > 0 && (
+          <section aria-label="Unclaimed brand campaign balances" className="space-y-3 border-y border-state-warning/40 py-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-copy-primary">Unclaimed campaign balances</h2>
+                <p className="mt-1 text-xs text-copy-muted">Closed campaign leftovers awaiting a brand choice or the 14-day credit fallback.</p>
+              </div>
+              <Link href="/admin/brand-refunds" className="text-xs font-semibold text-brand hover:underline">Open refund queue</Link>
+            </div>
+            <div className="divide-y divide-surface-border">
+              {data.unclaimedBrandLeftovers.map((campaign) => (
+                <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-copy-primary">{campaign.brandName} · {campaign.title}</p>
+                    <p className="mt-0.5 text-xs text-copy-muted">Funded via {campaign.fundingMethod}{campaign.closedAt ? ` · Closed ${new Date(campaign.closedAt).toLocaleDateString("en-ET")}` : ""}</p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold tabular-nums">{formatEtb(campaign.amountSantim)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">

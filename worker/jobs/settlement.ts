@@ -5,7 +5,11 @@ import { prisma } from "../../lib/prisma";
 import type { SettleCampaignPayload } from "../../lib/queue";
 import { creditReferralBonusIfEligible } from "../../lib/referrals";
 import { socialStatsClients } from "../../lib/social/clients";
-import { notifyCampaignSettled } from "../../lib/telegram/notify";
+import {
+  notifyAdminCampaignLeftover,
+  notifyBrandLeftoverAvailable,
+  notifyCampaignSettled,
+} from "../../lib/telegram/notify";
 import type { PgBoss } from "pg-boss";
 
 const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
@@ -54,6 +58,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     where: { id: campaignId },
     select: {
       id: true,
+      brandId: true,
       title: true,
       status: true,
       budgetSantim: true,
@@ -63,6 +68,16 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       capPerPostSantim: true,
       capPerCreatorSantim: true,
       minEtSharePct: true,
+      walletTransactions: {
+        where: { type: "DEBIT_TO_CAMPAIGN" },
+        select: { id: true },
+      },
+      ledgerEntries: {
+        where: { entryType: "BRAND_DEPOSIT" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { jamiSessionId: true },
+      },
     },
   });
 
@@ -146,6 +161,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
   const settlement = computeCampaignSettlement(campaign, settlementInputs);
 
   const committed = await prisma.$transaction(async (tx) => {
+    const settledAt = new Date();
     const lockResult = await tx.campaign.updateMany({
       where: {
         id: campaign.id,
@@ -154,6 +170,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       data: {
         status: "CLOSED",
         spentSantim: settlement.totalSpentSantim,
+        closedAt: settledAt,
       },
     });
 
@@ -161,7 +178,6 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       return false;
     }
 
-    const settledAt = new Date();
     for (const item of settlement.submissions) {
       await tx.submission.update({
         where: { id: item.id },
@@ -178,6 +194,8 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     const earningEntries = settlement.submissions
       .filter((item) => item.payoutSantim > 0)
       .map((item) => ({
+        brandId: campaign.brandId,
+        actorId: "SYSTEM",
         campaignId: campaign.id,
         userId: item.userId,
         submissionId: item.id,
@@ -202,6 +220,8 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     if (settlement.platformFeeSantim > 0) {
       await tx.ledgerEntry.create({
         data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
           campaignId: campaign.id,
           entryType: "PLATFORM_FEE",
           amountSantim: settlement.platformFeeSantim,
@@ -213,6 +233,8 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     if (settlement.brandRefundSantim > 0) {
       await tx.ledgerEntry.create({
         data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
           campaignId: campaign.id,
           entryType: "BRAND_REFUND",
           amountSantim: -settlement.brandRefundSantim,
@@ -246,6 +268,28 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     await Promise.allSettled(
       Array.from(chatIds).map((chatId) => notifyCampaignSettled(chatId, campaign.title)),
     );
+  }
+
+  if (settlement.brandRefundSantim > 0) {
+    const fundingMethod = campaign.walletTransactions.length > 0
+      ? "CREDIT"
+      : campaign.ledgerEntries[0]?.jamiSessionId
+        ? "JAMI"
+        : "BANK";
+    await Promise.allSettled([
+      notifyBrandLeftoverAvailable({
+        brandId: campaign.brandId,
+        campaignId: campaign.id,
+        campaignTitle: campaign.title,
+        amountSantim: settlement.brandRefundSantim,
+        fundingMethod,
+      }),
+      notifyAdminCampaignLeftover({
+        campaignTitle: campaign.title,
+        amountSantim: settlement.brandRefundSantim,
+        fundingMethod,
+      }),
+    ]);
   }
 }
 

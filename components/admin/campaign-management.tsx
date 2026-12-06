@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
+  Search,
   Send,
   WalletCards,
   X,
@@ -198,6 +199,8 @@ export function CampaignManagement() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "NEEDS_REVIEW" | "PENDING_DEPOSIT" | "LIVE" | "CLOSED">("ALL");
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<CampaignForm>(emptyForm());
   const [reviewExplanation, setReviewExplanation] = useState("");
@@ -247,6 +250,33 @@ export function CampaignManagement() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    const needsReviewCount = campaigns.filter((c) => c.status === "DRAFT" && c.reviewStatus === "SUBMITTED").length;
+    const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
+    const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
+    const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
+
+    const filteredCampaigns = campaigns.filter((campaign) => {
+      if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
+        return false;
+      }
+      if (statusFilter === "PENDING_DEPOSIT" && !(campaign.status === "DRAFT" && !campaign.depositVerified)) {
+        return false;
+      }
+      if (statusFilter === "LIVE" && campaign.status !== "LIVE") {
+        return false;
+      }
+      if (statusFilter === "CLOSED" && campaign.status !== "CLOSED" && campaign.status !== "SETTLING") {
+        return false;
+      }
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        campaign.title.toLowerCase().includes(q) ||
+        campaign.brand.name.toLowerCase().includes(q) ||
+        (campaign.submitter?.email?.toLowerCase().includes(q) ?? false)
+      );
+    });
+
     return () => {
       active = false;
     };
@@ -416,6 +446,33 @@ export function CampaignManagement() {
     }
   }
 
+  const needsReviewCount = campaigns.filter((c) => c.status === "DRAFT" && c.reviewStatus === "SUBMITTED").length;
+  const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
+  const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
+  const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
+
+  const filteredCampaigns = campaigns.filter((campaign) => {
+    if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
+      return false;
+    }
+    if (statusFilter === "PENDING_DEPOSIT" && !(campaign.status === "DRAFT" && !campaign.depositVerified)) {
+      return false;
+    }
+    if (statusFilter === "LIVE" && campaign.status !== "LIVE") {
+      return false;
+    }
+    if (statusFilter === "CLOSED" && campaign.status !== "CLOSED" && campaign.status !== "SETTLING") {
+      return false;
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      campaign.title.toLowerCase().includes(q) ||
+      campaign.brand.name.toLowerCase().includes(q) ||
+      (campaign.submitter?.email?.toLowerCase().includes(q) ?? false)
+    );
+  });
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
@@ -553,15 +610,304 @@ export function CampaignManagement() {
         </section>
       )}
 
-      <section aria-labelledby="campaign-list-title">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="campaign-list-title" className="text-lg font-bold">Campaign register</h2>
-          <p className="text-xs text-copy-muted">{campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}</p>
+      {selected && !formOpen && (
+        <section
+          className="rounded-xl border border-surface-border bg-card p-5 shadow-sm"
+          aria-labelledby="campaign-operations-title"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-border pb-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-copy-muted">{selected.brand.name} · {selected.type}</p>
+                <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
+              </div>
+              <h2 id="campaign-operations-title" className="mt-1 text-lg font-bold">{selected.title}</h2>
+              <p className="mt-1 text-xs text-copy-secondary">
+                Submitted by {selected.submitter?.email ?? selected.submitter?.telegramUsername ?? "Not recorded"}
+                {selected.brand.owner && ` · Brand owner ${selected.brand.owner.email ?? selected.brand.owner.telegramUsername ?? "Telegram account"}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(true)} disabled={selected.status === "CLOSED" || selected.status === "SETTLING"}>
+                <Pencil aria-hidden="true" />
+                Edit campaign
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Close campaign panel" title="Close" onClick={() => setSelectedId(null)}>
+                <X aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          {selected.reviewNote && (
+            <p className="mt-4 rounded-lg border border-state-warning/30 bg-state-warning/10 px-3 py-2 text-sm text-copy-secondary">
+              Brand-visible review explanation: {selected.reviewNote}
+            </p>
+          )}
+
+          <div className="mt-5 grid gap-4 lg:grid-cols-3">
+            {/* Step 1: Review */}
+            {(() => {
+              const reviewDone = selected.reviewStatus === "APPROVED";
+              const reviewRejected = selected.reviewStatus === "REJECTED";
+              const reviewNeedsAction = selected.reviewStatus === "SUBMITTED" && selected.status === "DRAFT";
+              return (
+                <section
+                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
+                    reviewDone
+                      ? "border-state-success/30 bg-state-success/5"
+                      : reviewRejected
+                        ? "border-state-error/30 bg-state-error/5"
+                        : reviewNeedsAction
+                          ? "border-brand/40 bg-brand-dim/15"
+                          : "border-surface-border bg-base"
+                  }`}
+                  aria-labelledby="review-heading"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                            reviewDone
+                              ? "bg-state-success text-white"
+                              : reviewNeedsAction
+                                ? "bg-brand text-on-brand"
+                                : "bg-subtle text-copy-secondary"
+                          }`}
+                        >
+                          {reviewDone ? <Check className="size-3.5" aria-hidden="true" /> : "1"}
+                        </span>
+                        <h3 id="review-heading" className="text-sm font-bold text-copy-primary">Review</h3>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={
+                          reviewDone
+                            ? "border-state-success/40 bg-state-success/10 text-state-success"
+                            : reviewRejected
+                              ? "border-state-error/40 bg-state-error/10 text-state-error"
+                              : "border-surface-border text-copy-muted"
+                        }
+                      >
+                        {reviewLabel(selected.reviewStatus)}
+                      </Badge>
+                    </div>
+
+                    {reviewNeedsAction ? (
+                      <div className="mt-3 space-y-3">
+                        <Field label="Brand-visible review explanation">
+                          <Textarea className={controlClass} rows={3} maxLength={1000} value={reviewExplanation} onChange={(event) => setReviewExplanation(event.target.value)} placeholder="This explanation is shared with the brand for every decision." required />
+                        </Field>
+                        <label className="flex items-start gap-2 text-xs text-copy-secondary">
+                          <input className="mt-0.5 accent-brand" type="checkbox" checked={form.rightsConfirmed} onChange={(event) => updateForm("rightsConfirmed", event.target.checked)} />
+                          Rights and ownership have been checked.
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="button" size="sm" onClick={() => void reviewCampaign("APPROVED")} disabled={busy || !reviewExplanation.trim()}><Check aria-hidden="true" />Approve</Button>
+                          <Button type="button" variant="outline" size="sm" onClick={() => void reviewCampaign("CHANGES_REQUESTED")} disabled={busy || !reviewExplanation.trim()}><Pencil aria-hidden="true" />Request changes</Button>
+                          <Button type="button" variant="destructive" size="sm" onClick={() => void reviewCampaign("REJECTED")} disabled={busy || !reviewExplanation.trim()}><X aria-hidden="true" />Reject</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-copy-secondary">
+                        {reviewLabel(selected.reviewStatus)}
+                        {selected.reviewedAt ? ` · ${new Date(selected.reviewedAt).toLocaleDateString("en-ET")}` : ""}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* Step 2: Bank deposit */}
+            {(() => {
+              const depositDone = selected.depositVerified;
+              const depositNeedsAction = !depositDone && selected.status === "DRAFT";
+              return (
+                <section
+                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
+                    depositDone
+                      ? "border-state-success/30 bg-state-success/5"
+                      : depositNeedsAction
+                        ? "border-brand/40 bg-brand-dim/15"
+                        : "border-surface-border bg-base"
+                  }`}
+                  aria-labelledby="funding-heading"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                            depositDone
+                              ? "bg-state-success text-white"
+                              : depositNeedsAction
+                                ? "bg-brand text-on-brand"
+                                : "bg-subtle text-copy-secondary"
+                          }`}
+                        >
+                          {depositDone ? <Check className="size-3.5" aria-hidden="true" /> : "2"}
+                        </span>
+                        <h3 id="funding-heading" className="text-sm font-bold text-copy-primary">Bank deposit</h3>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={
+                          depositDone
+                            ? "border-state-success/40 bg-state-success/10 text-state-success"
+                            : "border-surface-border text-copy-muted"
+                        }
+                      >
+                        {depositDone ? "Verified" : "Pending"}
+                      </Badge>
+                    </div>
+
+                    {depositDone ? (
+                      <div className="mt-3 space-y-1">
+                        <p className="text-base font-bold tabular-nums text-copy-primary">{formatEtb(selected.budgetSantim)}</p>
+                        <p className="text-xs text-copy-secondary">
+                          Recorded against <span className="font-mono font-medium text-copy-primary">{selected.depositRefCode}</span>
+                        </p>
+                      </div>
+                    ) : depositNeedsAction ? (
+                      <div className="mt-3 space-y-3">
+                        <Field label="Campaign deposit reference">
+                          <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
+                        </Field>
+                        <Field label="Confirmed bank amount (ETB)">
+                          <Input className={controlClass} type="number" min="0.01" step="0.01" value={depositAmountEtb || formatEtbInput(selected.budgetSantim)} onChange={(event) => setDepositAmountEtb(event.target.value)} />
+                        </Field>
+                        <label className="flex items-start gap-2 text-xs text-copy-secondary">
+                          <input className="mt-0.5 accent-brand" type="checkbox" checked={depositMatched} onChange={(event) => setDepositMatched(event.target.checked)} />
+                          I matched this transfer to the campaign reference and amount.
+                        </label>
+                        <Button type="button" variant="outline" size="sm" onClick={() => void verifyDeposit()} disabled={busy || !depositMatched}>
+                          <WalletCards aria-hidden="true" />Verify deposit
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-copy-muted">Deposit verification is available while the campaign is a draft.</p>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* Step 3: Publishing */}
+            {(() => {
+              const isLive = selected.status === "LIVE";
+              const readyToPublish =
+                selected.status === "DRAFT" &&
+                selected.reviewStatus === "APPROVED" &&
+                Boolean(selected.rightsConfirmedAt) &&
+                selected.depositVerified;
+              return (
+                <section
+                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
+                    isLive
+                      ? "border-state-success/30 bg-state-success/5"
+                      : readyToPublish
+                        ? "border-brand/40 bg-brand-dim/15"
+                        : "border-surface-border bg-base"
+                  }`}
+                  aria-labelledby="publish-heading"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                            isLive
+                              ? "bg-state-success text-white"
+                              : readyToPublish
+                                ? "bg-brand text-on-brand"
+                                : "bg-subtle text-copy-secondary"
+                          }`}
+                        >
+                          {isLive ? <Check className="size-3.5" aria-hidden="true" /> : "3"}
+                        </span>
+                        <h3 id="publish-heading" className="text-sm font-bold text-copy-primary">Publishing</h3>
+                      </div>
+                      <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                      <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${selected.rightsConfirmedAt ? "bg-state-success/10 text-state-success" : "bg-subtle text-copy-muted"}`}>
+                        {selected.rightsConfirmedAt ? <Check className="size-3" aria-hidden="true" /> : null}
+                        Rights {selected.rightsConfirmedAt ? "confirmed" : "pending"}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${selected.depositVerified ? "bg-state-success/10 text-state-success" : "bg-subtle text-copy-muted"}`}>
+                        {selected.depositVerified ? <Check className="size-3" aria-hidden="true" /> : null}
+                        Deposit {selected.depositVerified ? "verified" : "pending"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    {selected.status === "DRAFT" ? (
+                      <Button type="button" className="w-full" onClick={() => void publishCampaign()} disabled={busy || !readyToPublish}>
+                        {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+                        Publish and alert creators
+                      </Button>
+                    ) : isLive ? (
+                      <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => void closeCampaign()} disabled={busy}>
+                        {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />}
+                        Close and settle
+                      </Button>
+                    ) : null}
+                  </div>
+                </section>
+              );
+            })()}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="campaign-list-title" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="campaign-list-title" className="text-lg font-bold">Campaign register</h2>
+            <p className="text-xs text-copy-muted">{filteredCampaigns.length} of {campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}</p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-copy-muted" aria-hidden="true" />
+            <Input
+              className={`${controlClass} pl-9`}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search campaign or brand..."
+              aria-label="Search campaigns"
+            />
+          </div>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          {([
+            { id: "ALL", label: "All", count: campaigns.length },
+            { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
+            { id: "PENDING_DEPOSIT", label: "Pending deposit", count: pendingDepositCount },
+            { id: "LIVE", label: "Live", count: liveCount },
+            { id: "CLOSED", label: "Closed", count: closedCount },
+          ] as const).map((tab) => (
+            <Button
+              key={tab.id}
+              type="button"
+              size="sm"
+              variant={statusFilter === tab.id ? "default" : "outline"}
+              onClick={() => setStatusFilter(tab.id)}
+            >
+              {tab.label}
+              <span className="ml-1.5 rounded-full bg-black/10 px-1.5 py-0.5 text-[11px] tabular-nums dark:bg-white/10">
+                {tab.count}
+              </span>
+            </Button>
+          ))}
+        </div>
+
         {loading ? (
           <p className="py-10 text-center text-sm text-copy-muted">Loading campaigns…</p>
-        ) : campaigns.length === 0 ? (
-          <p className="border-y border-surface-border py-10 text-center text-sm text-copy-muted">No campaigns found.</p>
+        ) : filteredCampaigns.length === 0 ? (
+          <p className="border-y border-surface-border py-10 text-center text-sm text-copy-muted">No campaigns match the current filter.</p>
         ) : (
           <div className="overflow-x-auto border-y border-surface-border">
             <table className="w-full min-w-[980px] text-left text-sm">
@@ -578,7 +924,7 @@ export function CampaignManagement() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
-                {campaigns.map((campaign) => (
+                {filteredCampaigns.map((campaign) => (
                   <tr key={campaign.id} className={selectedId === campaign.id ? "bg-brand-dim/40" : "hover:bg-subtle/60"}>
                     <td className="max-w-64 px-3 py-3">
                       <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
@@ -619,103 +965,6 @@ export function CampaignManagement() {
           </div>
         )}
       </section>
-
-      {selected && !formOpen && (
-        <section className="border-t border-surface-border pt-5" aria-labelledby="campaign-operations-title">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-copy-muted">{selected.brand.name} · {selected.type}</p>
-              <h2 id="campaign-operations-title" className="mt-1 text-lg font-bold">{selected.title}</h2>
-              <p className="mt-1 text-xs text-copy-secondary">
-                Submitted by {selected.submitter?.email ?? selected.submitter?.telegramUsername ?? "Not recorded"}
-                {selected.brand.owner && ` · Brand owner ${selected.brand.owner.email ?? selected.brand.owner.telegramUsername ?? "Telegram account"}`}
-              </p>
-            </div>
-            <Button type="button" variant="outline" onClick={() => setFormOpen(true)} disabled={selected.status === "CLOSED" || selected.status === "SETTLING"}>
-              <Pencil aria-hidden="true" />
-              Edit campaign
-            </Button>
-          </div>
-
-          {selected.reviewNote && (
-            <p className="mt-4 border-l-2 border-state-warning pl-3 text-sm text-copy-secondary">
-              Brand-visible review explanation: {selected.reviewNote}
-            </p>
-          )}
-
-          <div className="mt-5 grid gap-6 lg:grid-cols-3">
-            <section className="min-w-0 border-t border-surface-border pt-4" aria-labelledby="review-heading">
-              <h3 id="review-heading" className="text-sm font-bold">Review</h3>
-              {selected.reviewStatus === "SUBMITTED" && selected.status === "DRAFT" ? (
-                <div className="mt-3 space-y-3">
-                  <Field label="Brand-visible review explanation">
-                    <Textarea className={controlClass} rows={3} maxLength={1000} value={reviewExplanation} onChange={(event) => setReviewExplanation(event.target.value)} placeholder="This explanation is shared with the brand for every decision." required />
-                  </Field>
-                  <label className="flex items-start gap-2 text-xs text-copy-secondary">
-                    <input className="mt-0.5 accent-brand" type="checkbox" checked={form.rightsConfirmed} onChange={(event) => updateForm("rightsConfirmed", event.target.checked)} />
-                    Rights and ownership have been checked.
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" onClick={() => void reviewCampaign("APPROVED")} disabled={busy || !reviewExplanation.trim()}><Check aria-hidden="true" />Approve</Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => void reviewCampaign("CHANGES_REQUESTED")} disabled={busy || !reviewExplanation.trim()}><Pencil aria-hidden="true" />Request changes</Button>
-                    <Button type="button" variant="destructive" size="sm" onClick={() => void reviewCampaign("REJECTED")} disabled={busy || !reviewExplanation.trim()}><X aria-hidden="true" />Reject</Button>
-                  </div>
-                </div>
-              ) : (
-                <p className="mt-2 text-sm text-copy-secondary">{reviewLabel(selected.reviewStatus)}{selected.reviewedAt ? ` · ${new Date(selected.reviewedAt).toLocaleDateString("en-ET")}` : ""}</p>
-              )}
-            </section>
-
-            <section className="min-w-0 border-t border-surface-border pt-4" aria-labelledby="funding-heading">
-              <h3 id="funding-heading" className="text-sm font-bold">Bank deposit</h3>
-              {selected.depositVerified ? (
-                <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-state-success"><Check className="size-4" aria-hidden="true" />{formatEtb(selected.budgetSantim)} recorded against {selected.depositRefCode}</p>
-              ) : selected.status === "DRAFT" ? (
-                <div className="mt-3 space-y-3">
-                  <Field label="Campaign deposit reference">
-                    <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
-                  </Field>
-                  <Field label="Confirmed bank amount (ETB)">
-                    <Input className={controlClass} type="number" min="0.01" step="0.01" value={depositAmountEtb || formatEtbInput(selected.budgetSantim)} onChange={(event) => setDepositAmountEtb(event.target.value)} />
-                  </Field>
-                  <label className="flex items-start gap-2 text-xs text-copy-secondary">
-                    <input className="mt-0.5 accent-brand" type="checkbox" checked={depositMatched} onChange={(event) => setDepositMatched(event.target.checked)} />
-                    I matched this transfer to the campaign reference and amount.
-                  </label>
-                  <Button type="button" variant="outline" size="sm" onClick={() => void verifyDeposit()} disabled={busy || !depositMatched}>
-                    <WalletCards aria-hidden="true" />Verify deposit
-                  </Button>
-                </div>
-              ) : (
-                <p className="mt-2 text-sm text-copy-muted">Deposit verification is available while the campaign is a draft.</p>
-              )}
-            </section>
-
-            <section className="min-w-0 border-t border-surface-border pt-4" aria-labelledby="publish-heading">
-              <h3 id="publish-heading" className="text-sm font-bold">Publishing</h3>
-              <p className="mt-2 text-sm text-copy-secondary">
-                Rights {selected.rightsConfirmedAt ? "confirmed" : "not confirmed"} · Deposit {selected.depositVerified ? "verified" : "not verified"}
-              </p>
-              {selected.status === "DRAFT" ? (
-                <Button type="button" className="mt-3" onClick={() => void publishCampaign()} disabled={busy || selected.reviewStatus !== "APPROVED" || !selected.rightsConfirmedAt || !selected.depositVerified}>
-                  {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
-                  Publish and alert creators
-                </Button>
-              ) : selected.status === "LIVE" ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
-                  <Button type="button" variant="outline" size="sm" onClick={() => void closeCampaign()} disabled={busy}>
-                    {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />}
-                    Close and settle
-                  </Button>
-                </div>
-              ) : (
-                <Badge variant="outline" className={`mt-3 ${campaignStatusClass(selected.status)}`}>{selected.status}</Badge>
-              )}
-            </section>
-          </div>
-        </section>
-      )}
 
       {brands.length === 0 && !loading && (
         <p className="text-sm text-copy-muted">No brand workspaces exist yet. Campaign creation becomes available after a brand is registered.</p>

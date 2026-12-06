@@ -74,6 +74,8 @@ export function computeBrandCampaignFinancials(
       if (entry.depositRefCode === depositRefCode && entry.amountSantim === budgetSantim) {
         hasMatchingDeposit = true;
       }
+    } else if (entry.entryType === "BRAND_CREDIT" && entry.amountSantim < 0) {
+      verifiedFundingSantim += Math.abs(entry.amountSantim);
     } else if (entry.entryType === "CREATOR_EARNING") {
       creatorPayoutsSantim += entry.amountSantim;
     } else if (entry.entryType === "PLATFORM_FEE") {

@@ -11,7 +11,10 @@ import {
   getCampaignLeftoverSantim,
 } from "@/lib/brand/refunds";
 import { calculateRefundBreakdown } from "@/lib/brand/refunds-math";
-import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
+import {
+  notifyAdminBrandRefundRequested,
+  notifyBrandRefundRequested,
+} from "@/lib/telegram/notify";
 
 const refundRequestSchema = z
   .object({
@@ -42,12 +45,11 @@ export async function GET(
       return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
     }
 
-    const [leftoverSantim, detectedMethod, jamiEnabled, refundRequest, walletTx] =
+    const [leftoverSantim, detectedMethod, refundRequest, walletTx] =
       await Promise.all([
         getCampaignLeftoverSantim(campaignId),
         getCampaignFundingMethod(campaignId),
-        isFeatureEnabled(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED),
-        prisma.brandRefundRequest.findUnique({ where: { campaignId } }),
+        prisma.brandRefundRequest.findFirst({ where: { campaignId }, orderBy: { createdAt: "desc" } }),
         prisma.brandWalletTransaction.findFirst({
           where: {
             campaignId,
@@ -56,13 +58,11 @@ export async function GET(
         }),
       ]);
 
-    const effectiveMethod =
-      detectedMethod === "JAMI" && jamiEnabled ? "JAMI" : detectedMethod;
-    const breakdown = calculateRefundBreakdown(leftoverSantim, effectiveMethod);
+    const breakdown = calculateRefundBreakdown(leftoverSantim, detectedMethod);
 
     return NextResponse.json({
       campaignStatus: campaign.status,
-      fundingMethod: effectiveMethod,
+      fundingMethod: detectedMethod,
       breakdown,
       refundRequest,
       walletTransaction: walletTx,
@@ -93,6 +93,25 @@ export async function POST(
       actorId: auth.session.userId,
       ...body,
     });
+
+    const [brand, campaign] = await Promise.all([
+      prisma.brand.findUnique({ where: { id: brandId }, select: { name: true } }),
+      prisma.campaign.findUnique({ where: { id: campaignId }, select: { title: true } }),
+    ]);
+    await Promise.allSettled([
+      notifyAdminBrandRefundRequested({
+        brandName: brand?.name ?? "Brand",
+        campaignTitle: campaign?.title ?? null,
+        fundingMethod: refundRequest.fundingMethod,
+        grossSantim: refundRequest.grossSantim,
+        feeSantim: refundRequest.feeSantim,
+        netSantim: refundRequest.netSantim,
+      }),
+      notifyBrandRefundRequested({
+        brandId,
+        netSantim: refundRequest.netSantim,
+      }),
+    ]);
 
     return NextResponse.json({ refundRequest }, { status: 201 });
   } catch (error) {

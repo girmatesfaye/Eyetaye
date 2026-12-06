@@ -189,6 +189,7 @@ export async function reviewAdminCampaign(
 export async function verifyAdminDeposit(
   id: string,
   input: z.infer<typeof verifyDepositSchema>,
+  adminId: string,
 ) {
   try {
     return await prisma.$transaction(async (transaction) => {
@@ -213,6 +214,8 @@ export async function verifyAdminDeposit(
 
       const entry = await transaction.ledgerEntry.create({
         data: {
+          brandId: campaign.brandId,
+          actorId: adminId,
           campaignId: id,
           entryType: LedgerEntryType.BRAND_DEPOSIT,
           amountSantim: input.amountSantim,
@@ -248,15 +251,24 @@ export async function publishAdminCampaign(id: string) {
       throw new CampaignOperationError("The campaign end date must be in the future.", 400);
     }
 
-    const deposit = await transaction.ledgerEntry.findUnique({
-      where: { depositRefCode: current.depositRefCode },
+    const verifiedFunding = await transaction.ledgerEntry.findFirst({
+      where: {
+        brandId: current.brandId,
+        campaignId: current.id,
+        OR: [
+          {
+            entryType: LedgerEntryType.BRAND_DEPOSIT,
+            depositRefCode: current.depositRefCode,
+            amountSantim: current.budgetSantim,
+          },
+          {
+            entryType: LedgerEntryType.BRAND_CREDIT,
+            amountSantim: -current.budgetSantim,
+          },
+        ],
+      },
     });
-    if (
-      !deposit ||
-      deposit.campaignId !== current.id ||
-      deposit.entryType !== LedgerEntryType.BRAND_DEPOSIT ||
-      deposit.amountSantim !== current.budgetSantim
-    ) {
+    if (!verifiedFunding) {
       throw new CampaignOperationError("A verified campaign deposit is required before publishing.", 400);
     }
 

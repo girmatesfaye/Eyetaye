@@ -101,7 +101,7 @@ export async function POST(request: Request) {
           onboardingCompletedAt: new Date(),
         },
       });
-    });
+    }, { maxWait: 10000, timeout: 15000 });
 
     const token = await signSession({
       userId: session.userId,

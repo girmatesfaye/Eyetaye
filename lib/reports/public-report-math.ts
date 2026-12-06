@@ -165,6 +165,8 @@ export function buildPublicCampaignReport(input: {
       hasSettlementLedger = true;
     } else if (entry.entryType === "BRAND_DEPOSIT") {
       depositedSantim += entry.amountSantim;
+    } else if (entry.entryType === "BRAND_CREDIT" && entry.amountSantim < 0) {
+      depositedSantim += Math.abs(entry.amountSantim);
     }
   }
 

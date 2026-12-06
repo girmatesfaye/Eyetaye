@@ -71,7 +71,7 @@ Campaign content languages remain available for creator preferences and campaign
 
 ### Out Of Scope (v1)
 
-- Online brand checkout, stored brand wallet balance, and automated campaign funding; campaign funding remains manual bank transfer verified by an admin
+- Online brand checkout (separately gated); Feature 18 introduces Brand Credit and leftover-budget refund workflows, while new externally funded campaigns continue to use manual bank transfer verified by an admin
 - Brand team invitations and multi-member workspace administration (the data model supports memberships; initial registration creates one owner)
 - Automated Telebirr/Chapa B2C payout API integration (manual admin execution in v1)
 - Native iOS/Android apps (mobile-first web app only)

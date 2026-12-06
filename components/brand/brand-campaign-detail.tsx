@@ -269,7 +269,7 @@ export function BrandCampaignDetail({
         </div>
       ) : null}
 
-      {campaign.reviewNote ? (
+      {campaign.reviewNote && campaign.stage !== "SETTLING" && campaign.stage !== "CLOSED" ? (
         <section
           aria-label="Admin review note"
           className={cn(

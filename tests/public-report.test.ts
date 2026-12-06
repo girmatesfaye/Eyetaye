@@ -130,3 +130,26 @@ test("buildPublicCampaignReport keeps unspentRefundSantim null while LIVE", () =
   assert.equal(report.financials.isSettled, false);
 });
 
+test("public report recognizes Brand Credit campaign funding without calling it a bank deposit", () => {
+  const report = buildPublicCampaignReport({
+    brandName: "Credit Brand",
+    brandWebsite: null,
+    title: "Credit-funded campaign",
+    type: "UGC",
+    status: "LIVE",
+    platforms: ["TIKTOK"],
+    createdAt: new Date("2026-11-20T00:00:00Z"),
+    endsAt: new Date("2026-12-05T00:00:00Z"),
+    budgetSantim: 500_000,
+    spentSantim: 0,
+    cpmSantim: 4000,
+    flatFeeSantim: 0,
+    minViews: 500,
+    minEtSharePct: 0,
+    submissions: [],
+    ledgerEntries: [{ entryType: "BRAND_CREDIT", amountSantim: -500_000 }],
+  });
+
+  assert.equal(report.financials.depositedSantim, 500_000);
+});
+

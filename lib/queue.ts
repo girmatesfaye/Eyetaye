@@ -6,7 +6,8 @@ export type JobName =
   | "campaign-settlement-sweep"
   | "settle-campaign"
   | "oauth-token-refresh"
-  | "sync-live-submission-views";
+  | "sync-live-submission-views"
+  | "brand-refund-fallback-sweep";
 
 export interface TelegramCampaignBroadcastPayload {
   campaignId: string;
@@ -25,11 +26,16 @@ export interface OAuthTokenRefreshPayload {
   socialAccountId: string;
 }
 
+export interface BrandRefundFallbackSweepPayload {
+  triggeredAt: string;
+}
+
 export type JobPayload =
   | TelegramCampaignBroadcastPayload
   | CampaignSettlementSweepPayload
   | SettleCampaignPayload
-  | OAuthTokenRefreshPayload;
+  | OAuthTokenRefreshPayload
+  | BrandRefundFallbackSweepPayload;
 
 const globalQueue = globalThis as typeof globalThis & {
   __klipetPgBoss?: PgBoss;
@@ -51,6 +57,7 @@ export async function getQueue(): Promise<PgBoss> {
       "settle-campaign",
       "oauth-token-refresh",
       "sync-live-submission-views",
+      "brand-refund-fallback-sweep",
     ] as const) {
       await boss.createQueue(queueName);
     }

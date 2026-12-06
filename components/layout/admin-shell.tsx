@@ -12,6 +12,7 @@ import {
   Settings,
   WalletCards,
   ArrowLeftRight,
+  Banknote,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -23,6 +24,7 @@ const adminLinks = [
   { href: "/admin/campaigns", label: "Campaigns", icon: FileStack },
   { href: "/admin/moderation", label: "Moderation Queue", icon: ClipboardCheck },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: WalletCards },
+  { href: "/admin/brand-refunds", label: "Brand Refunds", icon: Banknote },
   { href: "/admin/appeals", label: "Appeals", icon: Scale },
   { href: "/admin/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
   // Link to runtime system settings and feature toggles.
@@ -54,17 +56,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Admin navigation" className="mt-6 space-y-1">
           {adminLinks.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const isActive = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
-                aria-current={active ? "page" : undefined}
+                aria-current={isActive ? "page" : undefined}
                 title={sidebarCollapsed ? label : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-200",
                   sidebarCollapsed && "justify-center px-0",
-                  active ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
+                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
                 )}
               >
                 <Icon className="size-5 shrink-0" aria-hidden="true" />

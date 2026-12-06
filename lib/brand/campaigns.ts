@@ -53,6 +53,7 @@ const brandCampaignFieldsSchema = z.object({
 export const createBrandCampaignSchema = brandCampaignFieldsSchema
   .extend({
     rightsConfirmed: z.boolean().default(false),
+    useBrandCredit: z.boolean().default(false),
   })
   .strict();
 
@@ -166,6 +167,7 @@ export async function listBrandCampaigns(userId: string) {
           entryType: {
             in: [
               LedgerEntryType.BRAND_DEPOSIT,
+              LedgerEntryType.BRAND_CREDIT,
               LedgerEntryType.CREATOR_EARNING,
               LedgerEntryType.PLATFORM_FEE,
               LedgerEntryType.BRAND_REFUND,
@@ -194,6 +196,7 @@ export async function listBrandCampaigns(userId: string) {
       ...campaign,
       stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
       verifiedFundingSantim: financials.verifiedFundingSantim,
+      brandRefundSantim: financials.brandRefundSantim,
       depositVerified: financials.depositVerified,
       submissionCount: metrics.totalSubmissions,
       approvedSubmissions: metrics.approvedSubmissions,
@@ -215,55 +218,98 @@ export async function createBrandCampaign(
     endsAt: input.endsAt,
   });
 
-  const { rightsConfirmed, ...fields } = input;
+  const { rightsConfirmed, useBrandCredit, ...fields } = input;
 
-  const campaign = await prisma.campaign.create({
-    data: {
-      ...fields,
-      assetsUrl: fields.assetsUrl || null,
-      coverImageUrl: fields.coverImageUrl || null,
-      brandId,
-      status: CampaignStatus.DRAFT,
-      reviewStatus: CampaignReviewStatus.DRAFT,
-      submittedById: userId,
-      rightsConfirmedAt: rightsConfirmed ? new Date() : null,
-      depositRefCode: `KLP-${randomBytes(5).toString("hex").toUpperCase()}`,
-      publicReportToken: randomBytes(24).toString("base64url"),
-    },
-    select: {
-      id: true,
-      brandId: true,
-      title: true,
-      brief: true,
-      assetsUrl: true,
-      coverImageUrl: true,
-      type: true,
-      status: true,
-      moderationMode: true,
-      reviewStatus: true,
-      reviewNote: true,
-      budgetSantim: true,
-      spentSantim: true,
-      cpmSantim: true,
-      flatFeeSantim: true,
-      minViews: true,
-      capPerPostSantim: true,
-      capPerCreatorSantim: true,
-      minEtSharePct: true,
-      maxSubsPerDay: true,
-      categories: true,
-      languages: true,
-      platforms: true,
-      dosRules: true,
-      dontsRules: true,
-      depositRefCode: true,
-      publicReportToken: true,
-      rightsConfirmedAt: true,
-      endsAt: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+  // Atomically validate and deduct Brand Credit when funding from wallet.
+  const campaign = await prisma.$transaction(async (tx) => {
+    if (useBrandCredit) {
+      const agg = await tx.brandWalletTransaction.aggregate({
+        where: { brandId },
+        _sum: { amountSantim: true },
+      });
+      const balanceSantim = agg._sum.amountSantim ?? 0;
+      if (balanceSantim < fields.budgetSantim) {
+        throw new BrandOperationError(
+          "Insufficient Brand Credit for this campaign budget. Lower the budget or use Bank Deposit.",
+          400,
+        );
+      }
+    }
+
+    const created = await tx.campaign.create({
+      data: {
+        ...fields,
+        assetsUrl: fields.assetsUrl || null,
+        coverImageUrl: fields.coverImageUrl || null,
+        brandId,
+        status: CampaignStatus.DRAFT,
+        reviewStatus: CampaignReviewStatus.DRAFT,
+        submittedById: userId,
+        rightsConfirmedAt: rightsConfirmed ? new Date() : null,
+        depositRefCode: `KLP-${randomBytes(5).toString("hex").toUpperCase()}`,
+        publicReportToken: randomBytes(24).toString("base64url"),
+      },
+      select: {
+        id: true,
+        brandId: true,
+        title: true,
+        brief: true,
+        assetsUrl: true,
+        coverImageUrl: true,
+        type: true,
+        status: true,
+        moderationMode: true,
+        reviewStatus: true,
+        reviewNote: true,
+        budgetSantim: true,
+        spentSantim: true,
+        cpmSantim: true,
+        flatFeeSantim: true,
+        minViews: true,
+        capPerPostSantim: true,
+        capPerCreatorSantim: true,
+        minEtSharePct: true,
+        maxSubsPerDay: true,
+        categories: true,
+        languages: true,
+        platforms: true,
+        dosRules: true,
+        dontsRules: true,
+        depositRefCode: true,
+        publicReportToken: true,
+        rightsConfirmedAt: true,
+        endsAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (useBrandCredit) {
+      await tx.brandWalletTransaction.create({
+        data: {
+          brandId,
+          campaignId: created.id,
+          type: "DEBIT_TO_CAMPAIGN",
+          amountSantim: -fields.budgetSantim,
+          fundingMethod: "CREDIT",
+          note: `Funded campaign: ${fields.title}`,
+          actorId: userId,
+        },
+      });
+      await tx.ledgerEntry.create({
+        data: {
+          brandId,
+          actorId: userId,
+          entryType: "BRAND_CREDIT",
+          campaignId: created.id,
+          amountSantim: -fields.budgetSantim,
+          note: "Funded via Brand Credit",
+        },
+      });
+    }
+
+    return created;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
   return {
     ...campaign,
@@ -336,6 +382,7 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
           entryType: {
             in: [
               LedgerEntryType.BRAND_DEPOSIT,
+              LedgerEntryType.BRAND_CREDIT,
               LedgerEntryType.CREATOR_EARNING,
               LedgerEntryType.PLATFORM_FEE,
               LedgerEntryType.BRAND_REFUND,

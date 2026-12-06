@@ -11,7 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   try {
     const { id } = await context.params;
-    const result = await verifyAdminDeposit(id, parsed.data);
+    const result = await verifyAdminDeposit(id, parsed.data, auth.session.userId);
     return NextResponse.json(result);
   } catch (error) {
     return campaignErrorResponse(error);

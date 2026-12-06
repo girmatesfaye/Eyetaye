@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, ChevronLeft, LayoutDashboard, Megaphone, Menu, UserRound, LogOut, PanelLeft } from "lucide-react";
+import { Building2, ChevronLeft, LayoutDashboard, Megaphone, Menu, UserRound, LogOut, PanelLeft, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 const brandLinks = [
   { href: "/brand", label: "Overview", icon: LayoutDashboard },
   { href: "/brand/campaigns", label: "Campaigns", icon: Megaphone },
+  // Brand Credit wallet and manual bank refund tracking link.
+  { href: "/brand/wallet", label: "Wallet", icon: Wallet },
   { href: "/brand/account", label: "Account", icon: UserRound },
 ] as const;
 

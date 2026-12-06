@@ -51,6 +51,15 @@ test("computeBrandCampaignFinancials derives funding and settlement from ledger 
   assert.equal(preClose.depositVerified, true);
   assert.equal(preClose.brandRefundSantim, null);
 
+  const creditFunded = computeBrandCampaignFinancials(
+    500_000,
+    "KLP-CREDIT1",
+    [{ entryType: "BRAND_CREDIT", amountSantim: -500_000, depositRefCode: null }],
+    "LIVE",
+  );
+  assert.equal(creditFunded.verifiedFundingSantim, 500_000);
+  assert.equal(creditFunded.depositVerified, true);
+
   const closed = computeBrandCampaignFinancials(
     500_000,
     "KLP-ABC123",

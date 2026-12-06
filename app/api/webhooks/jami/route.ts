@@ -80,6 +80,7 @@ export async function POST(request: Request) {
       where: { id: campaignId },
       select: {
         id: true,
+        brandId: true,
         status: true,
         reviewStatus: true,
         rightsConfirmedAt: true,
@@ -113,6 +114,8 @@ export async function POST(request: Request) {
 
     await tx.ledgerEntry.create({
       data: {
+        brandId: campaign.brandId,
+        actorId: "SYSTEM",
         campaignId: campaign.id,
         depositRefCode: campaign.depositRefCode,
         jamiSessionId: sessionId,

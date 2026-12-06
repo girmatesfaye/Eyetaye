@@ -6,6 +6,7 @@ import type {
   CampaignSettlementSweepPayload,
   SettleCampaignPayload,
   OAuthTokenRefreshPayload,
+  BrandRefundFallbackSweepPayload,
 } from "../lib/queue";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -26,6 +27,7 @@ async function start(): Promise<void> {
     "oauth-token-refresh",
     "oauth-token-refresh-sweep",
     "sync-live-submission-views",
+    "brand-refund-fallback-sweep",
   ] as const) {
     await boss.createQueue(queueName);
   }
@@ -100,6 +102,42 @@ async function start(): Promise<void> {
     },
   );
 
+  await boss.work<BrandRefundFallbackSweepPayload>(
+    "brand-refund-fallback-sweep",
+    async (jobs: Job<BrandRefundFallbackSweepPayload>[]) => {
+      const { runAutoCreditFallbackSweep } = await import("../lib/brand/refunds");
+      const {
+        notifyAdminCampaignLeftover,
+        notifyBrandLeftoverAvailable,
+      } = await import("../lib/telegram/notify");
+      for (const job of jobs) {
+        const credited = await runAutoCreditFallbackSweep();
+        for (const campaign of credited) {
+          await Promise.allSettled([
+            notifyBrandLeftoverAvailable({
+              brandId: campaign.brandId,
+              campaignId: campaign.id,
+              campaignTitle: campaign.title,
+              amountSantim: campaign.amountSantim,
+              fundingMethod: campaign.fundingMethod,
+              autoCredited: true,
+            }),
+            notifyAdminCampaignLeftover({
+              campaignTitle: campaign.title,
+              amountSantim: campaign.amountSantim,
+              fundingMethod: campaign.fundingMethod,
+              autoCredited: true,
+            }),
+          ]);
+        }
+        console.log("[pg-boss] Brand refund fallback sweep completed", {
+          jobId: job.id,
+          autoCredited: credited.length,
+        });
+      }
+    },
+  );
+
   await boss.schedule(
     "campaign-settlement-sweep",
     "*/15 * * * *",
@@ -116,6 +154,12 @@ async function start(): Promise<void> {
     "sync-live-submission-views",
     "0 */3 * * *",
     { triggeredAt: new Date().toISOString() } satisfies CampaignSettlementSweepPayload,
+  );
+
+  await boss.schedule(
+    "brand-refund-fallback-sweep",
+    "0 * * * *",
+    { triggeredAt: new Date().toISOString() } satisfies BrandRefundFallbackSweepPayload,
   );
 
   console.log("[pg-boss] Worker started.");

@@ -4,11 +4,11 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 1: MVP Complete (Features 01–17 implemented)
+- Phase 1: MVP implementation complete (Features 01–18 coded; Feature 18 migration pending)
 
 ## Current Goal
 
-- All v1 feature specs (01–17) are implemented and verified. Ready for end-to-end staging/production deployment and live OAuth/Telegram verification.
+- Feature specs 01–18 are implemented in code. Resolve existing Prisma migration-history drift, apply the pending Feature 18 migration without resetting data, then run staging financial and live OAuth/Telegram verification.
 
 ## Completed
 
@@ -43,11 +43,20 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## In Progress
 
-- **Feature 18: Brand Wallet, Leftover Budget & Refund Workflow** (`context/feature-specs/18-brand-wallet-and-refunds.md`): Implementing Brand Wallet / Credit balance, Refund vs. Re-campaign workflow, JamiDev 7% non-refundable fee pass-through on cashouts, 14-day auto-credit fallback, and Admin Pending Refunds queue with full audit logging.
+- **Feature 18: Brand Wallet, Leftover Budget & Refund Workflow** (`context/feature-specs/18-brand-wallet-and-refunds.md`): Core implementation is complete; database migration and staging verification remain.
+  - Added `/brand/wallet` (`app/brand/wallet/page.tsx`) and `Wallet` sidebar link (`components/layout/brand-shell.tsx`) displaying Available Brand Credit balance, manual bank refund requests, and Brand Credit transaction history.
+  - Added all-or-nothing Brand Credit campaign funding (`useBrandCredit` in `lib/brand/campaigns.ts` + `components/brand/brand-campaign-form.tsx`) with serializable balance validation, `BRAND_CREDIT` accounting separate from bank deposits, and admin publishing support for credit-funded drafts.
+  - Refined Brand & Admin UI: added `sonner` toast feedback in `app/(auth)/onboarding/company/page.tsx`, replaced text platform badges with `PlatformIcon` SVG logos in `components/brand/brand-campaign-form.tsx`, upgraded `/admin/campaigns` (`components/admin/campaign-management.tsx`) with search, status filter tabs, and 3-step approval cards, and refined `components/brand/brand-leftover-budget-card.tsx` + hid settled/closed reviewer notes in `components/brand/brand-campaign-detail.tsx`.
+  - Completed campaign leftover-choice flow: dashboard prompts brands about unclaimed balances; campaign detail offers 100% Brand Credit or cash refund with Jami 7% fee disclosure; cancelled requests remain auditable and reopen the campaign choice.
+  - Added rate-limited Brand Credit bank withdrawals with atomic reservation, admin mark-paid/cancel actions, credit restoration on cancellation, ledger writes, brand/admin Telegram and optional Resend notices, and actor attribution.
+  - Added `closedAt` and an atomic leftover-resolution state; an hourly worker auto-credits unresolved balances 14 days after actual close and sends brand/admin notifications.
+  - Added Brand Refunds navigation, admin overview counts and unclaimed-balance list, queue views for pending/paid/cancelled requests, and auditable brand transaction/refund history. Reconciliation separates internal Brand Credit from cash bank flow and exports brand, request, and actor identifiers. Campaign/public reports recognize credit-funded budgets without counting them as bank deposits.
+  - Added migration `20261206120000_complete_brand_wallet_refunds` with additive schema changes and data backfills. **Not applied:** `prisma migrate dev` detects pre-existing migration-history drift and offers a destructive reset; no reset was run. Resolve drift and apply this migration before deployment.
+  - Verification (2026-12-06): `npm test` passes 38/38; Prisma validation/client generation and focused ESLint pass. Full TypeScript validation reports only the unrelated existing stray `,git` in `app/streaming/page.tsx`. Live migration and staging payout/notification verification remain outstanding.
 
 ## Next Up
 
-- Configure live OAuth (`TIKTOK_*`, `META_*`, `GOOGLE_*`), Telegram (`NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`), and Resend (`RESEND_API_KEY`, `EMAIL_FROM`) credentials in staging/production and run end-to-end verification.
+- Resolve Prisma migration-history drift safely, apply `20261206120000_complete_brand_wallet_refunds` without resetting data, then verify refunds, credit use, fallback, notifications, and payouts in staging. Configure live OAuth (`TIKTOK_*`, `META_*`, `GOOGLE_*`), Telegram (`NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`), and Resend (`RESEND_API_KEY`, `EMAIL_FROM`) credentials for end-to-end verification.
 
 ## Production Readiness & Remaining Features
 
@@ -80,7 +89,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - **Auth:** Custom HTTP-only JWT (`jose`) supporting Email+Password, Google OAuth (`openid email profile`), and Telegram Login Widget; Admin requires TOTP 2FA.
 - **Verification:** Strict OAuth API-only (TikTok, Instagram Reels, YouTube Shorts).
 - **Campaigns:** Full 4-type parity (`CLIPPING`, `MUSIC`, `LOGO`, `UGC`) + optional hybrid pricing (`flatFee` + `CPM`).
-- **Brand access:** Email-registered brand accounts own a workspace and campaign drafts; admins review rights and verify bank transfers before publishing. Online checkout and team invitations are out of v1 scope.
+- **Brand access:** Email-registered brand accounts own a workspace and campaign drafts; admins review rights and verify bank transfers before publishing. Feature 18 adds Brand Credit and manual leftover-refund workflows; online checkout remains separately gated, and team invitations remain out of v1 scope.
 - **Settlement & Payouts:** Campaign-end API settlement; 10% fee on spent budget only; on-demand Telebirr withdrawals with 200 ETB minimum (`20000` santim).
 - **Stack:** Next.js 16 monolith + Prisma + Managed PostgreSQL + `pg-boss` worker (no Redis).
 - **Interface language:** English only across the web app, Telegram bot, and notifications. Campaign language preferences remain targeting metadata and are not an interface locale.

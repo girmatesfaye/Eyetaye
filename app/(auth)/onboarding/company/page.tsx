@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Briefcase, Building2, ImagePlus, Link2, Upload, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,7 +79,9 @@ export default function OnboardingCompanyPage() {
       }
     };
     reader.onerror = () => {
-      setError("Could not read the selected image file.");
+      const message = "Could not read the selected image file.";
+      setError(message);
+      toast.error(message);
     };
     reader.readAsDataURL(file);
   }
@@ -111,13 +114,18 @@ export default function OnboardingCompanyPage() {
       });
       const data = (await response.json()) as { error?: string; next?: string };
       if (!response.ok || !data.next) {
-        setError(data.error ?? "Unable to save company details.");
+        const message = data.error ?? "Unable to save company details.";
+        setError(message);
+        toast.error(message);
         return;
       }
+      toast.success("Company details saved! Redirecting to your workspace...");
       router.push(data.next);
       router.refresh();
     } catch {
-      setError("Network error. Please try again.");
+      const message = "Network error. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
