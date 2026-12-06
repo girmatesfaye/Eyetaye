@@ -420,8 +420,7 @@ export function CampaignManagement() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-copy-muted">Operations</p>
-          <h1 className="mt-1 text-2xl font-bold">Campaigns</h1>
+          <h1 className="text-2xl font-bold">Campaigns</h1>
           <p className="mt-1 text-sm text-copy-secondary">Review submissions, verify funding, and manage live campaigns.</p>
         </div>
         <Button onClick={startCreate} disabled={brands.length === 0}>

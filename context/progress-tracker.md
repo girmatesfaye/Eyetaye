@@ -43,7 +43,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## In Progress
 
-- None.
+- **Feature 18: Brand Wallet, Leftover Budget & Refund Workflow** (`context/feature-specs/18-brand-wallet-and-refunds.md`): Implementing Brand Wallet / Credit balance, Refund vs. Re-campaign workflow, JamiDev 7% non-refundable fee pass-through on cashouts, 14-day auto-credit fallback, and Admin Pending Refunds queue with full audit logging.
 
 ## Next Up
 

@@ -32,8 +32,7 @@ export default async function BrandCampaignsPage() {
   return (
     <div className="space-y-6">
       <header className="border-b border-surface-border pb-6">
-        <p className="text-sm font-semibold text-brand">Campaign management</p>
-        <h1 className="mt-2 text-3xl font-bold">Campaigns</h1>
+        <h1 className="text-3xl font-bold">Campaigns</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
           Create drafts, submit for review, track bank-transfer deposit verification, and monitor campaign performance.
         </p>

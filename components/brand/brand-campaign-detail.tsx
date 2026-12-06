@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+// Renders leftover-budget Brand Credit and manual refund options for closed campaigns.
+import { BrandLeftoverBudgetCard } from "@/components/brand/brand-leftover-budget-card";
 import {
   AlertTriangle,
   Check,
@@ -533,6 +535,11 @@ export function BrandCampaignDetail({
                 </dd>
               </div>
             </dl>
+            <BrandLeftoverBudgetCard
+              campaignId={campaign.id}
+              status={campaign.settlement.brandRefundSantim !== null ? "CLOSED" : "OPEN"}
+              brandRefundSantim={campaign.settlement.brandRefundSantim}
+            />
           </div>
         </section>
       </div>

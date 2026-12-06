@@ -28,7 +28,17 @@ export default async function BrandWorkspacePage() {
     where: { userId: session.userId, role: { in: ["OWNER", "MEMBER"] } },
     include: { brand: true },
   });
-  if (!membership) redirect("/sign-in");
+  if (!membership) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-surface-border bg-surface p-8 text-center">
+        <h1 className="text-xl font-bold text-copy-primary">No brand workspace found</h1>
+        <p className="mt-2 text-sm text-copy-secondary">
+          Your account has the BRAND role, but no BrandMembership record exists in the database for user{" "}
+          <code className="font-mono text-xs">{session.userId}</code>.
+        </p>
+      </div>
+    );
+  }
 
   const campaigns = await listBrandCampaigns(session.userId);
   const campaignIds = campaigns.map((c) => c.id);

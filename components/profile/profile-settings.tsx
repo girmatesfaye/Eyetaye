@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowUpRight,
   Check,
@@ -64,6 +65,30 @@ const platformMeta: Record<
   },
 };
 
+function PlatformIcon({ platform }: { platform: SocialAccount["platform"] }) {
+  if (platform === "TIKTOK") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.71a8.21 8.21 0 0 0 4.76 1.52V6.78a4.85 4.85 0 0 1-1-.09z" />
+      </svg>
+    );
+  }
+  if (platform === "INSTAGRAM") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-3.5 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true">
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" />
+    </svg>
+  );
+}
+
 export function ProfileSettings({
   initialProfile,
   leaderboard,
@@ -101,10 +126,15 @@ export function ProfileSettings({
     const linked = params.get("oauth") === "linked";
     if (oauthError || linked) {
       queueMicrotask(() => {
-        if (oauthError) setError(oauthError);
+        if (oauthError) {
+          setError(oauthError);
+          toast.error(oauthError);
+        }
         if (linked) {
           const platformKey = (params.get("platform")?.toUpperCase() ?? "TIKTOK") as SocialAccount["platform"];
-          setNotice(`${platformMeta[platformKey]?.name ?? "Social account"} connected successfully.`);
+          const message = `${platformMeta[platformKey]?.name ?? "Social account"} connected successfully.`;
+          setNotice(message);
+          toast.success(message);
           void loadProfile();
         }
       });
@@ -144,8 +174,11 @@ export function ProfileSettings({
       if (!response.ok || !data.profile) throw new Error(data.error ?? "Could not save your profile.");
       setProfile((current) => (current ? { ...current, ...data.profile } : current));
       setNotice("Profile settings saved.");
+      toast.success("Profile settings saved.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save your profile.");
+      const message = saveError instanceof Error ? saveError.message : "Could not save your profile.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -158,9 +191,12 @@ export function ProfileSettings({
       const response = await fetch("/api/me/telegram-link-token", { method: "POST" });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) throw new Error(data.error ?? "Could not create a Telegram link.");
+      toast.info("Opening Telegram to link your account...");
       window.location.assign(data.url);
     } catch (connectError) {
-      setError(connectError instanceof Error ? connectError.message : "Could not create a Telegram link.");
+      const message = connectError instanceof Error ? connectError.message : "Could not create a Telegram link.";
+      setError(message);
+      toast.error(message);
       setConnecting(false);
     }
   }
@@ -168,6 +204,7 @@ export function ProfileSettings({
   async function connectSocial(platform: SocialAccount["platform"]) {
     setSocialConnecting(platform);
     setError("");
+    toast.info(`Connecting ${platformMeta[platform].name}...`);
     router.push(`/api/oauth/${platform.toLowerCase()}/start`);
   }
 
@@ -185,8 +222,11 @@ export function ProfileSettings({
           : current,
       );
       setNotice("Social account unlinked.");
+      toast.success("Social account unlinked.");
     } catch (unlinkError) {
-      setError(unlinkError instanceof Error ? unlinkError.message : "Could not unlink this account.");
+      const message = unlinkError instanceof Error ? unlinkError.message : "Could not unlink this account.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSocialUnlinking(null);
     }
@@ -335,9 +375,6 @@ export function ProfileSettings({
                 <h2 id="accounts-heading" className="text-lg font-bold text-copy-primary">
                   Connected social channels
                 </h2>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Link an account to submit and verify your clips. Access tokens stay encrypted.
-                </p>
               </div>
               <span className="rounded-full bg-subtle px-3 py-1 font-mono text-xs font-semibold text-copy-secondary">
                 {activeSocials.length} active
@@ -360,7 +397,8 @@ export function ProfileSettings({
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className={cn("inline-flex rounded-lg px-2.5 py-1 text-xs font-bold", meta.badgeClass)}>
+                        <span className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold", meta.badgeClass)}>
+                          <PlatformIcon platform={platform} />
                           {meta.name}
                         </span>
                         {account?.isActive && (
@@ -462,9 +500,9 @@ export function ProfileSettings({
                 className="mt-1.5 h-11 border-surface-border bg-base"
                 aria-describedby="telebirr-help"
               />
-              <p id="telebirr-help" className="mt-2 text-[11px] text-copy-muted">
+              {/* <p id="telebirr-help" className="mt-2 text-[11px] text-copy-muted">
                 Ethiopian numbers starting with 09, 07, +2519, or +2517.
-              </p>
+              </p> */}
             </section>
 
             <section
@@ -523,9 +561,6 @@ export function ProfileSettings({
                     Campaign matching
                   </h2>
                 </div>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Select categories and content languages to get matched with relevant campaigns.
-                </p>
               </div>
               <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-surface-border bg-base px-3.5 py-2 text-xs font-semibold text-copy-primary">
                 <input
@@ -572,9 +607,6 @@ export function ProfileSettings({
                 <h3 id="languages-heading" className="text-xs font-semibold text-copy-secondary">
                   Content languages
                 </h3>
-                <p className="mt-1 text-xs text-copy-muted">
-                  Matches you with campaigns in languages you create in. Your interface stays in English.
-                </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {CONTENT_LANGUAGES.map((language) => {
                     const selected = profile.languages.includes(language);

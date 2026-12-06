@@ -73,6 +73,19 @@ enum WithdrawalStatus {
   FAILED
 }
 
+enum BrandRefundStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum BrandWalletTxType {
+  CREDIT_FROM_CAMPAIGN
+  DEBIT_TO_CAMPAIGN
+  DEBIT_REFUND_PAYOUT
+  AUTO_CREDIT_14D
+}
+
 enum DeliveryStatus {
   QUEUED
   SENT
@@ -139,8 +152,10 @@ model Brand {
   referralSource String?
   createdAt      DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
-  memberships BrandMembership[]
-  campaigns   Campaign[]
+  memberships        BrandMembership[]
+  campaigns          Campaign[]
+  walletTransactions BrandWalletTransaction[]
+  refundRequests     BrandRefundRequest[]
 }
 
 model BrandMembership {
@@ -217,6 +232,8 @@ model Campaign {
   submittedBy         User?                @relation("CampaignSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
   submissions         Submission[]
   ledgerEntries       LedgerEntry[]
+  walletTransactions  BrandWalletTransaction[]
+  refundRequests      BrandRefundRequest[]
   telegramDeliveries  TelegramDelivery[]
 
   @@index([brandId, status])
@@ -388,4 +405,47 @@ model ReferralReward {
   referred       User     @relation("ReferredCreator", fields: [referredUserId], references: [id], onDelete: Restrict)
 
   @@index([referrerUserId])
+}
+
+// Tracks immutable brand credit wallet transactions for leftover campaign budgets, rollovers, and cashouts.
+model BrandWalletTransaction {
+  id           String            @id @default(cuid())
+  brandId      String
+  campaignId   String?
+  type         BrandWalletTxType
+  amountSantim Int
+  note         String?
+  actorId      String?
+  createdAt    DateTime          @default(now())
+  brand        Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  campaign     Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([brandId, createdAt])
+  @@index([campaignId])
+}
+
+// Tracks brand cash refund requests from ended campaigns with Jami 7% fee deduction and admin manual payout audit.
+model BrandRefundRequest {
+  id                String            @id @default(cuid())
+  brandId           String
+  campaignId        String            @unique
+  fundingMethod     String
+  grossSantim       Int
+  feeSantim         Int
+  netSantim         Int
+  bankName          String
+  accountNumber     String
+  accountHolderName String
+  status            BrandRefundStatus @default(PENDING)
+  adminNote         String?
+  providerRef       String?
+  processedById     String?
+  processedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  brand             Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  campaign          Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([brandId, createdAt])
 }

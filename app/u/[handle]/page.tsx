@@ -18,6 +18,7 @@ async function findPublicCreator(rawHandle: string) {
         { telegramUsername: { equals: clean, mode: "insensitive" } },
         { id: clean },
         { socialAccounts: { some: { isActive: true, handle: { equals: clean, mode: "insensitive" } } } },
+        { socialAccounts: { some: { isActive: true, handle: { equals: `@${clean}`, mode: "insensitive" } } } },
       ],
     },
     select: {
