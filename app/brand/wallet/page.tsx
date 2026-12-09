@@ -70,7 +70,7 @@ export default async function BrandWalletPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Brand Wallet</h1>
           <p className="mt-1 text-sm text-copy-secondary">
-            Track your Klipet Brand Credit balance, campaign credits, and manual bank refund requests.
+            Track your EYETAYE Brand Credit balance, campaign credits, and manual bank refund requests.
           </p>
         </div>
         <Link

@@ -1,4 +1,4 @@
-// Shared HTML5 canvas generator for KlipET's 9:16 Story and 1:1 Square shareable milestone cards.
+// Shared HTML5 canvas generator for EYETAYE's 9:16 Story and 1:1 Square shareable milestone cards.
 
 export type ShareCardFormat = "story" | "square";
 
@@ -44,7 +44,7 @@ export function drawMilestoneShareCard(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  ctx.fillStyle = "#0A0A0A";
+  ctx.fillStyle = "#0A0A0C";
   ctx.fillRect(0, 0, width, height);
 
   const glow = ctx.createRadialGradient(
@@ -55,17 +55,17 @@ export function drawMilestoneShareCard(
     height * 0.36,
     width * 0.85,
   );
-  glow.addColorStop(0, "rgba(167, 201, 87, 0.22)");
-  glow.addColorStop(0.55, "rgba(106, 153, 78, 0.1)");
-  glow.addColorStop(1, "rgba(10, 10, 10, 0)");
+  glow.addColorStop(0, "rgba(8, 217, 214, 0.2)");
+  glow.addColorStop(0.55, "rgba(255, 46, 99, 0.12)");
+  glow.addColorStop(1, "rgba(10, 10, 12, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
   const pad = 64;
   drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 48);
-  ctx.fillStyle = "rgba(18, 20, 18, 0.92)";
+  ctx.fillStyle = "rgba(37, 42, 52, 0.94)";
   ctx.fill();
-  ctx.strokeStyle = "#386641";
+  ctx.strokeStyle = "#252A34";
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -73,10 +73,10 @@ export function drawMilestoneShareCard(
   const leftX = 128;
 
   drawRoundedRect(ctx, leftX, topY, 84, 84, 22);
-  ctx.fillStyle = "#6A994E";
+  ctx.fillStyle = "#FF2E63";
   ctx.fill();
 
-  ctx.fillStyle = "#F2E8CF";
+  ctx.fillStyle = "#08D9D6";
   ctx.beginPath();
   ctx.moveTo(leftX + 33, topY + 25);
   ctx.lineTo(leftX + 59, topY + 42);
@@ -84,41 +84,41 @@ export function drawMilestoneShareCard(
   ctx.closePath();
   ctx.fill();
 
-  ctx.font = "700 40px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "#F2E8CF";
-  ctx.fillText("KlipET", leftX + 108, topY + 55);
+  ctx.font = '700 40px "Space Grotesk", Inter, system-ui, sans-serif';
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText("EYETAYE", leftX + 108, topY + 55);
 
   ctx.font = "700 26px Inter, system-ui, sans-serif";
   const badgeWidth = Math.min(420, ctx.measureText(data.badgeText).width + 52);
   const badgeX = width - 128 - badgeWidth;
   drawRoundedRect(ctx, badgeX, topY + 14, badgeWidth, 56, 28);
-  ctx.fillStyle = "rgba(167, 201, 87, 0.14)";
+  ctx.fillStyle = "rgba(8, 217, 214, 0.16)";
   ctx.fill();
-  ctx.strokeStyle = "#6A994E";
+  ctx.strokeStyle = "#08D9D6";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "#A7C957";
+  ctx.fillStyle = "#08D9D6";
   ctx.textAlign = "center";
   ctx.fillText(data.badgeText, badgeX + badgeWidth / 2, topY + 51);
 
   const centerY = format === "story" ? 860 : 510;
   ctx.textAlign = "center";
   ctx.font = "700 30px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "#A7C957";
+  ctx.fillStyle = "#08D9D6";
   ctx.fillText(data.subheadline.toUpperCase(), width / 2, centerY - 110);
 
-  ctx.font = "800 96px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "#F2E8CF";
+  ctx.font = '800 96px "Space Grotesk", Inter, system-ui, sans-serif';
+  ctx.fillStyle = "#FFFFFF";
   ctx.fillText(data.headline, width / 2, centerY + 10);
 
   ctx.font = "600 32px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "#D4E09B";
+  ctx.fillStyle = "#EAEAEA";
   ctx.fillText(data.metaLine, width / 2, centerY + 95);
 
   const bottomY = height - 150;
   ctx.font = "500 26px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "#9BA39A";
+  ctx.fillStyle = "#9CA3B0";
   ctx.fillText(data.footerNote, width / 2, bottomY);
   ctx.textAlign = "left";
 }

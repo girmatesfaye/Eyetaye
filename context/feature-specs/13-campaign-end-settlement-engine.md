@@ -13,8 +13,8 @@ Build the campaign-end settlement engine that pulls final OAuth views, enforces 
      - Clamp `raw` by `campaign.capPerPostSantim` (if set).
      - Clamp by remaining `campaign.capPerCreatorSantim` for that `userId` in this campaign.
      - Clamp by remaining `campaign.budgetSantim - totalAllocated`.
-   - Compute `platformFeeSantim = Math.floor(totalSpentSantim * 0.10)` (10% of spent budget only).
-   - Compute `brandRefundSantim = Math.max(0, campaign.budgetSantim - totalSpentSantim - platformFeeSantim)` (ensure fee structure matches whether 10% is inclusive of or on top of creator spend — default: brand deposits `budgetSantim`, max creator spend is `Math.floor(budgetSantim / 1.10)` or `90%` of spent budget; document exact formula in `lib/ledger/settlement.ts` and keep it consistent on the brand report).
+   - Compute `platformFeeSantim = Math.floor((totalCreatorPayoutSantim * platformFeePercent) / 100)` using the campaign's immutable `platformFeePercent` snapshot (`0%`, `5%`, or `10%` of settled creator payouts, included within `campaign.budgetSantim`).
+   - Compute `brandRefundSantim = Math.max(0, campaign.budgetSantim - totalCreatorPayoutSantim - platformFeeSantim)` with `maxCreatorSpendSantim = Math.floor((budgetSantim * 100) / (100 + platformFeePercent))` (preserving `floor(budgetSantim * 10 / 11)` at `10%` and full budget at `0%`; see `lib/ledger/settlement.ts` and Feature Spec 19).
 2. **Worker Jobs (`worker/jobs/settlement.ts`):**
    - `campaign-settlement-sweep` (cron every 15 min): Finds `LIVE` campaigns with `endsAt <= NOW()`, sets status to `SETTLING`, enqueues `settle-campaign`.
    - `settle-campaign`: Refreshes expired OAuth tokens if needed, fetches final stats for all `APPROVED` submissions, runs settlement math, and in a single `prisma.$transaction`:

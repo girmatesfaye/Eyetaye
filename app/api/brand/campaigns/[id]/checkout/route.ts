@@ -97,7 +97,7 @@ export async function POST(
   try {
     const checkout = await createJamiCheckoutSession({
       amountSantim: campaign.budgetSantim,
-      description: `KlipET: ${campaign.title}`.slice(0, 120),
+      description: `EYETAYE: ${campaign.title}`.slice(0, 120),
       successUrl,
       metadata: {
         campaignId: campaign.id,

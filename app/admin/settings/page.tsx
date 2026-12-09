@@ -54,9 +54,9 @@ export default async function AdminSettingsPage() {
           System Settings
         </h1>
         <p className="mt-1 text-sm text-copy-secondary">
-          Toggle runtime features ON (1) or OFF (0) without redeploying. In-flight
-          payments and ledger entries continue processing safely even if a
-          feature is turned off.
+          Manage runtime feature toggles and brand service fee rates without
+          redeploying. Previously locked campaigns, in-flight payments, and
+          ledger entries continue processing under their original terms.
         </p>
       </div>
       <SystemSettingsView initialSettings={initialSettings} />

@@ -5,11 +5,11 @@ export function createAdminTotpSecret(): string {
 }
 
 export function verifyAdminTotp(secret: string, code: string): boolean {
-  const totp = new TOTP({ secret, digits: 6, period: 30, issuer: "KlipET" });
+  const totp = new TOTP({ secret, digits: 6, period: 30, issuer: "EYETAYE" });
   return totp.validate({ token: code, window: 1 }) !== null;
 }
 
 export function createTotpUri(secret: string, accountName: string): string {
-  const totp = new TOTP({ secret, digits: 6, period: 30, issuer: "KlipET", label: accountName });
+  const totp = new TOTP({ secret, digits: 6, period: 30, issuer: "EYETAYE", label: accountName });
   return totp.toString();
 }

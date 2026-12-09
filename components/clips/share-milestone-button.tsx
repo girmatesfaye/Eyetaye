@@ -42,7 +42,7 @@ export function ShareMilestoneButton({
       headline: `${views.toLocaleString("en-US")}`,
       subheadline: `${milestoneLabel} ON ${platform}`,
       metaLine: campaignTitle.slice(0, 44),
-      footerNote: "Verified on KlipET · klipet.app",
+      footerNote: "Verified on EYETAYE · eyetaye.com",
     });
   }, [open, format, views, milestoneLabel, platform, campaignTitle]);
 
@@ -55,7 +55,7 @@ export function ShareMilestoneButton({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `klipet-milestone-${format}.png`;
+    link.download = `eyetaye-milestone-${format}.png`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Milestone card downloaded");
@@ -67,11 +67,11 @@ export function ShareMilestoneButton({
       canvasRef.current?.toBlob((b) => resolve(b), "image/png"),
     );
     if (!blob) return;
-    const file = new File([blob], `klipet-milestone-${format}.png`, { type: "image/png" });
+    const file = new File([blob], `eyetaye-milestone-${format}.png`, { type: "image/png" });
     if ("share" in navigator && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({
-          title: `${views.toLocaleString("en-US")} verified views on KlipET`,
+          title: `${views.toLocaleString("en-US")} verified views on EYETAYE`,
           files: [file],
         });
         return;

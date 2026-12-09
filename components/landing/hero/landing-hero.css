@@ -1,4 +1,4 @@
-/* KlipET Animated Landing Page Hero */
+/* EYETAYE Animated Landing Page Hero */
 
 .kh-section {
   position: relative;
@@ -217,7 +217,7 @@
   display: contents;
 }
 
-/* ---------------- Central KlipET Brand Hub ---------------- */
+/* ---------------- Central EYETAYE Brand Hub ---------------- */
 
 .kh-hub {
   position: relative;
@@ -357,11 +357,11 @@
   aspect-ratio: 9 / 15;
   overflow: hidden;
   padding: 0.65rem;
-  border: 1px solid color-mix(in srgb, #f2e8cf 24%, transparent);
+  border: 1px solid color-mix(in srgb, #EAEAEA 24%, transparent);
   border-radius: 1.1rem;
   color: #ffffff;
-  background: linear-gradient(155deg, var(--kh-card-from, #1b2e1e) 0%, var(--kh-card-to, #386641) 100%);
-  box-shadow: 0 1.25rem 2.8rem color-mix(in srgb, #0a0a0a 22%, transparent);
+  background: linear-gradient(155deg, var(--kh-card-from, #252A34) 0%, var(--kh-card-to, #FF2E63) 100%);
+  box-shadow: 0 1.25rem 2.8rem color-mix(in srgb, #0A0A0C 24%, transparent);
   transition:
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 260ms ease,
@@ -420,7 +420,7 @@
     z-index: 6;
     border-color: color-mix(in srgb, var(--accent-primary) 75%, #ffffff);
     transform: translateY(-6px) scale(1.03);
-    box-shadow: 0 1.75rem 3.25rem color-mix(in srgb, #0a0a0a 30%, transparent);
+    box-shadow: 0 1.75rem 3.25rem color-mix(in srgb, #0A0A0C 32%, transparent);
   }
 }
 
@@ -533,7 +533,7 @@
   position: absolute;
   inset: 1.55rem;
   border-radius: 50%;
-  background: #a7c957;
+  background: #08D9D6;
 }
 .kh-scene-wave {
   position: absolute;
@@ -628,7 +628,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #a7c957, transparent);
+  background: linear-gradient(90deg, transparent, #08D9D6, transparent);
   animation: kh-scan-line 3.2s ease-in-out infinite;
 }
 
@@ -688,7 +688,7 @@
   display: block;
   width: 1.5px;
   border-radius: 999px;
-  background: #a7c957;
+  background: #08D9D6;
   animation: kh-eq-pulse 0.9s ease-in-out infinite;
 }
 .kh-live-eq i:nth-child(1) { height: 55%; animation-delay: 0s; }
@@ -729,7 +729,7 @@
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  background: #a7c957;
+  background: #08D9D6;
   animation: kh-video-progress 6s linear infinite;
 }
 
@@ -781,7 +781,7 @@
 }
 
 .kh-video-views {
-  color: #a7c957;
+  color: #08D9D6;
   font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 700;

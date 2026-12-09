@@ -267,7 +267,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
 
       <section className="flex items-start gap-3 border-t border-surface-border pt-5 text-sm text-copy-muted">
         <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-        <p>Minimum Ethiopia audience share: <strong className="font-semibold text-copy-primary">{campaign.minEtSharePct}%</strong>. Campaign language preferences target content only; KlipET stays in English.</p>
+        <p>Minimum Ethiopia audience share: <strong className="font-semibold text-copy-primary">{campaign.minEtSharePct}%</strong>. Campaign language preferences target content only; EYETAYE stays in English.</p>
       </section>
     </div>
   );

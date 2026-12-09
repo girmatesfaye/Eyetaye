@@ -17,7 +17,7 @@ export function ShareCampaignButton({
 
   function buildShareUrl(): string {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const url = new URL(`/campaigns/${encodeURIComponent(campaignId)}`, origin || "https://klipet.app");
+    const url = new URL(`/campaigns/${encodeURIComponent(campaignId)}`, origin || "https://eyetaye.com");
     if (referralCode) {
       url.searchParams.set("ref", referralCode);
     }
@@ -29,10 +29,10 @@ export function ShareCampaignButton({
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
         await navigator.share({
-          title: `${campaignTitle} | KlipET`,
+          title: `${campaignTitle} | EYETAYE`,
           text: referralCode
-            ? `Earn ETB clipping "${campaignTitle}" on KlipET:`
-            : `Check out "${campaignTitle}" on KlipET:`,
+            ? `Earn ETB creating for "${campaignTitle}" on EYETAYE:`
+            : `Check out "${campaignTitle}" on EYETAYE:`,
           url: shareUrl,
         });
         return;

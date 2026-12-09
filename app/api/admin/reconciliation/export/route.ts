@@ -51,7 +51,7 @@ export async function GET(request: Request) {
   });
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const filename = `klipet-reconciliation-${stamp}.csv`;
+  const filename = `eyetaye-reconciliation-${stamp}.csv`;
 
   return new NextResponse(csv, {
     status: 200,

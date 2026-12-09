@@ -372,7 +372,7 @@ export default function OnboardingCompanyPage() {
               className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
               required
             />
-            <span>I agree to KlipET’s Terms of Service and Privacy Policy.</span>
+            <span>I agree to EYETAYE’s Terms of Service and Privacy Policy.</span>
           </label>
 
           <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={loading || !acceptedTerms}>

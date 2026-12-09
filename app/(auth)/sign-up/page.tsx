@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EyetayeLogo } from "@/components/brand/eyetaye-logo";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -37,14 +38,9 @@ export default function CreatorSignUpPage() {
       {/* ── Left panel ── */}
       <div className="hidden lg:flex flex-col justify-between w-1/2 bg-surface border-r border-surface-border px-14 py-12">
         {/* Logo */}
-        <div className="flex items-center gap-2.5">
-          <span className="size-8 rounded-lg bg-brand flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" className="size-5 text-on-brand" stroke="currentColor" strokeWidth={2.2}>
-              <path d="M5 3l14 9-14 9V3z" />
-            </svg>
-          </span>
-          <span className="font-semibold text-lg tracking-tight">KlipET</span>
-        </div>
+        <Link href="/" className="inline-flex items-center">
+          <EyetayeLogo showAmharic />
+        </Link>
 
         {/* Headline */}
         <div className="space-y-4">
@@ -100,14 +96,9 @@ export default function CreatorSignUpPage() {
       {/* ── Right panel ── */}
       <div className="flex flex-1 flex-col justify-center items-center px-6 py-12">
         {/* Mobile logo */}
-        <div className="flex lg:hidden items-center gap-2.5 mb-10">
-          <span className="size-8 rounded-lg bg-brand flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" className="size-5 text-on-brand" stroke="currentColor" strokeWidth={2.2}>
-              <path d="M5 3l14 9-14 9V3z" />
-            </svg>
-          </span>
-          <span className="font-semibold text-lg tracking-tight">KlipET</span>
-        </div>
+        <Link href="/" className="flex lg:hidden items-center mb-10">
+          <EyetayeLogo />
+        </Link>
 
         <div className="w-full max-w-sm space-y-8">
           <div>

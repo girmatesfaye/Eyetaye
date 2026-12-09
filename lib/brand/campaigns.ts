@@ -9,6 +9,11 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import {
+  isCampaignFeeLocked,
+  resolveCampaignFeeOnLockEvent,
+} from "@/lib/campaigns/fee-lock";
+import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
 import {
   canBrandEditCampaign,
@@ -138,6 +143,7 @@ export async function listBrandCampaigns(userId: string) {
       reviewNote: true,
       budgetSantim: true,
       spentSantim: true,
+      platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
       minViews: true,
@@ -183,6 +189,8 @@ export async function listBrandCampaigns(userId: string) {
     },
   });
 
+  const liveFeePercent = await getBrandServiceFeePercent();
+
   return campaigns.map(({ submissions, ledgerEntries, ...campaign }) => {
     const financials = computeBrandCampaignFinancials(
       campaign.budgetSantim,
@@ -191,9 +199,16 @@ export async function listBrandCampaigns(userId: string) {
       campaign.status,
     );
     const metrics = computeBrandSubmissionMetrics(submissions);
+    const isFeeLocked = isCampaignFeeLocked({
+      status: campaign.status,
+      reviewStatus: campaign.reviewStatus,
+      hasExistingFunding: financials.verifiedFundingSantim > 0,
+    });
 
     return {
       ...campaign,
+      platformFeePercent: isFeeLocked ? campaign.platformFeePercent : liveFeePercent,
+      isFeeLocked,
       stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
       verifiedFundingSantim: financials.verifiedFundingSantim,
       brandRefundSantim: financials.brandRefundSantim,
@@ -219,6 +234,7 @@ export async function createBrandCampaign(
   });
 
   const { rightsConfirmed, useBrandCredit, ...fields } = input;
+  const initialFeePercent = await getBrandServiceFeePercent();
 
   // Atomically validate and deduct Brand Credit when funding from wallet.
   const campaign = await prisma.$transaction(async (tx) => {
@@ -244,6 +260,7 @@ export async function createBrandCampaign(
         brandId,
         status: CampaignStatus.DRAFT,
         reviewStatus: CampaignReviewStatus.DRAFT,
+        platformFeePercent: initialFeePercent,
         submittedById: userId,
         rightsConfirmedAt: rightsConfirmed ? new Date() : null,
         depositRefCode: `KLP-${randomBytes(5).toString("hex").toUpperCase()}`,
@@ -263,6 +280,7 @@ export async function createBrandCampaign(
         reviewNote: true,
         budgetSantim: true,
         spentSantim: true,
+        platformFeePercent: true,
         cpmSantim: true,
         flatFeeSantim: true,
         minViews: true,
@@ -344,6 +362,7 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       reviewedAt: true,
       budgetSantim: true,
       spentSantim: true,
+      platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
       minViews: true,
@@ -410,6 +429,14 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     campaign.status,
   );
   const metrics = computeBrandSubmissionMetrics(submissions);
+  const isFeeLocked = isCampaignFeeLocked({
+    status: campaign.status,
+    reviewStatus: campaign.reviewStatus,
+    hasExistingFunding: financials.verifiedFundingSantim > 0,
+  });
+  const effectiveFeePercent = isFeeLocked
+    ? campaign.platformFeePercent
+    : await getBrandServiceFeePercent();
   const utilizationPct =
     campaign.budgetSantim > 0
       ? Math.min(100, Math.round((campaign.spentSantim / campaign.budgetSantim) * 100))
@@ -417,6 +444,8 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
 
   return {
     ...rest,
+    platformFeePercent: effectiveFeePercent,
+    isFeeLocked,
     stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
     canEdit: canBrandEditCampaign(campaign.status, campaign.reviewStatus),
     canSubmit: canBrandSubmitCampaign(campaign.status, campaign.reviewStatus),
@@ -524,6 +553,7 @@ export async function updateBrandCampaign(
       reviewNote: true,
       budgetSantim: true,
       spentSantim: true,
+      platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
       minViews: true,
@@ -574,11 +604,21 @@ export async function submitBrandCampaign(
       status: true,
       reviewStatus: true,
       budgetSantim: true,
+      platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
       minViews: true,
       endsAt: true,
       rightsConfirmedAt: true,
+      ledgerEntries: {
+        where: {
+          entryType: {
+            in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT],
+          },
+        },
+        select: { id: true },
+        take: 1,
+      },
     },
   });
 
@@ -618,6 +658,19 @@ export async function submitBrandCampaign(
     );
   }
 
+  // Lock fee rate on first submission (DRAFT -> SUBMITTED) if not already funded;
+  // CHANGES_REQUESTED resubmissions and already-funded campaigns keep their locked snapshot.
+  const liveFeePercent = await getBrandServiceFeePercent();
+  const feeDecision = resolveCampaignFeeOnLockEvent(
+    {
+      status: existing.status,
+      reviewStatus: existing.reviewStatus,
+      hasExistingFunding: existing.ledgerEntries.length > 0,
+      currentFeePercent: existing.platformFeePercent,
+    },
+    liveFeePercent,
+  );
+
   const updated = await prisma.campaign.update({
     where: { id: existing.id },
     data: {
@@ -625,9 +678,13 @@ export async function submitBrandCampaign(
       reviewNote: null,
       submittedById: userId,
       rightsConfirmedAt: existing.rightsConfirmedAt ?? new Date(),
+      ...(feeDecision.didLockNow
+        ? { platformFeePercent: feeDecision.platformFeePercent }
+        : {}),
     },
     select: {
       id: true,
+      platformFeePercent: true,
       status: true,
       reviewStatus: true,
       reviewNote: true,

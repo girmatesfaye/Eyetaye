@@ -78,7 +78,7 @@ function drawPayoutCardCanvas(
   ctx.fillRect(0, 0, width, height);
 
   // Subtle architectural grid lines
-  ctx.strokeStyle = "rgba(167, 201, 87, 0.08)";
+  ctx.strokeStyle = "rgba(8, 217, 214, 0.08)";
   ctx.lineWidth = 2;
   const step = 120;
   for (let x = step; x < width; x += step) {
@@ -94,25 +94,25 @@ function drawPayoutCardCanvas(
     ctx.stroke();
   }
 
-  // Outer Hunter Green frame
+  // Outer Charcoal Slate frame
   const pad = 64;
   drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 48);
-  ctx.fillStyle = "rgba(18, 20, 18, 0.9)";
+  ctx.fillStyle = "rgba(37, 42, 52, 0.94)";
   ctx.fill();
-  ctx.strokeStyle = "#386641";
+  ctx.strokeStyle = "#252A34";
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Top bar: KlipET logo mark + Verified Payout pill
+  // Top bar: EYETAYE logo mark + Verified Payout pill
   const topY = format === "story" ? 156 : 132;
   const leftX = 128;
 
   drawRoundedRect(ctx, leftX, topY, 84, 84, 22);
-  ctx.fillStyle = "#6A994E";
+  ctx.fillStyle = "#FF2E63";
   ctx.fill();
 
-  // Play/Clip glyph inside logo mark
-  ctx.fillStyle = "#F2E8CF";
+  // Play glyph inside logo mark
+  ctx.fillStyle = "#08D9D6";
   ctx.beginPath();
   ctx.moveTo(leftX + 33, topY + 25);
   ctx.lineTo(leftX + 59, topY + 42);
@@ -120,10 +120,10 @@ function drawPayoutCardCanvas(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#F2E8CF";
-  ctx.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = '700 44px "Space Grotesk", Inter, system-ui, sans-serif';
   ctx.textBaseline = "middle";
-  ctx.fillText("KlipET", leftX + 108, topY + 44);
+  ctx.fillText("EYETAYE", leftX + 108, topY + 44);
 
   // Verified Payout badge on top right
   const badgeW = 286;
@@ -131,18 +131,18 @@ function drawPayoutCardCanvas(
   const badgeX = width - 128 - badgeW;
   const badgeY = topY + 14;
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 28);
-  ctx.fillStyle = "rgba(167, 201, 87, 0.16)";
+  ctx.fillStyle = "rgba(8, 217, 214, 0.16)";
   ctx.fill();
-  ctx.strokeStyle = "#A7C957";
+  ctx.strokeStyle = "#08D9D6";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Checkmark circle
   ctx.beginPath();
   ctx.arc(badgeX + 32, badgeY + 28, 12, 0, Math.PI * 2);
-  ctx.fillStyle = "#A7C957";
+  ctx.fillStyle = "#08D9D6";
   ctx.fill();
-  ctx.strokeStyle = "#0A0A0A";
+  ctx.strokeStyle = "#252A34";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(badgeX + 26, badgeY + 28);
@@ -150,8 +150,8 @@ function drawPayoutCardCanvas(
   ctx.lineTo(badgeX + 38, badgeY + 23);
   ctx.stroke();
 
-  ctx.fillStyle = "#F2E8CF";
-  ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = '600 24px Inter, system-ui, sans-serif';
   ctx.fillText("Verified Payout", badgeX + 56, badgeY + 29);
 
   // Centerpiece payout card
@@ -162,23 +162,23 @@ function drawPayoutCardCanvas(
   const heroBoxY = centerY - heroBoxH / 2;
 
   drawRoundedRect(ctx, heroBoxX, heroBoxY, heroBoxW, heroBoxH, 40);
-  ctx.fillStyle = "#F2E8CF";
+  ctx.fillStyle = "#FFFFFF";
   ctx.fill();
 
   // "Cashed out" label
   ctx.textAlign = "center";
-  ctx.fillStyle = "#386641";
-  ctx.font = '600 32px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = "#FF2E63";
+  ctx.font = '600 32px Inter, system-ui, sans-serif';
   ctx.fillText("Cashed out via Telebirr", width / 2, heroBoxY + (format === "story" ? 115 : 88));
 
   // Big ETB amount
-  ctx.fillStyle = "#1B2E1E";
+  ctx.fillStyle = "#252A34";
   const fontSize = amountText.length > 11 ? 82 : 104;
   ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
   ctx.fillText(amountText, width / 2, heroBoxY + (format === "story" ? 255 : 200));
 
-  // Divider inside cream card
-  ctx.strokeStyle = "#DED3B8";
+  // Divider inside card
+  ctx.strokeStyle = "#EAEAEA";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(heroBoxX + 72, heroBoxY + heroBoxH - 138);
@@ -186,16 +186,16 @@ function drawPayoutCardCanvas(
   ctx.stroke();
 
   // Paid date + optional public handle (never PII)
-  ctx.fillStyle = "#386641";
-  ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = "#4A5162";
+  ctx.font = '600 28px Inter, system-ui, sans-serif';
   const metaLine = publicHandle ? `${publicHandle}  •  Paid ${paidDateText}` : `Paid ${paidDateText}`;
   ctx.fillText(metaLine, width / 2, heroBoxY + heroBoxH - 72);
 
   // Bottom tagline
   const footerY = height - (format === "story" ? 168 : 124);
-  ctx.fillStyle = "#A7C957";
-  ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText("Clip. Post. Earn Verified ETB.", width / 2, footerY);
+  ctx.fillStyle = "#08D9D6";
+  ctx.font = '600 28px "Space Grotesk", Inter, system-ui, sans-serif';
+  ctx.fillText("Your Perspective. Your Influence.", width / 2, footerY);
 
   ctx.textAlign = "left";
 }
@@ -248,7 +248,7 @@ export function PayoutCardDialog({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `klipet-payout-${withdrawal.amountSantim / 100}etb.png`;
+    link.download = `eyetaye-payout-${withdrawal.amountSantim / 100}etb.png`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Payout card PNG downloaded.");
@@ -258,19 +258,19 @@ export function PayoutCardDialog({
     if (!withdrawal) return;
     setSharing(true);
     try {
-      const shareText = `Cashed out ${amountText} via Telebirr on KlipET!`;
+      const shareText = `Cashed out ${amountText} via Telebirr on EYETAYE!`;
       const blob = await getCanvasBlob();
 
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         if (blob) {
           const file = new File(
             [blob],
-            `klipet-payout-${withdrawal.amountSantim / 100}etb.png`,
+            `eyetaye-payout-${withdrawal.amountSantim / 100}etb.png`,
             { type: "image/png" },
           );
           if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
             await navigator.share({
-              title: "KlipET Payout",
+              title: "EYETAYE Payout",
               text: shareText,
               files: [file],
             });
@@ -278,7 +278,7 @@ export function PayoutCardDialog({
           }
         }
         await navigator.share({
-          title: "KlipET Payout",
+          title: "EYETAYE Payout",
           text: shareText,
         });
         return;
@@ -337,7 +337,7 @@ export function PayoutCardDialog({
                 ? "max-h-[380px] w-auto rounded-xl shadow-sm"
                 : "max-h-[320px] w-auto rounded-xl shadow-sm"
             }
-            aria-label={`KlipET payout card showing ${amountText}`}
+            aria-label={`EYETAYE payout card showing ${amountText}`}
           />
         </div>
 

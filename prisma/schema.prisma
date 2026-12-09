@@ -220,6 +220,7 @@ model Campaign {
   submittedById       String?
   budgetSantim        Int
   spentSantim         Int                  @default(0)
+  platformFeePercent  Int                  @default(10)
   cpmSantim           Int?
   flatFeeSantim       Int                  @default(0)
   minViews            Int

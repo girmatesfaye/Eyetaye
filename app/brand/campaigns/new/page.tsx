@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/lib/auth/server";
+import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { BrandCampaignForm } from "@/components/brand/brand-campaign-form";
 
 export const instant = false;
@@ -9,6 +10,7 @@ export const instant = false;
 export default async function NewBrandCampaignPage() {
   const session = await getSession();
   if (!session || session.role !== "BRAND") redirect("/sign-in");
+  const platformFeePercent = await getBrandServiceFeePercent();
 
   return (
     <div className="space-y-6">
@@ -23,7 +25,11 @@ export default async function NewBrandCampaignPage() {
         <h1 className="mt-3 text-3xl font-bold">New campaign draft</h1>
       </header>
 
-      <BrandCampaignForm mode="create" />
+      <BrandCampaignForm
+        mode="create"
+        platformFeePercent={platformFeePercent}
+        isFeeLocked={false}
+      />
     </div>
   );
 }

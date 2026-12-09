@@ -21,7 +21,7 @@ export async function sendTransactionalEmail(params: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>",
+        from: process.env.EMAIL_FROM?.trim() || "EYETAYE <noreply@eyetaye.com>",
         to: [params.to],
         subject: params.subject,
         text: params.text,
@@ -46,7 +46,7 @@ export async function sendVerificationEmail(
   verificationUrl: string,
 ): Promise<EmailSendResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>";
+  const from = process.env.EMAIL_FROM?.trim() || "EYETAYE <noreply@eyetaye.com>";
 
   if (!apiKey) {
     if (process.env.NODE_ENV === "production") {
@@ -65,9 +65,9 @@ export async function sendVerificationEmail(
       body: JSON.stringify({
         from,
         to: [to],
-        subject: "Verify your KlipET email address",
-        html: `<p>Welcome to KlipET.</p><p>Please verify your email address by opening the link below:</p><p><a href="${verificationUrl}">Verify email address</a></p><p>This link expires in 24 hours.</p>`,
-        text: `Welcome to KlipET.\n\nVerify your email address by opening this link (expires in 24 hours):\n${verificationUrl}`,
+        subject: "Verify your EYETAYE email address",
+        html: `<p>Welcome to EYETAYE.</p><p>Please verify your email address by opening the link below:</p><p><a href="${verificationUrl}">Verify email address</a></p><p>This link expires in 24 hours.</p>`,
+        text: `Welcome to EYETAYE.\n\nVerify your email address by opening this link (expires in 24 hours):\n${verificationUrl}`,
       }),
       cache: "no-store",
     });
@@ -91,7 +91,7 @@ export async function sendPasswordResetEmail(
   resetUrl: string,
 ): Promise<EmailSendResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim() || "KlipET <noreply@klipet.et>";
+  const from = process.env.EMAIL_FROM?.trim() || "EYETAYE <noreply@eyetaye.com>";
 
   if (!apiKey) {
     if (process.env.NODE_ENV === "production") {
@@ -110,9 +110,9 @@ export async function sendPasswordResetEmail(
       body: JSON.stringify({
         from,
         to: [to],
-        subject: "Reset your KlipET password",
-        html: `<p>We received a request to reset your KlipET password.</p><p>Click the link below to set a new password (expires in 1 hour):</p><p><a href="${resetUrl}">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
-        text: `We received a request to reset your KlipET password.\n\nOpen this link to set a new password (expires in 1 hour):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+        subject: "Reset your EYETAYE password",
+        html: `<p>We received a request to reset your EYETAYE password.</p><p>Click the link below to set a new password (expires in 1 hour):</p><p><a href="${resetUrl}">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
+        text: `We received a request to reset your EYETAYE password.\n\nOpen this link to set a new password (expires in 1 hour):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
       }),
       cache: "no-store",
     });

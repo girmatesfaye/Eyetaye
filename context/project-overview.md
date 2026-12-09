@@ -8,7 +8,7 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 
 ## Goals
 
-1. Let Ethiopian brands, artists, podcasters, and event promoters buy verified local reach with transparent pricing (10% platform fee on spent budget only).
+1. Let Ethiopian brands, artists, podcasters, and event promoters buy verified local reach with transparent pricing (configurable 0%, 5%, or 10% platform fee on settled creator payouts, locked per campaign at first submission, funding, or direct admin publish).
 2. Let creators sign up effortlessly via Email + Password or Telegram, link social accounts via OAuth, and submit clips on low-bandwidth mobile connections.
 3. Verify views strictly through official platform APIs (no manual screenshot claims) and enforce anti-fraud rules before money moves.
 4. Settle earnings cleanly at campaign close using an append-only financial ledger.

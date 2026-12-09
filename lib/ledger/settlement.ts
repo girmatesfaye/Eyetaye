@@ -1,5 +1,6 @@
 export interface SettlementCampaignConfig {
   budgetSantim: number;
+  platformFeePercent: number;
   flatFeeSantim: number;
   cpmSantim: number | null;
   minViews: number;
@@ -31,13 +32,13 @@ export interface CampaignSettlementResult {
   submissions: SettledSubmissionResult[];
   /** Sum of all creator payouts in santim. */
   totalCreatorPayoutSantim: number;
-  /** 10% platform fee on creator spend: Math.floor(totalCreatorPayoutSantim / 10). */
+  /** Platform fee on settled creator payouts: Math.floor((totalCreatorPayoutSantim * r) / 100). */
   platformFeeSantim: number;
   /** Total deducted from brand deposit (totalCreatorPayoutSantim + platformFeeSantim). */
   totalSpentSantim: number;
   /** Unspent budget returned to the brand: Math.max(0, budgetSantim - totalSpentSantim). */
   brandRefundSantim: number;
-  /** Maximum creator spend allowed so creator payouts + 10% fee never exceed budgetSantim. */
+  /** Maximum creator spend allowed so creator payouts + r% fee never exceed budgetSantim. */
   maxCreatorSpendSantim: number;
 }
 
@@ -45,11 +46,10 @@ export interface CampaignSettlementResult {
  * Computes campaign-end settlement payouts using integer santim math.
  *
  * Fee & budget formula (consistent with the brand public report):
- * - Brand deposits `budgetSantim`.
- * - Platform fee is 10% of actual creator spend: `Math.floor(totalCreatorPayoutSantim / 10)`.
+ * - Brand deposits `budgetSantim`, and campaign stores immutable `r = platformFeePercent`.
+ * - Platform fee is `r%` of actual creator payouts: `Math.floor((totalCreatorPayoutSantim * r) / 100)`.
  * - To guarantee `totalCreatorPayoutSantim + platformFeeSantim <= budgetSantim` for all integer budgets,
- *   creator payouts are capped at `maxCreatorSpendSantim = Math.floor((budgetSantim * 10) / 11)`
- *   (equivalent to `Math.floor(budgetSantim / 1.10)` without floating-point drift).
+ *   creator payouts are capped at `maxCreatorSpendSantim = Math.floor((budgetSantim * 100) / (100 + r))`.
  * - `totalSpentSantim = totalCreatorPayoutSantim + platformFeeSantim`.
  * - `brandRefundSantim = Math.max(0, budgetSantim - totalSpentSantim)`.
  */
@@ -58,7 +58,8 @@ export function computeCampaignSettlement(
   submissions: readonly SettlementSubmissionInput[],
 ): CampaignSettlementResult {
   const budgetSantim = Math.max(0, campaign.budgetSantim);
-  const maxCreatorSpendSantim = Math.floor((budgetSantim * 10) / 11);
+  const feePercent = Math.max(0, Math.floor(campaign.platformFeePercent));
+  const maxCreatorSpendSantim = Math.floor((budgetSantim * 100) / (100 + feePercent));
 
   const ordered = [...submissions].sort((a, b) => {
     const aTime = a.approvedAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
@@ -119,7 +120,7 @@ export function computeCampaignSettlement(
     };
   });
 
-  const platformFeeSantim = Math.floor(totalCreatorPayoutSantim / 10);
+  const platformFeeSantim = Math.floor((totalCreatorPayoutSantim * feePercent) / 100);
   const totalSpentSantim = totalCreatorPayoutSantim + platformFeeSantim;
   const brandRefundSantim = Math.max(0, budgetSantim - totalSpentSantim);
 

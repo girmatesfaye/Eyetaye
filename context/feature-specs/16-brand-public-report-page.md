@@ -9,7 +9,7 @@ Build the optional read-only, shareable Brand Campaign Report page. Authenticate
    - Returns:
      - Campaign metadata (brand name, title, type, status, dates, CPM/flat fee).
      - Aggregated metrics: total approved clips, active creators, total verified views, budget spent vs. total budget.
-     - Transparent fee breakdown: Creator Payouts, 10% Platform Fee, and Unspent Budget Refund (once `CLOSED`).
+     - Transparent fee breakdown: Creator Payouts, configured Platform Fee (`0%`, `5%`, or `10%` of settled creator payouts), and Unspent Budget Refund (once `CLOSED`).
      - Top performing approved clips (platform, creator public handle, post URL, verified views).
 2. **Public Report UI (`/report/[publicReportToken]`):**
    - Clean, executive-ready single-column layout in KlipET's Sage & Pine theme (English-only with Light/Dark toggle).

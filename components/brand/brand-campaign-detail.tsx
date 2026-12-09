@@ -42,6 +42,8 @@ export interface BrandCampaignDetailData {
   reviewedAt: string | null;
   budgetSantim: number;
   spentSantim: number;
+  platformFeePercent: number;
+  isFeeLocked?: boolean;
   cpmSantim: number | null;
   flatFeeSantim: number;
   minViews: number;
@@ -521,7 +523,9 @@ export function BrandCampaignDetail({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-copy-muted">Platform fee (10%)</dt>
+                <dt className="text-xs text-copy-muted">
+                  Platform fee ({campaign.platformFeePercent}%)
+                </dt>
                 <dd className="mt-0.5 font-mono font-semibold tabular-nums">
                   {formatEtb(campaign.settlement.platformFeeSantim)}
                 </dd>

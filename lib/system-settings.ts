@@ -1,22 +1,24 @@
-// Central runtime system-setting registry, cached DB reader, and safe default-"0" feature-flag helpers.
+// Central runtime system-setting registry, cached DB reader, and safe default helpers.
 import { prisma } from "@/lib/prisma";
+import {
+  isValidSettingValue,
+  parseBrandServiceFeePercent,
+  SYSCODES,
+  SYSTEM_SETTING_DEFINITIONS,
+  VALID_BRAND_SERVICE_FEE_PERCENTS,
+  type BrandServiceFeePercent,
+  type Syscode,
+} from "@/lib/system-settings-shared";
 
-// Registry of all supported runtime syscodes with their descriptions and safe default values.
-export const SYSTEM_SETTING_DEFINITIONS = {
-  JAMI_BRAND_CHECKOUT_ENABLED: {
-    syscode: "JAMI_BRAND_CHECKOUT_ENABLED",
-    defaultValue: "0",
-    description:
-      "When 1, approved unfunded brand campaigns can pay online via JamiDev (Telebirr, M-PESA, CBE Birr). When 0, only manual bank transfer is shown.",
-  },
-} as const;
-
-// Type-safe map of syscode constants so callers never pass raw magic strings.
-export const SYSCODES = {
-  JAMI_BRAND_CHECKOUT_ENABLED: "JAMI_BRAND_CHECKOUT_ENABLED",
-} as const;
-
-export type Syscode = (typeof SYSCODES)[keyof typeof SYSCODES];
+export {
+  isValidSettingValue,
+  parseBrandServiceFeePercent,
+  SYSCODES,
+  SYSTEM_SETTING_DEFINITIONS,
+  VALID_BRAND_SERVICE_FEE_PERCENTS,
+  type BrandServiceFeePercent,
+  type Syscode,
+};
 
 const CACHE_TTL_MS = 45_000;
 
@@ -69,6 +71,12 @@ export async function getSettingValue(
 export async function isFeatureEnabled(syscode: Syscode): Promise<boolean> {
   const value = await getSettingValue(syscode, "0");
   return value === "1";
+}
+
+// Returns the configured brand service fee percentage (0, 5, or 10), failing closed to 0 on errors.
+export async function getBrandServiceFeePercent(): Promise<BrandServiceFeePercent> {
+  const raw = await getSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "0");
+  return parseBrandServiceFeePercent(raw);
 }
 
 // Batch-fetches a typed record of syscode values in a single cached lookup.

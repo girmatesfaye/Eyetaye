@@ -5,6 +5,7 @@ import { computeCampaignSettlement, type SettlementCampaignConfig } from "../lib
 function baseCampaign(overrides: Partial<SettlementCampaignConfig> = {}): SettlementCampaignConfig {
   return {
     budgetSantim: 110_000, // max creator spend = 100_000, max fee = 10_000
+    platformFeePercent: 10,
     flatFeeSantim: 0,
     cpmSantim: 10_000, // 100 ETB per 1,000 views
     minViews: 1_000,
@@ -198,5 +199,49 @@ test("issues 100% unspent refund when no submissions qualify", () => {
   assert.equal(result.platformFeeSantim, 0);
   assert.equal(result.totalSpentSantim, 0);
   assert.equal(result.brandRefundSantim, 500_000);
+});
+
+test("unlocks full budget for creators and writes 0 platform fee at 0%", () => {
+  const result = computeCampaignSettlement(
+    baseCampaign({ budgetSantim: 100_000, platformFeePercent: 0, cpmSantim: 10_000 }),
+    [
+      {
+        id: "sub-1",
+        userId: "user-1",
+        baselineViews: 0,
+        finalViews: 12_000, // raw 120,000 -> capped at full 100,000 budget
+        etSharePct: 80,
+        approvedAt: new Date("2026-11-29T10:00:00Z"),
+      },
+    ],
+  );
+
+  assert.equal(result.maxCreatorSpendSantim, 100_000);
+  assert.equal(result.totalCreatorPayoutSantim, 100_000);
+  assert.equal(result.platformFeeSantim, 0);
+  assert.equal(result.totalSpentSantim, 100_000);
+  assert.equal(result.brandRefundSantim, 0);
+});
+
+test("computes 5% platform fee and creator pool cap accurately", () => {
+  const result = computeCampaignSettlement(
+    baseCampaign({ budgetSantim: 1_000_000, platformFeePercent: 5, cpmSantim: 10_000 }),
+    [
+      {
+        id: "sub-1",
+        userId: "user-1",
+        baselineViews: 0,
+        finalViews: 100_000, // raw 1,000,000 -> capped at floor(1,000,000 * 100 / 105) = 952,380
+        etSharePct: 80,
+        approvedAt: new Date("2026-11-29T10:00:00Z"),
+      },
+    ],
+  );
+
+  assert.equal(result.maxCreatorSpendSantim, 952_380);
+  assert.equal(result.totalCreatorPayoutSantim, 952_380);
+  assert.equal(result.platformFeeSantim, 47_619);
+  assert.equal(result.totalSpentSantim, 999_999);
+  assert.equal(result.brandRefundSantim, 1);
 });
 

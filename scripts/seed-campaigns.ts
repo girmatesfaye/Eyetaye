@@ -134,6 +134,7 @@ async function seedCampaigns() {
           reviewStatus: "APPROVED",
           budgetSantim: campaign.budgetSantim,
           spentSantim: campaign.spentSantim,
+          platformFeePercent: 0,
           cpmSantim: campaign.cpmSantim,
           flatFeeSantim: campaign.flatFeeSantim,
           minViews: 1_000,

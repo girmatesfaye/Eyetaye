@@ -62,6 +62,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       title: true,
       status: true,
       budgetSantim: true,
+      platformFeePercent: true,
       flatFeeSantim: true,
       cpmSantim: true,
       minViews: true,
@@ -225,7 +226,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
           campaignId: campaign.id,
           entryType: "PLATFORM_FEE",
           amountSantim: settlement.platformFeeSantim,
-          note: "10% platform fee on settled creator spend.",
+          note: `${campaign.platformFeePercent}% platform fee on settled creator payouts.`,
         },
       });
     }

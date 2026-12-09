@@ -27,6 +27,7 @@ import {
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import { TelegramConnectBanner } from "@/components/layout/telegram-connect-banner";
+import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
 import { cn } from "@/lib/utils";
 
 const creatorLinks = [
@@ -38,12 +39,10 @@ const creatorLinks = [
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="KlipET">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">
-        <Video className="size-5" aria-hidden="true" />
-      </span>
-      <span className={cn("min-w-0 max-w-24 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", compact ? "max-w-0 opacity-0" : "max-w-24 opacity-100")}>
-        <span className="block truncate text-lg font-bold text-copy-primary">KlipET</span>
+    <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="EYETAYE">
+      <EyetayeIcon className="size-10" />
+      <span className={cn("min-w-0 max-w-28 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", compact ? "max-w-0 opacity-0" : "max-w-28 opacity-100")}>
+        <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">EYETAYE</span>
       </span>
     </Link>
   );

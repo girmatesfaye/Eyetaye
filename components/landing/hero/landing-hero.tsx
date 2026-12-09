@@ -12,7 +12,7 @@ export function LandingHero() {
   const mobileStats = HERO_STAT_CARDS.filter((stat) => stat.showOnMobile);
 
   return (
-    <section className="kh-section" aria-labelledby="klipet-hero-heading">
+    <section className="kh-section" aria-labelledby="eyetaye-hero-heading">
       {/* Subtle ambient background wash */}
       <div className="kh-backdrop" aria-hidden="true" />
 
@@ -21,16 +21,16 @@ export function LandingHero() {
         <div className="kh-copy">
           <p className="kh-kicker">
             <Sparkles className="size-3.5" aria-hidden="true" />
-            <span>Built for Ethiopia&apos;s creator economy</span>
+            <span>Your Perspective. Your Influence.</span>
           </p>
 
-          <h1 id="klipet-hero-heading" className="kh-heading">
-            Create. Promote. <span className="kh-heading-accent">Earn.</span>
+          <h1 id="eyetaye-hero-heading" className="kh-heading">
+            Create. Influence. <span className="kh-heading-accent">Earn.</span>
           </h1>
 
           <p className="kh-description">
-            Connect creators with brands, discover campaigns, create content, and earn rewards from
-            your social media influence.
+            EYETAYE connects creators and businesses through content, influence, and
+            creator-powered marketing campaigns.
           </p>
 
           <div className="kh-actions">
@@ -51,7 +51,7 @@ export function LandingHero() {
         {/* Desktop & Tablet Animated Constellation Stage */}
         <div
           className="kh-stage"
-          aria-label="Illustrative KlipET creator content and earnings constellation"
+          aria-label="Illustrative EYETAYE creator content and earnings constellation"
         >
           <HeroConnectionLines />
 
@@ -67,7 +67,7 @@ export function LandingHero() {
             ))}
           </div>
 
-          {/* Center: KlipET brand hub */}
+          {/* Center: EYETAYE brand hub */}
           <div className="kh-center-cluster">
             <CentralBrandHub />
           </div>
@@ -88,7 +88,7 @@ export function LandingHero() {
         {/* Mobile-Specific Composition (clean, zero overflow, lightweight) */}
         <div
           className="kh-mobile-stage"
-          aria-label="Illustrative KlipET creator clips and earnings summary"
+          aria-label="Illustrative EYETAYE creator clips and earnings summary"
         >
           <div className="kh-mobile-hub-row">
             <CentralBrandHub compact />

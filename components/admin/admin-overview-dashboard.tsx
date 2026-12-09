@@ -189,7 +189,7 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
             Operations Overview
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-copy-secondary">
-            Real-time queue pressure, daily clip throughput, and ETB ledger movement across KlipET.
+            Real-time queue pressure, daily clip throughput, and ETB ledger movement across EYETAYE.
           </p>
         </div>
 

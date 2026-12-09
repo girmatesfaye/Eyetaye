@@ -5,15 +5,16 @@ import { parseJsonRequest, requireAdminApi } from "@/lib/admin/http";
 import { prisma } from "@/lib/prisma";
 import {
   invalidateSettingsCache,
+  isValidSettingValue,
   SYSTEM_SETTING_DEFINITIONS,
   type Syscode,
 } from "@/lib/system-settings";
 
 const updateSettingSchema = z.object({
-  value: z.enum(["0", "1"]),
+  value: z.string().trim().min(1),
 });
 
-// Updates a registered system setting's value ("0" or "1"), records the admin audit ID, and clears cache.
+// Updates a registered system setting's value, records the admin audit ID, and clears cache.
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ syscode: string }> },
@@ -33,6 +34,15 @@ export async function PATCH(
 
   const parsed = await parseJsonRequest(request, updateSettingSchema);
   if (!parsed.success) return parsed.response;
+
+  if (!isValidSettingValue(definition.syscode, parsed.data.value)) {
+    return NextResponse.json(
+      {
+        error: `Invalid value for ${definition.syscode}. Allowed values: ${definition.allowedValues.join(", ")}.`,
+      },
+      { status: 400 },
+    );
+  }
 
   const updated = await prisma.systemSetting.upsert({
     where: { syscode: definition.syscode },

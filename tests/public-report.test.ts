@@ -14,6 +14,7 @@ test("buildPublicCampaignReport computes exact ledger-backed fee split and unspe
     endsAt: new Date("2026-11-15T00:00:00Z"),
     budgetSantim: 1000000, // 10,000 ETB
     spentSantim: 550000,
+    platformFeePercent: 10,
     cpmSantim: 5000,
     flatFeeSantim: 0,
     minViews: 1000,
@@ -101,6 +102,7 @@ test("buildPublicCampaignReport keeps unspentRefundSantim null while LIVE", () =
     endsAt: new Date("2026-12-05T00:00:00Z"),
     budgetSantim: 500000,
     spentSantim: 0,
+    platformFeePercent: 5,
     cpmSantim: 4000,
     flatFeeSantim: 2500,
     minViews: 500,
@@ -142,6 +144,7 @@ test("public report recognizes Brand Credit campaign funding without calling it 
     endsAt: new Date("2026-12-05T00:00:00Z"),
     budgetSantim: 500_000,
     spentSantim: 0,
+    platformFeePercent: 0,
     cpmSantim: 4000,
     flatFeeSantim: 0,
     minViews: 500,

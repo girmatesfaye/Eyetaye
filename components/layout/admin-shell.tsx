@@ -17,6 +17,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
+import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
 import { cn } from "@/lib/utils";
 
 const adminLinks = [
@@ -45,12 +46,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </span>
           </button>
         </div>
-        <Link href="/admin" className={cn("flex items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label="KlipET admin workspace">
-          <span className="grid size-10 place-items-center rounded-xl bg-brand text-on-brand">
-            <LayoutDashboard className="size-5" aria-hidden="true" />
-          </span>
+        <Link href="/admin" className={cn("flex items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label="EYETAYE admin workspace">
+          <EyetayeIcon className="size-10" />
           <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}>
-            <span className="block truncate text-lg font-bold">KlipET</span>
+            <span className="block truncate font-[var(--font-heading)] text-lg font-bold">EYETAYE</span>
             <span className="block text-xs text-copy-muted">Admin workspace</span>
           </span>
         </Link>

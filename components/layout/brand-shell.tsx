@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
+import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
 import { cn } from "@/lib/utils";
 
 const brandLinks = [
@@ -40,8 +41,8 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
           </button>
         </div>
         <Link href="/brand" className={cn("flex min-w-0 items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label={`${brandName} workspace`}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-on-brand"><Building2 className="size-5" aria-hidden="true" /></span>
-          <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}><span className="block truncate text-lg font-bold">KlipET</span><span className="block truncate text-xs text-copy-muted">Brand workspace</span></span>
+          <EyetayeIcon className="size-10" />
+          <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}><span className="block truncate font-[var(--font-heading)] text-lg font-bold">EYETAYE</span><span className="block truncate text-xs text-copy-muted">Business workspace</span></span>
         </Link>
         <nav aria-label="Brand navigation" className="mt-6 space-y-1">
           {brandLinks.map(({ href, label, icon: Icon }) => {

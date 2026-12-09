@@ -170,7 +170,7 @@ export function buildReconciliationCsv(params: {
   const summary = summarizeLedgerEntries(params.entries);
   const lines: string[] = [];
 
-  lines.push(csvRow(["KlipET Ledger Reconciliation Export"]));
+  lines.push(csvRow(["EYETAYE Ledger Reconciliation Export"]));
   lines.push(csvRow(["Date Filter From", params.from ?? "ALL", "Date Filter To", params.to ?? "ALL"]));
   lines.push("");
 

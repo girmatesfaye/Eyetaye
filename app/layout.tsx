@@ -1,26 +1,63 @@
-
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic, Space_Grotesk } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
 
-const appUrl = process.env.APP_URL?.trim() || "http://localhost:3000";
+const appUrl = process.env.APP_URL?.trim() || "https://eyetaye.com";
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0C" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
+  applicationName: "EYETAYE",
   title: {
-    default: "KlipET — Ethiopian Creator Clipping Marketplace",
-    template: "%s | KlipET",
+    default: "EYETAYE — Your Perspective. Your Influence.",
+    template: "%s | EYETAYE",
   },
   description:
-    "Connect Ethiopian creators with brands. Submit TikTok, Instagram Reels, and YouTube Shorts clips and earn ETB payouts via Telebirr.",
+    "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+  openGraph: {
+    type: "website",
+    siteName: "EYETAYE",
+    title: "EYETAYE — Your Perspective. Your Influence.",
+    description:
+      "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EYETAYE — Your Perspective. Your Influence.",
+    description:
+      "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+  },
+  icons: {
+    icon: [
+      { url: "/brand/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/brand/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
-const plusJakarta = Plus_Jakarta_Sans({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-space-grotesk",
 });
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
+const notoSansEthiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  variable: "--font-noto-ethiopic",
+});
+
 const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
@@ -31,7 +68,12 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(plusJakarta.variable, jetBrainsMono.variable)}
+      className={cn(
+        spaceGrotesk.variable,
+        inter.variable,
+        notoSansEthiopic.variable,
+        jetBrainsMono.variable,
+      )}
     >
       <body className="font-sans">
         <ThemeProvider>{children}</ThemeProvider>

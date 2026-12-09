@@ -62,6 +62,8 @@ export default async function EditBrandCampaignPage(props: {
       <BrandCampaignForm
         initial={initial}
         mode="edit"
+        platformFeePercent={detail.platformFeePercent}
+        isFeeLocked={detail.isFeeLocked}
         submitLabel={
           detail.stage === "CHANGES_REQUESTED"
             ? "Save & resubmit for review"

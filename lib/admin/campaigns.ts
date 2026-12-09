@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 import { CampaignReviewStatus, CampaignStatus, LedgerEntryType, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
+import { getBrandServiceFeePercent } from "@/lib/system-settings";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
 const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
@@ -113,6 +115,7 @@ export async function createAdminCampaign(input: z.infer<typeof createCampaignSc
   if (!brand) throw new CampaignOperationError("Brand not found.", 404);
 
   const { brandId, rightsConfirmed, ...fields } = input;
+  const platformFeePercent = await getBrandServiceFeePercent();
   const campaign = await prisma.campaign.create({
     data: {
       ...fields,
@@ -120,6 +123,7 @@ export async function createAdminCampaign(input: z.infer<typeof createCampaignSc
       brandId,
       status: CampaignStatus.DRAFT,
       reviewStatus: CampaignReviewStatus.SUBMITTED,
+      platformFeePercent,
       submittedById: userId,
       rightsConfirmedAt: rightsConfirmed ? new Date() : null,
       depositRefCode: `KLP-${randomBytes(5).toString("hex").toUpperCase()}`,
@@ -191,6 +195,7 @@ export async function verifyAdminDeposit(
   input: z.infer<typeof verifyDepositSchema>,
   adminId: string,
 ) {
+  const liveFeePercent = await getBrandServiceFeePercent();
   try {
     return await prisma.$transaction(async (transaction) => {
       const campaign = await transaction.campaign.findUnique({ where: { id } });
@@ -210,6 +215,31 @@ export async function verifyAdminDeposit(
           return { entry: existing, alreadyVerified: true };
         }
         throw new CampaignOperationError("This deposit reference has already been used.", 409);
+      }
+
+      const priorFunding = await transaction.ledgerEntry.findFirst({
+        where: {
+          campaignId: id,
+          entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
+        },
+        select: { id: true },
+      });
+
+      const feeDecision = resolveCampaignFeeOnLockEvent(
+        {
+          status: campaign.status,
+          reviewStatus: campaign.reviewStatus,
+          hasExistingFunding: Boolean(priorFunding),
+          currentFeePercent: campaign.platformFeePercent,
+        },
+        liveFeePercent,
+      );
+
+      if (feeDecision.didLockNow) {
+        await transaction.campaign.update({
+          where: { id },
+          data: { platformFeePercent: feeDecision.platformFeePercent },
+        });
       }
 
       const entry = await transaction.ledgerEntry.create({
@@ -235,6 +265,7 @@ export async function verifyAdminDeposit(
 }
 
 export async function publishAdminCampaign(id: string) {
+  const liveFeePercent = await getBrandServiceFeePercent();
   const campaign = await prisma.$transaction(async (transaction) => {
     const current = await transaction.campaign.findUnique({ where: { id } });
     if (!current) throw new CampaignOperationError("Campaign not found.", 404);
@@ -274,12 +305,31 @@ export async function publishAdminCampaign(id: string) {
 
     if (current.status === CampaignStatus.LIVE) return current;
 
+    const feeDecision = resolveCampaignFeeOnLockEvent(
+      {
+        status: current.status,
+        reviewStatus: current.reviewStatus,
+        hasExistingFunding: Boolean(verifiedFunding),
+        currentFeePercent: current.platformFeePercent,
+      },
+      liveFeePercent,
+    );
+
     const result = await transaction.campaign.updateMany({
       where: { id, status: CampaignStatus.DRAFT, reviewStatus: CampaignReviewStatus.APPROVED },
-      data: { status: CampaignStatus.LIVE },
+      data: {
+        status: CampaignStatus.LIVE,
+        ...(feeDecision.didLockNow
+          ? { platformFeePercent: feeDecision.platformFeePercent }
+          : {}),
+      },
     });
     if (result.count !== 1) throw new CampaignOperationError("Campaign state changed. Reload and try again.", 409);
-    return { ...current, status: CampaignStatus.LIVE };
+    return {
+      ...current,
+      status: CampaignStatus.LIVE,
+      platformFeePercent: feeDecision.platformFeePercent,
+    };
   });
 
   return campaign;

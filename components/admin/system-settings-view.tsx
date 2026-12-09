@@ -4,6 +4,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  SYSCODES,
+  VALID_BRAND_SERVICE_FEE_PERCENTS,
+} from "@/lib/system-settings-shared";
 
 export interface AdminSettingItem {
   syscode: string;
@@ -22,9 +26,9 @@ export function SystemSettingsView({
   const [settings, setSettings] = useState<AdminSettingItem[]>(initialSettings);
   const [savingCode, setSavingCode] = useState<string | null>(null);
 
-  // Toggles a setting between "1" and "0" via PATCH /api/admin/settings/[syscode].
-  async function handleToggle(item: AdminSettingItem) {
-    const nextValue = item.value === "1" ? "0" : "1";
+  // Sends a PATCH update for any registered setting value and updates local state.
+  async function updateSettingValue(item: AdminSettingItem, nextValue: string) {
+    if (nextValue === item.value) return;
     setSavingCode(item.syscode);
 
     try {
@@ -49,9 +53,14 @@ export function SystemSettingsView({
           row.syscode === item.syscode ? payload.setting! : row,
         ),
       );
-      toast.success(
-        `${item.syscode} set to ${nextValue === "1" ? "ON (1)" : "OFF (0)"}.`,
-      );
+
+      if (item.syscode === SYSCODES.BRAND_SERVICE_FEE_PERCENT) {
+        toast.success(`${item.syscode} set to ${nextValue}%.`);
+      } else {
+        toast.success(
+          `${item.syscode} set to ${nextValue === "1" ? "ON (1)" : "OFF (0)"}.`,
+        );
+      }
     } catch {
       toast.error("Network error while updating setting.");
     } finally {
@@ -62,8 +71,15 @@ export function SystemSettingsView({
   return (
     <div className="space-y-4">
       {settings.map((item) => {
+        const isFeeRate = item.syscode === SYSCODES.BRAND_SERVICE_FEE_PERCENT;
         const isEnabled = item.value === "1";
         const isSaving = savingCode === item.syscode;
+        const badgeLabel = isFeeRate
+          ? `${item.value}%`
+          : isEnabled
+            ? "ON (1)"
+            : "OFF (0)";
+        const isHighlighted = isFeeRate ? item.value !== "0" : isEnabled;
 
         return (
           <div
@@ -77,12 +93,12 @@ export function SystemSettingsView({
                 </code>
                 <span
                   className={
-                    isEnabled
+                    isHighlighted
                       ? "rounded-full bg-brand-dim px-2.5 py-0.5 text-xs font-semibold text-brand"
                       : "rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-copy-muted"
                   }
                 >
-                  {isEnabled ? "ON (1)" : "OFF (0)"}
+                  {badgeLabel}
                 </span>
               </div>
               <p className="text-sm text-copy-secondary">{item.description}</p>
@@ -92,24 +108,51 @@ export function SystemSettingsView({
                 </p>
               ) : (
                 <p className="text-xs text-copy-muted">
-                  Not yet saved in database (using safe default 0).
+                  Not yet saved in database (using safe default{" "}
+                  {isFeeRate ? "0%" : "0"}).
                 </p>
               )}
             </div>
 
-            <Button
-              type="button"
-              variant={isEnabled ? "outline" : "default"}
-              disabled={isSaving}
-              onClick={() => handleToggle(item)}
-              className="shrink-0"
-            >
-              {isSaving
-                ? "Saving..."
-                : isEnabled
-                  ? "Turn OFF (0)"
-                  : "Turn ON (1)"}
-            </Button>
+            {isFeeRate ? (
+              <div
+                className="flex shrink-0 items-center gap-1.5"
+                role="group"
+                aria-label="Brand service fee rate"
+              >
+                {VALID_BRAND_SERVICE_FEE_PERCENTS.map((rate) => {
+                  const isActive = item.value === rate;
+                  return (
+                    <Button
+                      key={rate}
+                      type="button"
+                      size="sm"
+                      variant={isActive ? "default" : "outline"}
+                      disabled={isSaving}
+                      onClick={() => updateSettingValue(item, rate)}
+                    >
+                      {rate}%
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant={isEnabled ? "outline" : "default"}
+                disabled={isSaving}
+                onClick={() =>
+                  updateSettingValue(item, isEnabled ? "0" : "1")
+                }
+                className="shrink-0"
+              >
+                {isSaving
+                  ? "Saving..."
+                  : isEnabled
+                    ? "Turn OFF (0)"
+                    : "Turn ON (1)"}
+              </Button>
+            )}
           </div>
         );
       })}

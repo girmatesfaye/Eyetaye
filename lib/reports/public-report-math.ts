@@ -60,6 +60,7 @@ export interface PublicCampaignReport {
   financials: {
     creatorPayoutsSantim: number;
     platformFeeSantim: number;
+    platformFeePercent: number;
     unspentRefundSantim: number | null;
     depositedSantim: number;
     isSettled: boolean;
@@ -88,6 +89,7 @@ export function buildPublicCampaignReport(input: {
   endsAt: Date;
   budgetSantim: number;
   spentSantim: number;
+  platformFeePercent: number;
   cpmSantim: number | null;
   flatFeeSantim: number;
   minViews: number;
@@ -208,6 +210,7 @@ export function buildPublicCampaignReport(input: {
     financials: {
       creatorPayoutsSantim,
       platformFeeSantim,
+      platformFeePercent: input.platformFeePercent,
       unspentRefundSantim: isClosed ? brandRefundSantim : null,
       depositedSantim: depositedSantim > 0 ? depositedSantim : budgetSantim,
       isSettled: isClosed,

@@ -29,7 +29,7 @@
 - **Entry types:**
   - `BRAND_DEPOSIT` (+): Verified bank deposit funding a campaign.
   - `CREATOR_EARNING` (+): Settled earnings credited to a creator at campaign close.
-  - `PLATFORM_FEE` (+): 10% of total spent campaign budget credited to platform revenue.
+  - `PLATFORM_FEE` (+): Configured `platformFeePercent` (`0%`, `5%`, or `10%`) of settled creator payouts credited to platform revenue when greater than zero.
   - `BRAND_REFUND` (-): Unspent campaign budget returned to the brand at close.
   - `PAYOUT_DEBIT` (-): Immediate balance lock when a creator requests a withdrawal (`>= 20000` santim).
   - `PAYOUT_REVERSAL` (+): Automatic refund to creator balance if an admin marks a withdrawal `FAILED`.

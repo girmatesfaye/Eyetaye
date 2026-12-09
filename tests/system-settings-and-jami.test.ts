@@ -7,6 +7,8 @@ import {
   verifyJamiWebhookSignature,
 } from "../lib/payments/jami";
 import {
+  isValidSettingValue,
+  parseBrandServiceFeePercent,
   SYSCODES,
   SYSTEM_SETTING_DEFINITIONS,
 } from "../lib/system-settings";
@@ -15,6 +17,28 @@ test("SYSTEM_SETTING_DEFINITIONS registers JAMI_BRAND_CHECKOUT_ENABLED with defa
   const def = SYSTEM_SETTING_DEFINITIONS[SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED];
   assert.equal(def.syscode, "JAMI_BRAND_CHECKOUT_ENABLED");
   assert.equal(def.defaultValue, "0");
+});
+
+test("BRAND_SERVICE_FEE_PERCENT defaults to 0, accepts 0/5/10, and fails closed on invalid values", () => {
+  const def = SYSTEM_SETTING_DEFINITIONS[SYSCODES.BRAND_SERVICE_FEE_PERCENT];
+  assert.equal(def.syscode, "BRAND_SERVICE_FEE_PERCENT");
+  assert.equal(def.defaultValue, "0");
+
+  assert.equal(parseBrandServiceFeePercent("0"), 0);
+  assert.equal(parseBrandServiceFeePercent("5"), 5);
+  assert.equal(parseBrandServiceFeePercent("10"), 10);
+  assert.equal(parseBrandServiceFeePercent(undefined), 0);
+  assert.equal(parseBrandServiceFeePercent(null), 0);
+  assert.equal(parseBrandServiceFeePercent("1"), 0);
+  assert.equal(parseBrandServiceFeePercent("15"), 0);
+  assert.equal(parseBrandServiceFeePercent("invalid"), 0);
+
+  assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "0"), true);
+  assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "5"), true);
+  assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "10"), true);
+  assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "1"), false);
+  assert.equal(isValidSettingValue(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED, "1"), true);
+  assert.equal(isValidSettingValue(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED, "5"), false);
 });
 
 test("isJamiLiveToken distinguishes live and sandbox tokens", () => {

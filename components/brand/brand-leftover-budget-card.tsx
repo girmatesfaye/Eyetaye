@@ -126,7 +126,7 @@ export function BrandLeftoverBudgetCard({
             {formatEtb(brandRefundSantim ?? 0)}
           </p>
           <p className="mt-1 text-xs text-copy-secondary">
-            Keep 100% as Klipet Brand Credit for your next campaign, or request a manual bank refund.
+            Keep 100% as EYETAYE Brand Credit for your next campaign, or request a manual bank refund.
           </p>
         </div>
         <span className="rounded-full border border-brand/30 bg-brand-dim px-2.5 py-1 text-xs font-semibold text-brand">

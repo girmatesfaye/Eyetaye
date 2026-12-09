@@ -282,7 +282,7 @@ export function ProfileSettings({
               {portfolioHandle && (
                 <Link
                   href={`/u/${encodeURIComponent(portfolioHandle)}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-bold text-[#1B2E1E] transition-opacity hover:opacity-90"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-bold text-[#252A34] transition-opacity hover:opacity-90"
                 >
                   Public portfolio
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />

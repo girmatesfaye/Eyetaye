@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   Calendar,
   Check,
@@ -44,11 +45,11 @@ const CAMPAIGN_TYPES: {
   tagline: string;
   icon: typeof Scissors;
 }[] = [
-  { value: "CLIPPING", label: "Clipping", tagline: "Podcast, stream & interview highlights", icon: Scissors },
-  { value: "MUSIC", label: "Music", tagline: "Track & sound promotion in shorts", icon: Music2 },
-  { value: "LOGO", label: "Logo", tagline: "Edits featuring your brand watermark", icon: Stamp },
-  { value: "UGC", label: "UGC", tagline: "Creator-filmed demos & reviews", icon: Video },
-];
+    { value: "CLIPPING", label: "Clipping", tagline: "Podcast, stream & interview highlights", icon: Scissors },
+    { value: "MUSIC", label: "Music", tagline: "Track & sound promotion in shorts", icon: Music2 },
+    { value: "LOGO", label: "Logo", tagline: "Edits featuring your brand watermark", icon: Stamp },
+    { value: "UGC", label: "UGC", tagline: "Creator-filmed demos & reviews", icon: Video },
+  ];
 
 const BRIEF_TEMPLATES: { label: string; text: string }[] = [
   {
@@ -175,10 +176,14 @@ function Field({
 export function BrandCampaignForm({
   initial,
   mode,
+  platformFeePercent = 0,
+  isFeeLocked = false,
   submitLabel = "Save & submit for review",
 }: {
   initial?: BrandCampaignFormInitial;
   mode: "create" | "edit";
+  platformFeePercent?: number;
+  isFeeLocked?: boolean;
   submitLabel?: string;
 }) {
   const router = useRouter();
@@ -203,7 +208,7 @@ export function BrandCampaignForm({
           setWalletBalanceSantim(json.balanceSantim);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [mode]);
 
   async function handleBlobUpload(kind: "assets" | "cover", file: File | undefined) {
@@ -355,10 +360,21 @@ export function BrandCampaignForm({
             body: JSON.stringify({ rightsConfirmed: payload.rightsConfirmed }),
           },
         );
-        const submitJson = (await submitRes.json()) as { error?: string };
+        const submitJson = (await submitRes.json()) as {
+          error?: string;
+          campaign?: { platformFeePercent?: number };
+        };
         if (!submitRes.ok) {
           throw new Error(
             submitJson.error || "Draft saved, but submission for review failed.",
+          );
+        }
+        if (
+          typeof submitJson.campaign?.platformFeePercent === "number" &&
+          submitJson.campaign.platformFeePercent !== platformFeePercent
+        ) {
+          toast.info(
+            `Campaign submitted. Platform service fee locked at ${submitJson.campaign.platformFeePercent}%.`,
           );
         }
       }
@@ -381,10 +397,16 @@ export function BrandCampaignForm({
     const budgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
     const cpmSantim = parseEtbToSantim(form.cpmEtb) ?? 0;
     const flatSantim = parseEtbToSantim(form.flatFeeEtb) ?? 0;
-    const maxCreatorPool = Math.floor((budgetSantim * 10) / 11);
+    const safeFeePercent = Math.max(0, Math.floor(platformFeePercent));
+    const maxCreatorPool = Math.floor(
+      (budgetSantim * 100) / (100 + safeFeePercent),
+    );
     const maxPlatformFee = Math.max(0, budgetSantim - maxCreatorPool);
     const estViews =
       cpmSantim > 0 ? Math.floor((maxCreatorPool / cpmSantim) * 1000) : null;
+    const creatorPoolPct =
+      budgetSantim > 0 ? (maxCreatorPool / budgetSantim) * 100 : 100;
+    const feeBarPct = Math.max(0, 100 - creatorPoolPct);
     return {
       budgetSantim,
       cpmSantim,
@@ -392,8 +414,10 @@ export function BrandCampaignForm({
       maxCreatorPool,
       maxPlatformFee,
       estViews,
+      creatorPoolPct,
+      feeBarPct,
     };
-  }, [form.budgetEtb, form.cpmEtb, form.flatFeeEtb]);
+  }, [form.budgetEtb, form.cpmEtb, form.flatFeeEtb, platformFeePercent]);
 
   const readiness = [
     {
@@ -1160,7 +1184,7 @@ export function BrandCampaignForm({
                   />
                   <span>
                     I confirm that our brand owns or holds full commercial license rights to all media,
-                    music, logos, and brand assets provided for this campaign, and authorizes KlipET
+                    music, logos, and brand assets provided for this campaign, and authorizes EYETAYE
                     creators to edit and publish derivative clips on social platforms.
                   </span>
                 </label>
@@ -1243,7 +1267,7 @@ export function BrandCampaignForm({
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#386641] to-[#1B2E1E] text-white/85">
+                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#252A34] to-[#0A0A0C] text-white/90">
                   <SelectedTypeIcon className="size-8" aria-hidden="true" />
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
                     <ImageIcon className="size-3" aria-hidden="true" />
@@ -1255,7 +1279,7 @@ export function BrandCampaignForm({
                 <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
                   {form.type}
                 </span>
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#1B2E1E]">
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#252A34]">
                   Live preview
                 </span>
               </div>
@@ -1333,8 +1357,16 @@ export function BrandCampaignForm({
 
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-subtle">
               <div className="flex h-full w-full">
-                <div className="h-full bg-brand" style={{ width: "90.9%" }} />
-                <div className="h-full bg-amber-500/70" style={{ width: "9.1%" }} />
+                <div
+                  className="h-full bg-brand"
+                  style={{ width: `${estimator.creatorPoolPct}%` }}
+                />
+                {estimator.feeBarPct > 0 ? (
+                  <div
+                    className="h-full bg-amber-500/70"
+                    style={{ width: `${estimator.feeBarPct}%` }}
+                  />
+                ) : null}
               </div>
             </div>
 
@@ -1351,13 +1383,18 @@ export function BrandCampaignForm({
               <div className="flex items-center justify-between">
                 <dt className="flex items-center gap-1.5 text-copy-muted">
                   <span className="size-2 rounded-full bg-amber-500/70" aria-hidden="true" />
-                  10% platform fee (on spend)
+                  {platformFeePercent}% platform fee (on creator payouts)
                 </dt>
                 <dd className="font-mono font-semibold tabular-nums text-copy-secondary">
                   {formatEtb(estimator.maxPlatformFee)}
                 </dd>
               </div>
             </dl>
+            <p className="text-[11px] text-copy-muted">
+              {isFeeLocked
+                ? `Locked service fee: ${platformFeePercent}% of settled creator payouts.`
+                : `Current fee: ${platformFeePercent}% (locked when submitted).`}
+            </p>
           </div>
 
           <div className="space-y-2.5 rounded-2xl border border-surface-border bg-surface p-5">

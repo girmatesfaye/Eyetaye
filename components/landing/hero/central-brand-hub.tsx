@@ -1,11 +1,11 @@
-import { Video } from "lucide-react";
+import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
 
 interface CentralBrandHubProps {
   compact?: boolean;
 }
 
 /**
- * Central KlipET brand element with subtle glowing layers and concentric decorative rings.
+ * Central EYETAYE brand element with subtle glowing layers and concentric decorative rings.
  */
 export function CentralBrandHub({ compact = false }: CentralBrandHubProps) {
   return (
@@ -19,15 +19,14 @@ export function CentralBrandHub({ compact = false }: CentralBrandHubProps) {
       <span className="kh-hub-ring kh-hub-ring-mid" />
       <span className="kh-hub-ring kh-hub-ring-inner" />
 
-      {/* Core KlipET emblem */}
+      {/* Core EYETAYE emblem */}
       <div className="kh-hub-core">
         <span className="kh-hub-logo-mark">
-          <Video className={compact ? "size-5" : "size-7"} />
+          <EyetayeIcon className={compact ? "size-7" : "size-10"} />
         </span>
-        <span className="kh-hub-wordmark">KlipET</span>
-        {!compact && <span className="kh-hub-tagline">Creator Engine</span>}
+        <span className="kh-hub-wordmark">EYETAYE</span>
+        {!compact && <span className="kh-hub-tagline" lang="am">እይታዬ</span>}
       </div>
     </div>
   );
 }
-
