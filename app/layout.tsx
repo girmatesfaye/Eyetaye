@@ -3,6 +3,7 @@ import "./globals.css";
 import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic, Space_Grotesk } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 
 const appUrl = process.env.APP_URL?.trim() || "https://eyetaye.com";
 
@@ -76,7 +77,10 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       )}
     >
       <body className="font-sans">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <Toaster richColors position="top-right" />
+        </ThemeProvider>
       </body>
     </html>
   );

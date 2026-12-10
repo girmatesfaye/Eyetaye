@@ -6,6 +6,7 @@ export interface BrandCampaignFormInitial {
   title: string;
   brief: string;
   assetsUrl: string;
+  exampleVideoUrl: string;
   coverImageUrl: string;
   type: CampaignType;
   moderationMode: ModerationMode;
@@ -15,7 +16,6 @@ export interface BrandCampaignFormInitial {
   minViews: string;
   capPerPostEtb: string;
   capPerCreatorEtb: string;
-  minEtSharePct: string;
   maxSubsPerDay: string;
   categories: string;
   languages: string;
@@ -36,6 +36,7 @@ export function createEmptyBrandCampaignForm(): BrandCampaignFormInitial {
     title: "",
     brief: "",
     assetsUrl: "",
+    exampleVideoUrl: "",
     coverImageUrl: "",
     type: "CLIPPING",
     moderationMode: "MANUAL",
@@ -45,7 +46,6 @@ export function createEmptyBrandCampaignForm(): BrandCampaignFormInitial {
     minViews: "1000",
     capPerPostEtb: "",
     capPerCreatorEtb: "",
-    minEtSharePct: "0",
     maxSubsPerDay: "",
     categories: "",
     languages: "Amharic, English",
@@ -62,6 +62,7 @@ export function formFromBrandCampaign(campaign: {
   title: string;
   brief: string;
   assetsUrl: string | null;
+  exampleVideoUrl?: string | null;
   coverImageUrl: string | null;
   type: CampaignType;
   moderationMode: ModerationMode;
@@ -71,7 +72,6 @@ export function formFromBrandCampaign(campaign: {
   minViews: number;
   capPerPostSantim: number | null;
   capPerCreatorSantim: number | null;
-  minEtSharePct: number;
   maxSubsPerDay: number | null;
   categories: string[];
   languages: string[];
@@ -86,6 +86,7 @@ export function formFromBrandCampaign(campaign: {
     title: campaign.title,
     brief: campaign.brief,
     assetsUrl: campaign.assetsUrl ?? "",
+    exampleVideoUrl: campaign.exampleVideoUrl ?? "",
     coverImageUrl: campaign.coverImageUrl ?? "",
     type: campaign.type,
     moderationMode: campaign.moderationMode,
@@ -97,7 +98,6 @@ export function formFromBrandCampaign(campaign: {
       campaign.capPerPostSantim === null ? "" : formatEtbInput(campaign.capPerPostSantim),
     capPerCreatorEtb:
       campaign.capPerCreatorSantim === null ? "" : formatEtbInput(campaign.capPerCreatorSantim),
-    minEtSharePct: String(campaign.minEtSharePct),
     maxSubsPerDay: campaign.maxSubsPerDay === null ? "" : String(campaign.maxSubsPerDay),
     categories: campaign.categories.join(", "),
     languages: campaign.languages.join(", "),

@@ -28,7 +28,6 @@ export const publicCampaignSelect = {
   cpmSantim: true,
   flatFeeSantim: true,
   capPerPostSantim: true,
-  minEtSharePct: true,
   endsAt: true,
   createdAt: true,
   isFeatured: true,
@@ -39,10 +38,10 @@ const publicCampaignDetailSelect = {
   ...publicCampaignSelect,
   brief: true,
   assetsUrl: true,
+  exampleVideoUrl: true,
   minViews: true,
   capPerPostSantim: true,
   capPerCreatorSantim: true,
-  minEtSharePct: true,
   maxSubsPerDay: true,
   dosRules: true,
   dontsRules: true,
@@ -156,7 +155,7 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
       })
     : Promise.resolve(undefined);
 
-  const [campaign, mySubmissions, topClips] = await Promise.all([
+  const [campaign, mySubmissions, topClips, submissionStats] = await Promise.all([
     prisma.campaign.findFirst({
       where: { id, ...publicCampaignAvailabilityWhere(new Date()) },
       select: publicCampaignDetailSelect,
@@ -178,14 +177,27 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
         finalViews: true,
       },
     }),
+    prisma.submission.groupBy({
+      by: ["userId"],
+      where: {
+        campaignId: id,
+        status: { not: "REJECTED" },
+      },
+      _count: { _all: true },
+    }),
   ]);
   if (!campaign) return null;
 
   const availableCampaign = withRemainingBudget(campaign);
   if (availableCampaign.remainingBudgetSantim <= 0) return null;
 
+  const creatorCount = submissionStats.length;
+  const postCount = submissionStats.reduce((sum, row) => sum + row._count._all, 0);
+
   return {
     ...availableCampaign,
+    creatorCount,
+    postCount,
     topClips,
     ...(creatorId ? { mySubmissions } : {}),
   };

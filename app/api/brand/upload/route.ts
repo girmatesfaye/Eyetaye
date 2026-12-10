@@ -11,6 +11,14 @@ const ALLOWED_COVER_TYPES = new Set([
   "image/webp",
   "image/gif",
 ]);
+// Allowed MIME types for uploaded manual transfer receipt images and PDFs.
+const ALLOWED_RECEIPT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+]);
 
 function sanitizeFilename(name: string): string {
   const base = name.split(/[/\\]/).pop() ?? "file";
@@ -43,7 +51,8 @@ export async function POST(request: Request) {
 
   const file = formData.get("file");
   const kindRaw = formData.get("kind");
-  const kind = kindRaw === "cover" ? "cover" : "assets";
+  // Support cover images, campaign asset packs, and manual transfer receipt uploads.
+  const kind = kindRaw === "cover" ? "cover" : kindRaw === "receipt" ? "receipt" : "assets";
 
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "A non-empty file is required." }, { status: 400 });
@@ -59,6 +68,20 @@ export async function POST(request: Request) {
     if (file.size > MAX_COVER_BYTES) {
       return NextResponse.json(
         { error: "Cover image must be 5 MB or smaller." },
+        { status: 400 },
+      );
+    }
+  } else if (kind === "receipt") {
+    // Validate receipt file type and 5 MB size cap for manual transfer proof uploads.
+    if (!ALLOWED_RECEIPT_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Receipt must be PNG, JPG, WebP, GIF, or PDF." },
+        { status: 400 },
+      );
+    }
+    if (file.size > MAX_COVER_BYTES) {
+      return NextResponse.json(
+        { error: "Receipt file must be 5 MB or smaller." },
         { status: 400 },
       );
     }

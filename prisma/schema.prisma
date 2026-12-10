@@ -107,6 +107,14 @@ enum AppealStatus {
   OVERRULED
 }
 
+// Tracks the lifecycle state of a brand-submitted manual bank transfer proof.
+enum ManualTransferProofStatus {
+  SUBMITTED
+  NEEDS_CLARIFICATION
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id                      String                   @id @default(cuid())
   email                   String?                  @unique
@@ -148,25 +156,30 @@ model User {
   submittedCampaigns      Campaign[]               @relation("CampaignSubmitter")
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  // Relations for manual transfer proofs submitted by brand users and reviewed by admins.
+  submittedTransferProofs ManualTransferProof[]    @relation("TransferProofSubmitter")
+  reviewedTransferProofs  ManualTransferProof[]    @relation("TransferProofReviewer")
 
   @@index([referredByUserId])
 }
 
 model Brand {
-  id             String            @id @default(cuid())
-  name           String
-  website        String?
-  isAgency       Boolean           @default(false)
-  logoUrl        String?
-  industry       String?
-  referralSource String?
-  createdAt      DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id                 String                   @id @default(cuid())
+  name               String
+  website            String?
+  isAgency           Boolean                  @default(false)
+  logoUrl            String?
+  industry           String?
+  referralSource     String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
   memberships        BrandMembership[]
   campaigns          Campaign[]
   ledgerEntries      LedgerEntry[]
   walletTransactions BrandWalletTransaction[]
   refundRequests     BrandRefundRequest[]
+  // Manual bank transfer proofs submitted under this brand workspace.
+  transferProofs     ManualTransferProof[]
 }
 
 model BrandMembership {
@@ -202,16 +215,17 @@ model SocialAccount {
 }
 
 model Campaign {
-  id                  String               @id @default(cuid())
+  id                  String                   @id @default(cuid())
   brandId             String
   title               String
   brief               String
   assetsUrl           String?
+  exampleVideoUrl     String?
   coverImageUrl       String?
   type                CampaignType
-  status              CampaignStatus       @default(DRAFT)
-  moderationMode      ModerationMode       @default(MANUAL)
-  reviewStatus        CampaignReviewStatus @default(DRAFT)
+  status              CampaignStatus           @default(DRAFT)
+  moderationMode      ModerationMode           @default(MANUAL)
+  reviewStatus        CampaignReviewStatus     @default(DRAFT)
   reviewNote          String?
   reviewedAt          DateTime?
   closedAt            DateTime?
@@ -219,36 +233,37 @@ model Campaign {
   reviewedById        String?
   submittedById       String?
   budgetSantim        Int
-  spentSantim         Int                  @default(0)
-  platformFeePercent  Int                  @default(10)
+  spentSantim         Int                      @default(0)
+  platformFeePercent  Int                      @default(10)
   cpmSantim           Int?
-  flatFeeSantim       Int                  @default(0)
+  flatFeeSantim       Int                      @default(0)
   minViews            Int
   capPerPostSantim    Int?
   capPerCreatorSantim Int?
-  minEtSharePct       Int                  @default(0)
   maxSubsPerDay       Int?
-  categories          String[]             @default([])
-  languages           String[]             @default([])
-  platforms           SocialPlatform[]     @default([])
-  dosRules            String[]             @default([])
-  dontsRules          String[]             @default([])
-  depositRefCode      String               @unique
-  publicReportToken   String               @unique
+  categories          String[]                 @default([])
+  languages           String[]                 @default([])
+  platforms           SocialPlatform[]         @default([])
+  dosRules            String[]                 @default([])
+  dontsRules          String[]                 @default([])
+  depositRefCode      String                   @unique
+  publicReportToken   String                   @unique
   rightsConfirmedAt   DateTime?
   lowBudgetAlertedAt  DateTime?
   endsAt              DateTime
-  isFeatured          Boolean              @default(false)
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
-  brand               Brand                @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  reviewedBy          User?                @relation("CampaignReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
-  submittedBy         User?                @relation("CampaignSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  isFeatured          Boolean                  @default(false)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  brand               Brand                    @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  reviewedBy          User?                    @relation("CampaignReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  submittedBy         User?                    @relation("CampaignSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
   submissions         Submission[]
   ledgerEntries       LedgerEntry[]
   walletTransactions  BrandWalletTransaction[]
   refundRequests      BrandRefundRequest[]
   telegramDeliveries  TelegramDelivery[]
+  // Manual bank transfer proofs submitted to fund this campaign.
+  transferProofs      ManualTransferProof[]
 
   @@index([brandId, status])
   @@index([reviewStatus])
@@ -257,30 +272,30 @@ model Campaign {
 }
 
 model Submission {
-  id              String           @id @default(cuid())
-  campaignId      String
-  userId          String
-  socialAccountId String
-  platform        SocialPlatform
-  postUrl         String
-  platformPostId  String?
-  status          SubmissionStatus @default(PENDING_REVIEW)
-  rejectionReason String?
+  id                 String           @id @default(cuid())
+  campaignId         String
+  userId             String
+  socialAccountId    String
+  platform           SocialPlatform
+  postUrl            String
+  platformPostId     String?
+  status             SubmissionStatus @default(PENDING_REVIEW)
+  rejectionReason    String?
   baselineViews      Int?
   latestViews        Int?
   latestViewsAt      DateTime?
   minViewsNotifiedAt DateTime?
   finalViews         Int?
-  etSharePct      Int?
-  payoutSantim    Int?
-  submittedAt     DateTime         @default(now())
-  approvedAt      DateTime?
-  settledAt       DateTime?
-  campaign        Campaign         @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  socialAccount   SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
-  ledgerEntries   LedgerEntry[]
-  appeals         Appeal[]
+  etSharePct         Int?
+  payoutSantim       Int?
+  submittedAt        DateTime         @default(now())
+  approvedAt         DateTime?
+  settledAt          DateTime?
+  campaign           Campaign         @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  socialAccount      SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
+  ledgerEntries      LedgerEntry[]
+  appeals            Appeal[]
 
   @@unique([campaignId, postUrl])
   @@unique([campaignId, platformPostId])
@@ -289,34 +304,62 @@ model Submission {
 }
 
 model LedgerEntry {
-  id             String             @id @default(cuid())
-  brandId        String?
+  id                   String              @id @default(cuid())
+  brandId              String?
   brandRefundRequestId String?
-  actorId        String?
-  campaignId     String?
-  userId         String?
-  submissionId   String?
-  withdrawalId   String?
-  depositRefCode String?            @unique
+  actorId              String?
+  campaignId           String?
+  userId               String?
+  submissionId         String?
+  withdrawalId         String?
+  depositRefCode       String?             @unique
   // JamiDev checkout session and unique order IDs for idempotent webhook settlement.
-  jamiSessionId  String?
-  jamiOrderId    String?            @unique
-  entryType      LedgerEntryType
-  amountSantim   Int
-  note           String?
-  createdAt      DateTime           @default(now())
-  brand          Brand?             @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  brandRefundRequest BrandRefundRequest? @relation(fields: [brandRefundRequestId], references: [id], onDelete: Restrict)
-  campaign       Campaign?          @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  user           User?              @relation(fields: [userId], references: [id], onDelete: Restrict)
-  submission     Submission?        @relation(fields: [submissionId], references: [id], onDelete: Restrict)
-  withdrawal     WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  jamiSessionId        String?
+  jamiOrderId          String?             @unique
+  entryType            LedgerEntryType
+  amountSantim         Int
+  note                 String?
+  createdAt            DateTime            @default(now())
+  brand                Brand?              @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  brandRefundRequest   BrandRefundRequest? @relation(fields: [brandRefundRequestId], references: [id], onDelete: Restrict)
+  campaign             Campaign?           @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user                 User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submission           Submission?         @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  withdrawal           WithdrawalRequest?  @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([brandId])
   @@index([brandRefundRequestId])
   @@index([campaignId])
   @@index([entryType])
+}
+
+// Stores brand-submitted manual transfer proofs with unique bank transaction IDs for trusted admin verification.
+model ManualTransferProof {
+  id                 String                    @id @default(cuid())
+  campaignId         String
+  brandId            String
+  submittedById      String?
+  channel            String
+  bankTransactionId  String                    @unique
+  receiptUrl         String?
+  senderName         String?
+  amountSantim       Int
+  status             ManualTransferProofStatus @default(SUBMITTED)
+  adminNote          String?
+  verificationMethod String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  campaign           Campaign                  @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  brand              Brand                     @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  submittedBy        User?                     @relation("TransferProofSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy         User?                     @relation("TransferProofReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, createdAt])
+  @@index([brandId])
+  @@index([status])
 }
 
 model WithdrawalRequest {
@@ -430,17 +473,17 @@ model ReferralReward {
 
 // Tracks immutable brand credit wallet transactions for leftover campaign budgets, rollovers, and cashouts.
 model BrandWalletTransaction {
-  id           String            @id @default(cuid())
-  brandId      String
-  campaignId   String?
-  type         BrandWalletTxType
-  amountSantim Int
+  id            String            @id @default(cuid())
+  brandId       String
+  campaignId    String?
+  type          BrandWalletTxType
+  amountSantim  Int
   fundingMethod String?
-  note         String?
-  actorId      String?
-  createdAt    DateTime          @default(now())
-  brand        Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  campaign     Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  note          String?
+  actorId       String?
+  createdAt     DateTime          @default(now())
+  brand         Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  campaign      Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([brandId, createdAt])
   @@index([campaignId])

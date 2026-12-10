@@ -18,7 +18,6 @@ test("buildPublicCampaignReport computes exact ledger-backed fee split and unspe
     cpmSantim: 5000,
     flatFeeSantim: 0,
     minViews: 1000,
-    minEtSharePct: 50,
     submissions: [
       {
         id: "sub-1",
@@ -106,7 +105,6 @@ test("buildPublicCampaignReport keeps unspentRefundSantim null while LIVE", () =
     cpmSantim: 4000,
     flatFeeSantim: 2500,
     minViews: 500,
-    minEtSharePct: 0,
     submissions: [
       {
         id: "sub-live-1",
@@ -148,7 +146,6 @@ test("public report recognizes Brand Credit campaign funding without calling it 
     cpmSantim: 4000,
     flatFeeSantim: 0,
     minViews: 500,
-    minEtSharePct: 0,
     submissions: [],
     ledgerEntries: [{ entryType: "BRAND_CREDIT", amountSantim: -500_000 }],
   });

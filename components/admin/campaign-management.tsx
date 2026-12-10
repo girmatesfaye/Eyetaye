@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import {
+  AlertTriangle,
+  ArrowLeft,
+  BellRing,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clipboard,
+  ExternalLink,
   LoaderCircle,
   Pencil,
   Plus,
@@ -12,10 +19,17 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+// Helpers for formatting bank channels, verification methods, and safe receipt URLs.
+import {
+  formatTransferChannelLabel,
+  isSafeHttpUrl,
+  VERIFICATION_METHODS,
+} from "@/lib/brand/transfer-proof";
 import { formatEtb, formatEtbInput } from "@/lib/utils";
 
 type CampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
@@ -46,7 +60,6 @@ type Campaign = {
   minViews: number;
   capPerPostSantim: number | null;
   capPerCreatorSantim: number | null;
-  minEtSharePct: number;
   maxSubsPerDay: number | null;
   categories: string[];
   languages: string[];
@@ -61,6 +74,22 @@ type Campaign = {
   submitter: Person | null;
   submissionCount: number;
   depositVerified: boolean;
+  // Latest manual transfer proof submitted by the brand when trusted manual transfer is enabled.
+  transferProof?: {
+    id: string;
+    channel: string;
+    bankTransactionId: string;
+    receiptUrl: string | null;
+    senderName: string | null;
+    amountSantim: number;
+    status: "SUBMITTED" | "NEEDS_CLARIFICATION" | "VERIFIED" | "REJECTED";
+    adminNote: string | null;
+    verificationMethod: string | null;
+    reviewedByEmail: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+    bankReceiptLookupUrl: string | null;
+  } | null;
 };
 
 type BrandOption = { id: string; name: string };
@@ -79,7 +108,6 @@ type CampaignForm = {
   minViews: string;
   capPerPostEtb: string;
   capPerCreatorEtb: string;
-  minEtSharePct: string;
   maxSubsPerDay: string;
   categories: string;
   languages: string;
@@ -92,10 +120,6 @@ type CampaignForm = {
 
 const controlClass = "mt-1";
 const selectClass = "mt-1 h-9 w-full rounded-lg border border-surface-border bg-base px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand";
-
-function defaultEndDate() {
-  return toLocalInput(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
-}
 
 function toLocalInput(date: Date) {
   const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -117,7 +141,6 @@ function emptyForm(brandId = ""): CampaignForm {
     minViews: "1000",
     capPerPostEtb: "",
     capPerCreatorEtb: "",
-    minEtSharePct: "0",
     maxSubsPerDay: "",
     categories: "",
     languages: "",
@@ -144,7 +167,6 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     minViews: String(campaign.minViews),
     capPerPostEtb: campaign.capPerPostSantim === null ? "" : formatEtbInput(campaign.capPerPostSantim),
     capPerCreatorEtb: campaign.capPerCreatorSantim === null ? "" : formatEtbInput(campaign.capPerCreatorSantim),
-    minEtSharePct: String(campaign.minEtSharePct),
     maxSubsPerDay: campaign.maxSubsPerDay === null ? "" : String(campaign.maxSubsPerDay),
     categories: campaign.categories.join(", "),
     languages: campaign.languages.join(", "),
@@ -170,8 +192,21 @@ async function requestJson(url: string, method: string, body?: unknown) {
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const result = await response.json() as { error?: string };
-  if (!response.ok) throw new Error(result.error ?? "The request could not be completed.");
+  const text = await response.text();
+  let result: { error?: string } = {};
+  if (text) {
+    try {
+      result = JSON.parse(text) as { error?: string };
+    } catch {
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status} ${response.statusText || "Error"}).`);
+      }
+      throw new Error("The server returned an invalid JSON response.");
+    }
+  }
+  if (!response.ok) {
+    throw new Error(result.error ?? `The request could not be completed (${response.status}).`);
+  }
   return result;
 }
 
@@ -195,18 +230,29 @@ function reviewLabel(status: ReviewStatus) {
   return status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function CampaignManagement() {
+export function CampaignManagement({
+  campaignId,
+  trustedManualTransferEnabled = false,
+}: {
+  campaignId?: string;
+  trustedManualTransferEnabled?: boolean;
+} = {}) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [brands, setBrands] = useState<BrandOption[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(campaignId ?? null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "NEEDS_REVIEW" | "PENDING_DEPOSIT" | "LIVE" | "CLOSED">("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<CampaignForm>(emptyForm());
   const [reviewExplanation, setReviewExplanation] = useState("");
   const [depositReference, setDepositReference] = useState("");
   const [depositAmountEtb, setDepositAmountEtb] = useState("");
   const [depositMatched, setDepositMatched] = useState(false);
+  // Tracks selected verification method and clarification/rejection feedback for manual transfer proofs.
+  const [verificationMethod, setVerificationMethod] = useState<string>("BANK_RECEIPT_PORTAL");
+  const [proofReviewNote, setProofReviewNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -216,6 +262,18 @@ export function CampaignManagement() {
 
   async function loadCampaigns() {
     try {
+      if (campaignId) {
+        const response = await requestJson(`/api/admin/campaigns/${campaignId}`, "GET") as {
+          campaign: Campaign;
+        };
+        setCampaigns([response.campaign]);
+        setSelectedId(response.campaign.id);
+        setForm(formFromCampaign(response.campaign));
+        setDepositReference(response.campaign.depositRefCode);
+        setDepositAmountEtb(formatEtbInput(response.campaign.budgetSantim));
+        setError("");
+        return;
+      }
       const response = await requestJson("/api/admin/campaigns", "GET") as {
         campaigns: Campaign[];
         brands: BrandOption[];
@@ -224,7 +282,9 @@ export function CampaignManagement() {
       setBrands(response.brands);
       setError("");
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load campaigns.");
+      const message = loadError instanceof Error ? loadError.message : "Unable to load campaigns.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -232,75 +292,38 @@ export function CampaignManagement() {
 
   useEffect(() => {
     let active = true;
-    void fetch("/api/admin/campaigns")
-      .then(async (response) => {
-        const result = await response.json() as { error?: string; campaigns?: Campaign[]; brands?: BrandOption[] };
-        if (!response.ok) throw new Error(result.error ?? "Unable to load campaigns.");
-        return result;
-      })
-      .then((result) => {
+    const endpoint = campaignId ? `/api/admin/campaigns/${campaignId}` : "/api/admin/campaigns";
+    void requestJson(endpoint, "GET")
+      .then((rawResult) => {
         if (!active) return;
-        setCampaigns(result.campaigns ?? []);
-        setBrands(result.brands ?? []);
+        if (campaignId) {
+          const result = rawResult as { campaign: Campaign };
+          setCampaigns([result.campaign]);
+          setSelectedId(result.campaign.id);
+          setForm(formFromCampaign(result.campaign));
+          setDepositReference(result.campaign.depositRefCode);
+          setDepositAmountEtb(formatEtbInput(result.campaign.budgetSantim));
+        } else {
+          const result = rawResult as { campaigns?: Campaign[]; brands?: BrandOption[] };
+          setCampaigns(result.campaigns ?? []);
+          setBrands(result.brands ?? []);
+        }
         setError("");
       })
       .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load campaigns.");
+        if (!active) return;
+        const message = loadError instanceof Error ? loadError.message : "Unable to load campaigns.";
+        setError(message);
+        toast.error(message);
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-    const needsReviewCount = campaigns.filter((c) => c.status === "DRAFT" && c.reviewStatus === "SUBMITTED").length;
-    const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
-    const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
-    const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
-
-    const filteredCampaigns = campaigns.filter((campaign) => {
-      if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
-        return false;
-      }
-      if (statusFilter === "PENDING_DEPOSIT" && !(campaign.status === "DRAFT" && !campaign.depositVerified)) {
-        return false;
-      }
-      if (statusFilter === "LIVE" && campaign.status !== "LIVE") {
-        return false;
-      }
-      if (statusFilter === "CLOSED" && campaign.status !== "CLOSED" && campaign.status !== "SETTLING") {
-        return false;
-      }
-      const q = searchQuery.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        campaign.title.toLowerCase().includes(q) ||
-        campaign.brand.name.toLowerCase().includes(q) ||
-        (campaign.submitter?.email?.toLowerCase().includes(q) ?? false)
-      );
-    });
 
     return () => {
       active = false;
     };
-  }, []);
-
-  function startCreate() {
-    setSelectedId(null);
-    setForm({ ...emptyForm(brands[0]?.id ?? ""), endsAt: defaultEndDate() });
-    setFormOpen(true);
-    setNotice("");
-    setError("");
-  }
-
-  function selectCampaign(campaign: Campaign) {
-    setSelectedId(campaign.id);
-    setForm(formFromCampaign(campaign));
-    setFormOpen(false);
-    setReviewExplanation("");
-    setDepositReference(campaign.depositRefCode);
-    setDepositAmountEtb(formatEtbInput(campaign.budgetSantim));
-    setDepositMatched(false);
-    setNotice("");
-    setError("");
-  }
+  }, [campaignId]);
 
   function updateForm<K extends keyof CampaignForm>(key: K, value: CampaignForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -328,7 +351,6 @@ export function CampaignManagement() {
         minViews: Number(form.minViews),
         capPerPostSantim: parseEtb(form.capPerPostEtb, "Post cap", true),
         capPerCreatorSantim: parseEtb(form.capPerCreatorEtb, "Creator cap", true),
-        minEtSharePct: Number(form.minEtSharePct),
         maxSubsPerDay: form.maxSubsPerDay ? Number(form.maxSubsPerDay) : null,
         categories: form.categories.split(",").map((value) => value.trim()).filter(Boolean),
         languages: form.languages.split(",").map((value) => value.trim()).filter(Boolean),
@@ -352,11 +374,48 @@ export function CampaignManagement() {
         await requestJson("/api/admin/campaigns", "POST", { ...fullPayload, brandId: form.brandId });
       }
 
-      setNotice(selected ? "Campaign changes saved." : "Campaign created and submitted for review.");
+      const successMessage = selected ? "Campaign changes saved." : "Campaign created and submitted for review.";
+      setNotice(successMessage);
+      toast.success(successMessage);
       setFormOpen(false);
       await loadCampaigns();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save the campaign.");
+      const message = saveError instanceof Error ? saveError.message : "Unable to save the campaign.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Requests clarification or rejects a brand-submitted manual transfer proof with an explanation.
+  async function reviewTransferProof(action: "NEEDS_CLARIFICATION" | "REJECTED") {
+    if (!selected) return;
+    if (proofReviewNote.trim().length < 3) {
+      toast.error("Please enter a short explanation for the brand.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/admin/campaigns/${selected.id}/transfer-proof/review`, "POST", {
+        action,
+        adminNote: proofReviewNote.trim(),
+      });
+      const successMessage =
+        action === "REJECTED"
+          ? "Transfer proof rejected."
+          : "Clarification requested from the brand.";
+      setNotice(successMessage);
+      toast.success(successMessage);
+      setProofReviewNote("");
+      await loadCampaigns();
+    } catch (reviewError) {
+      const message =
+        reviewError instanceof Error ? reviewError.message : "Unable to review transfer proof.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -373,11 +432,15 @@ export function CampaignManagement() {
         explanation: reviewExplanation,
         rightsConfirmed: form.rightsConfirmed,
       });
-      setNotice(`Campaign marked ${reviewLabel(status)}.`);
+      const successMessage = `Campaign marked ${reviewLabel(status)}.`;
+      setNotice(successMessage);
+      toast.success(successMessage);
       setReviewExplanation("");
       await loadCampaigns();
     } catch (reviewError) {
-      setError(reviewError instanceof Error ? reviewError.message : "Unable to review the campaign.");
+      const message = reviewError instanceof Error ? reviewError.message : "Unable to review the campaign.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -394,11 +457,22 @@ export function CampaignManagement() {
       await requestJson(`/api/admin/campaigns/${selected.id}/verify-deposit`, "POST", {
         depositRefCode: depositReference,
         amountSantim,
+        // Attach verification method and proof ID when trusted manual transfer is enabled.
+        ...(trustedManualTransferEnabled
+          ? {
+              verificationMethod,
+              ...(selected.transferProof ? { proofId: selected.transferProof.id } : {}),
+            }
+          : {}),
       });
-      setNotice("Bank deposit verified and recorded in the ledger.");
+      const successMessage = "Bank deposit verified and recorded in the ledger.";
+      setNotice(successMessage);
+      toast.success(successMessage);
       await loadCampaigns();
     } catch (depositError) {
-      setError(depositError instanceof Error ? depositError.message : "Unable to verify the deposit.");
+      const message = depositError instanceof Error ? depositError.message : "Unable to verify the deposit.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -411,10 +485,14 @@ export function CampaignManagement() {
     setNotice("");
     try {
       await requestJson(`/api/admin/campaigns/${selected.id}/publish`, "POST");
-      setNotice("Campaign published. Telegram broadcast is queued.");
+      const successMessage = "Campaign published. Telegram broadcast is queued.";
+      setNotice(successMessage);
+      toast.success(successMessage);
       await loadCampaigns();
     } catch (publishError) {
-      setError(publishError instanceof Error ? publishError.message : "Unable to publish the campaign.");
+      const message = publishError instanceof Error ? publishError.message : "Unable to publish the campaign.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -427,10 +505,14 @@ export function CampaignManagement() {
     setNotice("");
     try {
       await requestJson(`/api/admin/campaigns/${selected.id}/close`, "POST");
-      setNotice("Campaign closed and settlement queued.");
+      const successMessage = "Campaign closed and settlement queued.";
+      setNotice(successMessage);
+      toast.success(successMessage);
       await loadCampaigns();
     } catch (closeError) {
-      setError(closeError instanceof Error ? closeError.message : "Unable to close the campaign.");
+      const message = closeError instanceof Error ? closeError.message : "Unable to close the campaign.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -440,9 +522,12 @@ export function CampaignManagement() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/report/${token}`);
       setNotice("Public report link copied.");
+      toast.success("Public report link copied.");
       setError("");
     } catch {
-      setError("Clipboard access is unavailable in this browser.");
+      const message = "Clipboard access is unavailable in this browser.";
+      setError(message);
+      toast.error(message);
     }
   }
 
@@ -469,22 +554,141 @@ export function CampaignManagement() {
     return (
       campaign.title.toLowerCase().includes(q) ||
       campaign.brand.name.toLowerCase().includes(q) ||
-      (campaign.submitter?.email?.toLowerCase().includes(q) ?? false)
+      (campaign.submitter?.email?.toLowerCase().includes(q) ?? false) ||
+      (campaign.submitter?.telegramUsername?.toLowerCase().includes(q) ?? false)
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredCampaigns.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedCampaigns = filteredCampaigns.slice(startIndex, startIndex + pageSize);
+  const showingFrom = filteredCampaigns.length === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + pageSize, filteredCampaigns.length);
+
+  const pageNumbers: Array<number | "ellipsis"> = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i += 1) pageNumbers.push(i);
+  } else {
+    pageNumbers.push(1);
+    if (safePage > 3) pageNumbers.push("ellipsis");
+    for (let i = Math.max(2, safePage - 1); i <= Math.min(totalPages - 1, safePage + 1); i += 1) {
+      pageNumbers.push(i);
+    }
+    if (safePage < totalPages - 2) pageNumbers.push("ellipsis");
+    pageNumbers.push(totalPages);
+  }
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
-        <div>
-          <h1 className="text-2xl font-bold">Campaigns</h1>
-          <p className="mt-1 text-sm text-copy-secondary">Review submissions, verify funding, and manage live campaigns.</p>
+      {campaignId ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-4">
+          <Link
+            href="/admin/campaigns"
+            className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-copy-secondary transition-colors hover:text-brand"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Back to Campaigns
+          </Link>
+          {selected && (
+            <Button type="button" variant="outline" size="sm" onClick={() => void copyReport(selected.publicReportToken)}>
+              <Clipboard className="size-4" aria-hidden="true" />
+              Copy public report link
+            </Button>
+          )}
         </div>
-        <Button onClick={startCreate} disabled={brands.length === 0}>
-          <Plus aria-hidden="true" />
-          New campaign
-        </Button>
-      </header>
+      ) : (
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
+          <div>
+            <h1 className="text-2xl font-bold">Campaigns</h1>
+            <p className="mt-1 text-sm text-copy-secondary">Review submissions, verify funding, and manage live campaigns.</p>
+          </div>
+          {brands.length > 0 ? (
+            <Button asChild>
+              <Link href="/admin/campaigns/new" target="_blank" rel="noopener noreferrer">
+                <Plus aria-hidden="true" />
+                New campaign
+                <ExternalLink className="size-3.5 opacity-80" aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : (
+            <Button disabled>
+              <Plus aria-hidden="true" />
+              New campaign
+            </Button>
+          )}
+        </header>
+      )}
+
+      {/* Summary KPI Cards */}
+      {!campaignId && (
+      <section aria-label="Campaign summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("ALL");
+            setCurrentPage(1);
+          }}
+          className={`rounded-2xl border p-4 text-left transition-colors ${
+            statusFilter === "ALL"
+              ? "border-brand/50 bg-brand-dim/20"
+              : "border-surface-border bg-card hover:bg-subtle/50"
+          }`}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Total campaigns</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">{campaigns.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("NEEDS_REVIEW");
+            setCurrentPage(1);
+          }}
+          className={`rounded-2xl border p-4 text-left transition-colors ${
+            statusFilter === "NEEDS_REVIEW"
+              ? "border-brand/50 bg-brand-dim/20"
+              : "border-surface-border bg-card hover:bg-subtle/50"
+          }`}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Needs review</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-state-warning">{needsReviewCount}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("PENDING_DEPOSIT");
+            setCurrentPage(1);
+          }}
+          className={`rounded-2xl border p-4 text-left transition-colors ${
+            statusFilter === "PENDING_DEPOSIT"
+              ? "border-brand/50 bg-brand-dim/20"
+              : "border-surface-border bg-card hover:bg-subtle/50"
+          }`}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Pending deposit</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">{pendingDepositCount}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("LIVE");
+            setCurrentPage(1);
+          }}
+          className={`rounded-2xl border p-4 text-left transition-colors ${
+            statusFilter === "LIVE"
+              ? "border-brand/50 bg-brand-dim/20"
+              : "border-surface-border bg-card hover:bg-subtle/50"
+          }`}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Live</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-state-success">{liveCount}</p>
+        </button>
+      </section>
+      )}
+
+      {campaignId && loading && (
+        <p className="py-12 text-center text-sm text-copy-muted">Loading campaign…</p>
+      )}
 
       {error && <p role="alert" className="rounded-lg border border-state-error/40 bg-state-error/10 px-3 py-2 text-sm text-state-error">{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-state-success/40 bg-state-success/10 px-3 py-2 text-sm text-state-success">{notice}</p>}
@@ -541,7 +745,6 @@ export function CampaignManagement() {
                   <Field label="Minimum views per post"><Input className={controlClass} type="number" min="1" step="1" value={form.minViews} onChange={(event) => updateForm("minViews", event.target.value)} required /></Field>
                   <Field label="Per-post cap (ETB, optional)"><Input className={controlClass} type="number" min="0.01" step="0.01" value={form.capPerPostEtb} onChange={(event) => updateForm("capPerPostEtb", event.target.value)} /></Field>
                   <Field label="Per-creator cap (ETB, optional)"><Input className={controlClass} type="number" min="0.01" step="0.01" value={form.capPerCreatorEtb} onChange={(event) => updateForm("capPerCreatorEtb", event.target.value)} /></Field>
-                  <Field label="Minimum Ethiopia audience (%)"><Input className={controlClass} type="number" min="0" max="100" step="1" value={form.minEtSharePct} onChange={(event) => updateForm("minEtSharePct", event.target.value)} required /></Field>
                   <Field label="Maximum submissions per day"><Input className={controlClass} type="number" min="1" step="1" value={form.maxSubsPerDay} onChange={(event) => updateForm("maxSubsPerDay", event.target.value)} /></Field>
                   <Field label="Categories (comma-separated)"><Input className={controlClass} value={form.categories} onChange={(event) => updateForm("categories", event.target.value)} placeholder="Music, Sports" /></Field>
                   <Field label="Content languages (comma-separated)"><Input className={controlClass} value={form.languages} onChange={(event) => updateForm("languages", event.target.value)} placeholder="Amharic, Afaan Oromoo" /></Field>
@@ -639,9 +842,44 @@ export function CampaignManagement() {
           </div>
 
           {selected.reviewNote && (
-            <p className="mt-4 rounded-lg border border-state-warning/30 bg-state-warning/10 px-3 py-2 text-sm text-copy-secondary">
-              Brand-visible review explanation: {selected.reviewNote}
-            </p>
+            <div
+              className={`mt-4 rounded-2xl border px-4 py-3.5 ${
+                selected.reviewStatus === "REJECTED"
+                  ? "border-state-error/40 bg-state-error/10"
+                  : selected.reviewStatus === "CHANGES_REQUESTED"
+                    ? "border-state-warning/40 bg-state-warning/10"
+                    : "border-brand/30 bg-brand-dim"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                {selected.reviewStatus === "REJECTED" || selected.reviewStatus === "CHANGES_REQUESTED" ? (
+                  <AlertTriangle
+                    className={`mt-0.5 size-5 shrink-0 ${
+                      selected.reviewStatus === "REJECTED" ? "text-state-error" : "text-state-warning"
+                    }`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
+                )}
+                <div className="min-w-0">
+                  <p
+                    className={`text-xs font-bold uppercase tracking-wider ${
+                      selected.reviewStatus === "REJECTED"
+                        ? "text-state-error"
+                        : selected.reviewStatus === "CHANGES_REQUESTED"
+                          ? "text-state-warning"
+                          : "text-brand"
+                    }`}
+                  >
+                    Brand-visible review explanation
+                  </p>
+                  <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">
+                    {selected.reviewNote}
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
 
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -768,15 +1006,100 @@ export function CampaignManagement() {
                         <p className="text-xs text-copy-secondary">
                           Recorded against <span className="font-mono font-medium text-copy-primary">{selected.depositRefCode}</span>
                         </p>
+                        {/* Shows verified transfer proof audit details when available. */}
+                        {trustedManualTransferEnabled && selected.transferProof ? (
+                          <p className="text-xs text-copy-muted">
+                            {formatTransferChannelLabel(selected.transferProof.channel)} ·{" "}
+                            <span className="font-mono">{selected.transferProof.bankTransactionId}</span>
+                            {selected.transferProof.verificationMethod
+                              ? ` · ${selected.transferProof.verificationMethod}`
+                              : ""}
+                          </p>
+                        ) : null}
                       </div>
                     ) : depositNeedsAction ? (
                       <div className="mt-3 space-y-3">
+                        {/* Displays brand-submitted transfer proof and 1-click bank portal verification when enabled. */}
+                        {trustedManualTransferEnabled ? (
+                          selected.transferProof ? (
+                            <div className="rounded-lg border border-surface-border bg-base p-3 space-y-2 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-copy-primary">
+                                  Brand transfer proof ({formatTransferChannelLabel(selected.transferProof.channel)})
+                                </span>
+                                <Badge variant="outline" className="text-[11px]">
+                                  {selected.transferProof.status}
+                                </Badge>
+                              </div>
+                              <dl className="grid gap-2 sm:grid-cols-2">
+                                <div>
+                                  <dt className="text-copy-muted">Transaction / FT ID</dt>
+                                  <dd className="font-mono font-semibold text-copy-primary">
+                                    {selected.transferProof.bankTransactionId}
+                                  </dd>
+                                </div>
+                                {selected.transferProof.senderName ? (
+                                  <div>
+                                    <dt className="text-copy-muted">Sender name</dt>
+                                    <dd className="font-semibold text-copy-primary">
+                                      {selected.transferProof.senderName}
+                                    </dd>
+                                  </div>
+                                ) : null}
+                              </dl>
+                              <div className="flex flex-wrap items-center gap-3 pt-1">
+                                {selected.transferProof.bankReceiptLookupUrl ? (
+                                  <a
+                                    href={selected.transferProof.bankReceiptLookupUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                                  >
+                                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                                    Verify on Bank Portal
+                                  </a>
+                                ) : null}
+                                {isSafeHttpUrl(selected.transferProof.receiptUrl) ? (
+                                  <a
+                                    href={selected.transferProof.receiptUrl!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 font-semibold text-copy-primary hover:underline"
+                                  >
+                                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                                    Open submitted receipt
+                                  </a>
+                                ) : null}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="rounded-lg border border-surface-border bg-base p-2.5 text-xs text-copy-muted">
+                              No transfer proof submitted by the brand yet.
+                            </p>
+                          )
+                        ) : null}
+
                         <Field label="Campaign deposit reference">
                           <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
                         </Field>
                         <Field label="Confirmed bank amount (ETB)">
                           <Input className={controlClass} type="number" min="0.01" step="0.01" value={depositAmountEtb || formatEtbInput(selected.budgetSantim)} onChange={(event) => setDepositAmountEtb(event.target.value)} />
                         </Field>
+                        {trustedManualTransferEnabled ? (
+                          <Field label="Verification method">
+                            <select
+                              className={controlClass}
+                              value={verificationMethod}
+                              onChange={(event) => setVerificationMethod(event.target.value)}
+                            >
+                              {VERIFICATION_METHODS.map((method) => (
+                                <option key={method.value} value={method.value}>
+                                  {method.label}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+                        ) : null}
                         <label className="flex items-start gap-2 text-xs text-copy-secondary">
                           <input className="mt-0.5 accent-brand" type="checkbox" checked={depositMatched} onChange={(event) => setDepositMatched(event.target.checked)} />
                           I matched this transfer to the campaign reference and amount.
@@ -784,6 +1107,42 @@ export function CampaignManagement() {
                         <Button type="button" variant="outline" size="sm" onClick={() => void verifyDeposit()} disabled={busy || !depositMatched}>
                           <WalletCards aria-hidden="true" />Verify deposit
                         </Button>
+
+                        {/* Clarification and rejection controls when a brand transfer proof is present. */}
+                        {trustedManualTransferEnabled &&
+                        selected.transferProof &&
+                        selected.transferProof.status !== "VERIFIED" ? (
+                          <div className="border-t border-surface-border pt-3 space-y-2">
+                            <Field label="Clarification / rejection note">
+                              <Input
+                                className={controlClass}
+                                placeholder="e.g. Receipt unclear or amount short by 500 ETB"
+                                value={proofReviewNote}
+                                onChange={(event) => setProofReviewNote(event.target.value)}
+                              />
+                            </Field>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void reviewTransferProof("NEEDS_CLARIFICATION")}
+                              >
+                                Request clarification
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void reviewTransferProof("REJECTED")}
+                              >
+                                Reject proof
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     ) : (
                       <p className="mt-3 text-sm text-copy-muted">Deposit verification is available while the campaign is a draft.</p>
@@ -863,110 +1222,237 @@ export function CampaignManagement() {
         </section>
       )}
 
-      <section aria-labelledby="campaign-list-title" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="campaign-list-title" className="text-lg font-bold">Campaign register</h2>
-            <p className="text-xs text-copy-muted">{filteredCampaigns.length} of {campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}</p>
+      {!campaignId && (
+      <section aria-labelledby="campaign-list-title" className="overflow-hidden rounded-2xl border border-surface-border bg-card shadow-sm">
+        <div className="space-y-4 border-b border-surface-border p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="campaign-list-title" className="text-lg font-bold">Campaign register</h2>
+              <p className="text-xs text-copy-muted">
+                Showing {showingFrom}–{showingTo} of {filteredCampaigns.length} {filteredCampaigns.length === 1 ? "campaign" : "campaigns"}
+                {filteredCampaigns.length !== campaigns.length ? ` (filtered from ${campaigns.length})` : ""}
+              </p>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-copy-muted" aria-hidden="true" />
+              <Input
+                className="pl-9 pr-8"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search campaign, brand, or submitter..."
+                aria-label="Search campaigns"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-copy-muted hover:text-copy-primary"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-copy-muted" aria-hidden="true" />
-            <Input
-              className={`${controlClass} pl-9`}
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search campaign or brand..."
-              aria-label="Search campaigns"
-            />
-          </div>
-        </div>
 
-        <div className="flex flex-wrap gap-2">
-          {([
-            { id: "ALL", label: "All", count: campaigns.length },
-            { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
-            { id: "PENDING_DEPOSIT", label: "Pending deposit", count: pendingDepositCount },
-            { id: "LIVE", label: "Live", count: liveCount },
-            { id: "CLOSED", label: "Closed", count: closedCount },
-          ] as const).map((tab) => (
-            <Button
-              key={tab.id}
-              type="button"
-              size="sm"
-              variant={statusFilter === tab.id ? "default" : "outline"}
-              onClick={() => setStatusFilter(tab.id)}
-            >
-              {tab.label}
-              <span className="ml-1.5 rounded-full bg-black/10 px-1.5 py-0.5 text-[11px] tabular-nums dark:bg-white/10">
-                {tab.count}
-              </span>
-            </Button>
-          ))}
+          <div className="flex flex-wrap gap-2">
+            {([
+              { id: "ALL", label: "All", count: campaigns.length },
+              { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
+              { id: "PENDING_DEPOSIT", label: "Pending deposit", count: pendingDepositCount },
+              { id: "LIVE", label: "Live", count: liveCount },
+              { id: "CLOSED", label: "Closed", count: closedCount },
+            ] as const).map((tab) => (
+              <Button
+                key={tab.id}
+                type="button"
+                size="sm"
+                variant={statusFilter === tab.id ? "default" : "outline"}
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setCurrentPage(1);
+                }}
+              >
+                {tab.label}
+                <span className="ml-1.5 rounded-full bg-black/10 px-1.5 py-0.5 text-[11px] tabular-nums dark:bg-white/10">
+                  {tab.count}
+                </span>
+              </Button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-sm text-copy-muted">Loading campaigns…</p>
+          <p className="py-12 text-center text-sm text-copy-muted">Loading campaigns…</p>
         ) : filteredCampaigns.length === 0 ? (
-          <p className="border-y border-surface-border py-10 text-center text-sm text-copy-muted">No campaigns match the current filter.</p>
-        ) : (
-          <div className="overflow-x-auto border-y border-surface-border">
-            <table className="w-full min-w-[980px] text-left text-sm">
-              <thead className="bg-subtle text-xs uppercase text-copy-muted">
-                <tr>
-                  <th className="px-3 py-3 font-semibold">Campaign / brand</th>
-                  <th className="px-3 py-3 font-semibold">Submitter</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  <th className="px-3 py-3 text-right font-semibold">Submissions</th>
-                  <th className="px-3 py-3 text-right font-semibold">Spent</th>
-                  <th className="px-3 py-3 text-right font-semibold">Remaining</th>
-                  <th className="px-3 py-3 font-semibold">Funding</th>
-                  <th className="px-3 py-3 text-right font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-border">
-                {filteredCampaigns.map((campaign) => (
-                  <tr key={campaign.id} className={selectedId === campaign.id ? "bg-brand-dim/40" : "hover:bg-subtle/60"}>
-                    <td className="max-w-64 px-3 py-3">
-                      <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
-                      <p className="mt-0.5 truncate text-xs text-copy-muted">{campaign.brand.name}</p>
-                    </td>
-                    <td className="max-w-48 px-3 py-3 text-xs text-copy-secondary">
-                      <span className="block truncate">{campaign.submitter?.email ?? (campaign.submitter?.telegramUsername ? `@${campaign.submitter.telegramUsername}` : "Not recorded")}</span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-col items-start gap-1.5">
-                        <Badge variant="outline" className={campaignStatusClass(campaign.status)}>{campaign.status}</Badge>
-                        <span className="text-xs text-copy-muted">{reviewLabel(campaign.reviewStatus)}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{campaign.submissionCount}</td>
-                    <td className="px-3 py-3 text-right font-mono text-xs tabular-nums">{formatEtb(campaign.spentSantim)}</td>
-                    <td className="px-3 py-3 text-right font-mono text-xs tabular-nums">{formatEtb(Math.max(0, campaign.budgetSantim - campaign.spentSantim))}</td>
-                    <td className="px-3 py-3">
-                      <span className={campaign.depositVerified ? "text-xs font-semibold text-state-success" : "text-xs text-copy-muted"}>
-                        {campaign.depositVerified ? "Verified" : "Pending"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Copy report link for ${campaign.title}`} title="Copy public report link" onClick={() => void copyReport(campaign.publicReportToken)}>
-                          <Clipboard aria-hidden="true" />
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => selectCampaign(campaign)}>
-                          <Pencil aria-hidden="true" />
-                          Manage
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="py-12 text-center">
+            <p className="text-sm font-medium text-copy-secondary">No campaigns match the current filter.</p>
+            {(statusFilter !== "ALL" || searchQuery.trim() !== "") && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => {
+                  setStatusFilter("ALL");
+                  setSearchQuery("");
+                  setCurrentPage(1);
+                }}
+              >
+                Reset filters
+              </Button>
+            )}
           </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] text-left text-sm">
+                <thead className="bg-subtle/70 text-[11px] font-bold uppercase tracking-wider text-copy-muted">
+                  <tr>
+                    <th className="px-4 py-3">Campaign / brand</th>
+                    <th className="px-3 py-3">Submitter</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3 text-right">Submissions</th>
+                    <th className="px-3 py-3 text-right">Spent</th>
+                    <th className="px-3 py-3 text-right">Remaining</th>
+                    <th className="px-3 py-3">Funding</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-border">
+                  {paginatedCampaigns.map((campaign) => {
+                    const remainingSantim = Math.max(0, campaign.budgetSantim - campaign.spentSantim);
+                    return (
+                      <tr key={campaign.id} className={selectedId === campaign.id ? "bg-brand-dim/30" : "transition-colors hover:bg-subtle/50"}>
+                        <td className="max-w-64 px-4 py-3.5">
+                          <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
+                          <p className="mt-0.5 truncate text-xs text-copy-muted">{campaign.brand.name} · {campaign.type}</p>
+                        </td>
+                        <td className="max-w-48 px-3 py-3.5 text-xs text-copy-secondary">
+                          <span className="block truncate">{campaign.submitter?.email ?? (campaign.submitter?.telegramUsername ? `@${campaign.submitter.telegramUsername}` : "Not recorded")}</span>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge variant="outline" className={campaignStatusClass(campaign.status)}>{campaign.status}</Badge>
+                            <span className="text-xs text-copy-muted">{reviewLabel(campaign.reviewStatus)}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-copy-primary">{campaign.submissionCount}</td>
+                        <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-copy-secondary">{formatEtb(campaign.spentSantim)}</td>
+                        <td className="px-3 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-copy-primary">{formatEtb(remainingSantim)}</td>
+                        <td className="px-3 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
+                              campaign.depositVerified
+                                ? "bg-state-success/10 text-state-success"
+                                : "bg-subtle text-copy-muted"
+                            }`}
+                          >
+                            {campaign.depositVerified ? "Verified" : "Pending"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Copy report link for ${campaign.title}`} title="Copy public report link" onClick={() => void copyReport(campaign.publicReportToken)}>
+                              <Clipboard aria-hidden="true" />
+                            </Button>
+                            <Button asChild type="button" variant="outline" size="sm">
+                              <Link href={`/admin/campaigns/${campaign.id}`} target="_blank" rel="noopener noreferrer">
+                                <Pencil aria-hidden="true" />
+                                Manage
+                                <ExternalLink className="size-3.5 text-copy-muted" aria-hidden="true" />
+                              </Link>
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="flex flex-col gap-3 border-t border-surface-border bg-subtle/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3 text-xs text-copy-muted">
+                <span>
+                  Page <strong className="font-semibold text-copy-primary">{safePage}</strong> of{" "}
+                  <strong className="font-semibold text-copy-primary">{totalPages}</strong>
+                </span>
+                <label className="inline-flex items-center gap-1.5">
+                  <span>Rows</span>
+                  <select
+                    aria-label="Rows per page"
+                    value={pageSize}
+                    onChange={(event) => {
+                      setPageSize(Number(event.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="h-7 rounded-md border border-surface-border bg-base px-2 text-xs font-semibold text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                  </select>
+                </label>
+              </div>
+
+              <nav aria-label="Campaign table pagination" className="flex flex-wrap items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage(safePage - 1)}
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  Previous
+                </Button>
+
+                {pageNumbers.map((item, idx) =>
+                  item === "ellipsis" ? (
+                    <span key={`ellipsis-${idx}`} className="px-2 text-xs text-copy-muted" aria-hidden="true">
+                      …
+                    </span>
+                  ) : (
+                    <Button
+                      key={item}
+                      type="button"
+                      size="sm"
+                      variant={item === safePage ? "default" : "outline"}
+                      aria-current={item === safePage ? "page" : undefined}
+                      onClick={() => setCurrentPage(item)}
+                      className="min-w-8 px-2.5 tabular-nums"
+                    >
+                      {item}
+                    </Button>
+                  ),
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage(safePage + 1)}
+                >
+                  Next
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Button>
+              </nav>
+            </div>
+          </>
         )}
       </section>
+      )}
 
-      {brands.length === 0 && !loading && (
+      {!campaignId && brands.length === 0 && !loading && (
         <p className="text-sm text-copy-muted">No brand workspaces exist yet. Campaign creation becomes available after a brand is registered.</p>
       )}
     </div>

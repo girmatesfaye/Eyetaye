@@ -5,6 +5,8 @@ import {
   CampaignReviewStatus,
   CampaignStatus,
   LedgerEntryType,
+  // Enum for tracking brand-submitted manual transfer proof statuses.
+  ManualTransferProofStatus,
   Prisma,
 } from "@prisma/client";
 import { z } from "zod";
@@ -15,6 +17,11 @@ import {
 } from "@/lib/campaigns/fee-lock";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
+// Helpers for normalizing bank transaction IDs and validating supported Ethiopian transfer channels.
+import {
+  normalizeBankTransactionId,
+  TRANSFER_CHANNELS,
+} from "@/lib/brand/transfer-proof";
 import {
   canBrandEditCampaign,
   canBrandSubmitCampaign,
@@ -27,15 +34,34 @@ const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
 const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
 const platformSchema = z.enum(["TIKTOK", "INSTAGRAM", "YOUTUBE"]);
 const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
+const optionalExampleVideoUrlSchema = z
+  .union([z.url({ protocol: /^https$/ }).max(2048), z.literal("")])
+  .nullable()
+  .optional();
 const optionalCoverUrlSchema = z
   .union([z.url({ protocol: /^https$/ }), z.literal("")])
   .nullable()
   .optional();
 
+// Validation schema for brand-submitted manual bank transfer proof details.
+export const submitBrandTransferProofSchema = z
+  .object({
+    channel: z.enum(TRANSFER_CHANNELS.map((item) => item.value) as [string, ...string[]]),
+    bankTransactionId: z
+      .string()
+      .trim()
+      .min(4, "Enter a valid bank transaction or FT reference ID.")
+      .max(80, "Transaction ID must be 80 characters or fewer."),
+    receiptUrl: optionalUrlSchema,
+    senderName: z.string().trim().max(120).nullable().optional(),
+  })
+  .strict();
+
 const brandCampaignFieldsSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters.").max(120),
   brief: z.string().trim().min(10, "Brief must be at least 10 characters.").max(8000),
   assetsUrl: optionalUrlSchema,
+  exampleVideoUrl: optionalExampleVideoUrlSchema,
   coverImageUrl: optionalCoverUrlSchema,
   type: campaignTypeSchema,
   moderationMode: moderationModeSchema.default("MANUAL"),
@@ -45,7 +71,6 @@ const brandCampaignFieldsSchema = z.object({
   minViews: z.number().int().positive("Minimum views must be at least 1."),
   capPerPostSantim: z.number().int().positive().nullable(),
   capPerCreatorSantim: z.number().int().positive().nullable(),
-  minEtSharePct: z.number().int().min(0).max(100),
   maxSubsPerDay: z.number().int().positive().nullable(),
   categories: z.array(z.string().trim().min(1).max(50)).max(30),
   languages: z.array(z.string().trim().min(1).max(50)).max(30),
@@ -256,6 +281,7 @@ export async function createBrandCampaign(
       data: {
         ...fields,
         assetsUrl: fields.assetsUrl || null,
+        exampleVideoUrl: fields.exampleVideoUrl || null,
         coverImageUrl: fields.coverImageUrl || null,
         brandId,
         status: CampaignStatus.DRAFT,
@@ -272,6 +298,7 @@ export async function createBrandCampaign(
         title: true,
         brief: true,
         assetsUrl: true,
+        exampleVideoUrl: true,
         coverImageUrl: true,
         type: true,
         status: true,
@@ -286,7 +313,6 @@ export async function createBrandCampaign(
         minViews: true,
         capPerPostSantim: true,
         capPerCreatorSantim: true,
-        minEtSharePct: true,
         maxSubsPerDay: true,
         categories: true,
         languages: true,
@@ -353,6 +379,7 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       title: true,
       brief: true,
       assetsUrl: true,
+      exampleVideoUrl: true,
       coverImageUrl: true,
       type: true,
       status: true,
@@ -368,7 +395,6 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       minViews: true,
       capPerPostSantim: true,
       capPerCreatorSantim: true,
-      minEtSharePct: true,
       maxSubsPerDay: true,
       categories: true,
       languages: true,
@@ -414,6 +440,25 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
           depositRefCode: true,
         },
       },
+      // Fetch the most recent manual transfer proof submitted for this campaign.
+      transferProofs: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          channel: true,
+          bankTransactionId: true,
+          receiptUrl: true,
+          senderName: true,
+          amountSantim: true,
+          status: true,
+          adminNote: true,
+          verificationMethod: true,
+          reviewedAt: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
     },
   });
 
@@ -421,7 +466,8 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     throw new BrandOperationError("Campaign not found.", 404);
   }
 
-  const { submissions, ledgerEntries, ...rest } = campaign;
+  const { submissions, ledgerEntries, transferProofs, ...rest } = campaign;
+  const latestTransferProof = transferProofs[0] ?? null;
   const financials = computeBrandCampaignFinancials(
     campaign.budgetSantim,
     campaign.depositRefCode,
@@ -457,6 +503,23 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       verifiedFundingSantim: financials.verifiedFundingSantim,
       depositVerified: financials.depositVerified,
     },
+    // Latest manual transfer proof status and details for brand visibility.
+    transferProof: latestTransferProof
+      ? {
+          id: latestTransferProof.id,
+          channel: latestTransferProof.channel,
+          bankTransactionId: latestTransferProof.bankTransactionId,
+          receiptUrl: latestTransferProof.receiptUrl,
+          senderName: latestTransferProof.senderName,
+          amountSantim: latestTransferProof.amountSantim,
+          status: latestTransferProof.status,
+          adminNote: latestTransferProof.adminNote,
+          verificationMethod: latestTransferProof.verificationMethod,
+          reviewedAt: latestTransferProof.reviewedAt?.toISOString() ?? null,
+          createdAt: latestTransferProof.createdAt.toISOString(),
+          updatedAt: latestTransferProof.updatedAt.toISOString(),
+        }
+      : null,
     performance: {
       totalSubmissions: metrics.totalSubmissions,
       approvedSubmissions: metrics.approvedSubmissions,
@@ -528,6 +591,9 @@ export async function updateBrandCampaign(
   const data: Prisma.CampaignUpdateInput = {
     ...updates,
     ...(updates.assetsUrl !== undefined ? { assetsUrl: updates.assetsUrl || null } : {}),
+    ...(updates.exampleVideoUrl !== undefined
+      ? { exampleVideoUrl: updates.exampleVideoUrl || null }
+      : {}),
     ...(updates.coverImageUrl !== undefined
       ? { coverImageUrl: updates.coverImageUrl || null }
       : {}),
@@ -545,6 +611,7 @@ export async function updateBrandCampaign(
       title: true,
       brief: true,
       assetsUrl: true,
+      exampleVideoUrl: true,
       coverImageUrl: true,
       type: true,
       status: true,
@@ -559,7 +626,6 @@ export async function updateBrandCampaign(
       minViews: true,
       capPerPostSantim: true,
       capPerCreatorSantim: true,
-      minEtSharePct: true,
       maxSubsPerDay: true,
       categories: true,
       languages: true,
@@ -697,5 +763,144 @@ export async function submitBrandCampaign(
     ...updated,
     stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
   };
+}
+
+// Records or updates a brand's manual bank transfer proof with unique transaction ID enforcement.
+export async function submitBrandTransferProof(
+  userId: string,
+  campaignId: string,
+  input: z.infer<typeof submitBrandTransferProofSchema>,
+) {
+  const brandIds = await getAuthorizedBrandIds(userId);
+  if (brandIds.length === 0) {
+    throw new BrandOperationError("Campaign not found.", 404);
+  }
+
+  const normalizedTxId = normalizeBankTransactionId(input.bankTransactionId);
+  if (normalizedTxId.length < 4) {
+    throw new BrandOperationError("Enter a valid bank transaction or FT reference ID.", 400);
+  }
+
+  const normalizedReceiptUrl =
+    input.receiptUrl && input.receiptUrl.trim() ? input.receiptUrl.trim() : null;
+  const normalizedSenderName =
+    input.senderName && input.senderName.trim() ? input.senderName.trim() : null;
+
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const campaign = await transaction.campaign.findFirst({
+        where: {
+          id: campaignId,
+          brandId: { in: brandIds },
+        },
+        select: {
+          id: true,
+          brandId: true,
+          status: true,
+          budgetSantim: true,
+          depositRefCode: true,
+          ledgerEntries: {
+            where: {
+              entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
+            },
+            select: {
+              entryType: true,
+              amountSantim: true,
+              depositRefCode: true,
+            },
+          },
+          transferProofs: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { id: true, status: true },
+          },
+        },
+      });
+
+      if (!campaign) {
+        throw new BrandOperationError("Campaign not found.", 404);
+      }
+      if (campaign.status !== CampaignStatus.DRAFT) {
+        throw new BrandOperationError("Transfer proofs can only be submitted for draft campaigns.", 409);
+      }
+
+      const financials = computeBrandCampaignFinancials(
+        campaign.budgetSantim,
+        campaign.depositRefCode,
+        campaign.ledgerEntries,
+        campaign.status,
+      );
+      if (financials.depositVerified) {
+        throw new BrandOperationError("This campaign deposit is already verified.", 409);
+      }
+
+      const duplicate = await transaction.manualTransferProof.findUnique({
+        where: { bankTransactionId: normalizedTxId },
+        select: { id: true, campaignId: true },
+      });
+      if (duplicate && duplicate.campaignId !== campaign.id) {
+        throw new BrandOperationError(
+          "This bank transaction ID has already been submitted for another campaign.",
+          409,
+        );
+      }
+
+      const latestProof = campaign.transferProofs[0] ?? null;
+      if (latestProof && latestProof.status === ManualTransferProofStatus.VERIFIED) {
+        throw new BrandOperationError("This transfer proof has already been verified.", 409);
+      }
+
+      const data = {
+        channel: input.channel,
+        bankTransactionId: normalizedTxId,
+        receiptUrl: normalizedReceiptUrl,
+        senderName: normalizedSenderName,
+        amountSantim: campaign.budgetSantim,
+        status: ManualTransferProofStatus.SUBMITTED,
+        submittedById: userId,
+        adminNote: null,
+        verificationMethod: null,
+        reviewedById: null,
+        reviewedAt: null,
+      };
+
+      const saved = latestProof
+        ? await transaction.manualTransferProof.update({
+            where: { id: latestProof.id },
+            data,
+          })
+        : await transaction.manualTransferProof.create({
+            data: {
+              campaignId: campaign.id,
+              brandId: campaign.brandId,
+              ...data,
+            },
+          });
+
+      return {
+        id: saved.id,
+        channel: saved.channel,
+        bankTransactionId: saved.bankTransactionId,
+        receiptUrl: saved.receiptUrl,
+        senderName: saved.senderName,
+        amountSantim: saved.amountSantim,
+        status: saved.status,
+        adminNote: saved.adminNote,
+        verificationMethod: saved.verificationMethod,
+        reviewedAt: saved.reviewedAt?.toISOString() ?? null,
+        createdAt: saved.createdAt.toISOString(),
+        updatedAt: saved.updatedAt.toISOString(),
+      };
+    });
+  } catch (error) {
+    if (error instanceof BrandOperationError) throw error;
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new BrandOperationError(
+        "This bank transaction ID has already been submitted for another campaign.",
+        409,
+      );
+    }
+    throw error;
+  }
 }
 

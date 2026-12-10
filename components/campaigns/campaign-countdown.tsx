@@ -13,7 +13,13 @@ function formatRemaining(milliseconds: number) {
   return `${minutes}m remaining`;
 }
 
-export function CampaignCountdown({ endsAt }: { endsAt: string }) {
+export function CampaignCountdown({
+  endsAt,
+  className = "font-mono text-sm font-semibold tabular-nums text-copy-primary",
+}: {
+  endsAt: string;
+  className?: string;
+}) {
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -26,7 +32,7 @@ export function CampaignCountdown({ endsAt }: { endsAt: string }) {
   }, []);
 
   return (
-    <time dateTime={endsAt} aria-live="polite" className="font-mono text-sm font-semibold tabular-nums text-copy-primary">
+    <time dateTime={endsAt} aria-live="polite" className={className}>
       {now === null ? "Starting countdown" : formatRemaining(new Date(endsAt).getTime() - now)}
     </time>
   );

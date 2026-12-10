@@ -47,7 +47,6 @@ export interface PublicCampaignReport {
     cpmSantim: number | null;
     flatFeeSantim: number;
     minViews: number;
-    minEtSharePct: number;
   };
   metrics: {
     totalApprovedClips: number;
@@ -93,7 +92,6 @@ export function buildPublicCampaignReport(input: {
   cpmSantim: number | null;
   flatFeeSantim: number;
   minViews: number;
-  minEtSharePct: number;
   submissions: readonly PublicReportSubmissionInput[];
   ledgerEntries: readonly PublicReportLedgerEntry[];
   topClipsLimit?: number;
@@ -197,7 +195,6 @@ export function buildPublicCampaignReport(input: {
       cpmSantim: input.cpmSantim,
       flatFeeSantim: input.flatFeeSantim,
       minViews: input.minViews,
-      minEtSharePct: input.minEtSharePct,
     },
     metrics: {
       totalApprovedClips: eligibleSubmissions.length,

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, MapPin, Music2, Video } from "lucide-react";
+import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, Music2, Video } from "lucide-react";
 import { formatEtb } from "@/lib/utils";
 import type { listPublicCampaigns } from "@/lib/campaigns/public";
 
@@ -117,8 +117,7 @@ export function CampaignCard({
       </div>
 
       <div className="mt-3">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 text-copy-muted"><MapPin className="size-3 text-brand" aria-hidden="true" /> ET audience {campaign.minEtSharePct}%</span>
+        <div className="mb-1.5 flex items-center justify-end gap-2 text-xs">
           <span className="font-mono font-semibold tabular-nums text-copy-primary">{formatEtb(campaign.remainingBudgetSantim)} left</span>
         </div>
         <div role="progressbar" aria-label="Remaining campaign budget" aria-valuemin={0} aria-valuemax={100} aria-valuenow={campaign.remainingBudgetPercent} className="h-1.5 overflow-hidden rounded-full bg-subtle">

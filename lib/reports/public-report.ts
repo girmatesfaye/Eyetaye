@@ -29,7 +29,6 @@ export async function getPublicCampaignReport(
       cpmSantim: true,
       flatFeeSantim: true,
       minViews: true,
-      minEtSharePct: true,
       brand: {
         select: {
           name: true,
@@ -91,7 +90,6 @@ export async function getPublicCampaignReport(
     cpmSantim: campaign.cpmSantim,
     flatFeeSantim: campaign.flatFeeSantim,
     minViews: campaign.minViews,
-    minEtSharePct: campaign.minEtSharePct,
     submissions: campaign.submissions.map((s) => ({
       id: s.id,
       userId: s.userId,

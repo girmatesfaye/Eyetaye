@@ -5,17 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 // Renders leftover-budget Brand Credit and manual refund options for closed campaigns.
 import { BrandLeftoverBudgetCard } from "@/components/brand/brand-leftover-budget-card";
+// Renders structured manual bank transfer proof submission and status tracking.
+import {
+  BrandTransferProofCard,
+  type BrandTransferProofData,
+} from "@/components/brand/brand-transfer-proof-card";
 import {
   AlertTriangle,
+  BellRing,
   Check,
   CheckCircle2,
   Clipboard,
   ExternalLink,
+  ImageIcon,
   LoaderCircle,
   Pencil,
   Plus,
   Send,
   Share2,
+  X,
 } from "lucide-react";
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
 import type { BankTransferInstructions } from "@/lib/brand/bank-instructions";
@@ -32,6 +40,7 @@ export interface BrandCampaignDetailData {
   title: string;
   brief: string;
   assetsUrl: string | null;
+  exampleVideoUrl: string | null;
   coverImageUrl: string | null;
   type: CampaignType;
   moderationMode: ModerationMode;
@@ -49,11 +58,17 @@ export interface BrandCampaignDetailData {
   minViews: number;
   capPerPostSantim: number | null;
   capPerCreatorSantim: number | null;
-  minEtSharePct: number;
   maxSubsPerDay: number | null;
   categories: string[];
   languages: string[];
   platforms: SocialPlatform[];
+  dosRules?: string[];
+  dontsRules?: string[];
+  brand?: {
+    id: string;
+    name: string;
+    website: string | null;
+  };
   rightsConfirmedAt: string | null;
   endsAt: string;
   createdAt: string;
@@ -65,6 +80,8 @@ export interface BrandCampaignDetailData {
     verifiedFundingSantim: number;
     depositVerified: boolean;
   };
+  // Latest brand-submitted manual transfer proof when trusted manual transfer is enabled.
+  transferProof?: BrandTransferProofData | null;
   performance: {
     totalSubmissions: number;
     approvedSubmissions: number;
@@ -101,9 +118,11 @@ function getStepIndex(stage: BrandCampaignLifecycleStage): number {
 export function BrandCampaignDetail({
   campaign,
   jamiCheckoutEnabled = false,
+  trustedManualTransferEnabled = false,
 }: {
   campaign: BrandCampaignDetailData;
   jamiCheckoutEnabled?: boolean;
+  trustedManualTransferEnabled?: boolean;
 }) {
   const router = useRouter();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -183,66 +202,126 @@ export function BrandCampaignDetail({
     dateStyle: "medium",
     timeStyle: "short",
   });
+  const coverUrl =
+    campaign.coverImageUrl &&
+    (campaign.coverImageUrl.startsWith("https://") ||
+      campaign.coverImageUrl.startsWith("http://") ||
+      campaign.coverImageUrl.startsWith("/"))
+      ? campaign.coverImageUrl
+      : null;
+  const dosRules = campaign.dosRules ?? [];
+  const dontsRules = campaign.dontsRules ?? [];
+  const platformLabels: Record<SocialPlatform, string> = {
+    TIKTOK: "TikTok",
+    INSTAGRAM: "Instagram Reels",
+    YOUTUBE: "YouTube Shorts",
+  };
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-4 border-b border-surface-border pb-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <BrandStageBadge stage={campaign.stage} />
-            <span className="rounded-xl border border-border-subtle bg-subtle px-2.5 py-0.5 text-xs font-semibold text-copy-secondary">
-              {campaign.type}
-            </span>
-            <span className="font-mono text-xs text-copy-muted">
+      <header className="space-y-4">
+        {/* Hero Banner */}
+        <div className="relative aspect-[16/9] min-h-[200px] max-h-[300px] w-full overflow-hidden rounded-2xl border border-surface-border bg-midnight">
+          {coverUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={coverUrl}
+              alt={campaign.title}
+              className="size-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-[#252A34] via-[#171A21] to-[#0A0A0C]">
+              <div
+                className="absolute -right-16 -top-16 size-64 rounded-full bg-brand/20 blur-3xl"
+                aria-hidden="true"
+              />
+              <div className="absolute right-6 bottom-6 hidden items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/75 backdrop-blur-md sm:inline-flex">
+                <ImageIcon className="size-3.5" aria-hidden="true" />
+                No cover banner uploaded
+              </div>
+            </div>
+          )}
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15"
+            aria-hidden="true"
+          />
+
+          <div className="absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <BrandStageBadge stage={campaign.stage} />
+              <span className="rounded-lg bg-black/55 px-2.5 py-1 text-xs font-bold capitalize text-white backdrop-blur-sm">
+                {campaign.type.toLowerCase()}
+              </span>
+              <span className="rounded-lg bg-black/55 px-2.5 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
+                {campaign.moderationMode === "AUTO" ? "Auto-approve" : "Manual review"}
+              </span>
+            </div>
+            <span className="rounded-lg bg-black/65 px-2.5 py-1 font-mono text-xs font-semibold text-white backdrop-blur-sm">
               Ends {endDateFormatted}
             </span>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{campaign.title}</h1>
-          <p className="max-w-2xl text-sm leading-6 text-copy-secondary">
-            {stageMeta.description}
-          </p>
+
+          <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+            {(campaign.brand?.name || campaign.categories.length > 0) && (
+              <p className="text-xs font-semibold text-white/85 sm:text-sm">
+                {campaign.brand?.name}
+                {campaign.brand?.name && campaign.categories.length > 0 ? (
+                  <span className="mx-1.5 text-white/50">·</span>
+                ) : null}
+                {campaign.categories.join(" · ")}
+              </p>
+            )}
+            <h1 className="mt-1.5 max-w-3xl break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              {campaign.title}
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-xs leading-5 text-white/80 sm:text-sm sm:leading-6">
+              {stageMeta.description}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {campaign.canEdit ? (
-            <Button asChild variant="outline" className="min-h-10 rounded-xl">
-              <Link href={`/brand/campaigns/${campaign.id}/edit`}>
-                <Pencil className="size-4" aria-hidden="true" />
-                Edit draft
-              </Link>
-            </Button>
-          ) : null}
+        {(campaign.canEdit || campaign.canSubmit || campaign.stage === "REJECTED") && (
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            {campaign.canEdit ? (
+              <Button asChild variant="outline" className="min-h-10 rounded-xl">
+                <Link href={`/brand/campaigns/${campaign.id}/edit`}>
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Edit draft
+                </Link>
+              </Button>
+            ) : null}
 
-          {campaign.canSubmit ? (
-            <Button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handleSubmitForReview()}
-              className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
-            >
-              {submitting ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Send className="size-4" aria-hidden="true" />
-              )}
-              {campaign.stage === "CHANGES_REQUESTED"
-                ? "Resubmit for review"
-                : "Submit for review"}
-            </Button>
-          ) : null}
+            {campaign.canSubmit ? (
+              <Button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleSubmitForReview()}
+                className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+              >
+                {submitting ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="size-4" aria-hidden="true" />
+                )}
+                {campaign.stage === "CHANGES_REQUESTED"
+                  ? "Resubmit for review"
+                  : "Submit for review"}
+              </Button>
+            ) : null}
 
-          {campaign.stage === "REJECTED" ? (
-            <Button
-              asChild
-              className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
-            >
-              <Link href="/brand/campaigns/new">
-                <Plus className="size-4" aria-hidden="true" />
-                Create new draft
-              </Link>
-            </Button>
-          ) : null}
-        </div>
+            {campaign.stage === "REJECTED" ? (
+              <Button
+                asChild
+                className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+              >
+                <Link href="/brand/campaigns/new">
+                  <Plus className="size-4" aria-hidden="true" />
+                  Create new draft
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        )}
       </header>
 
       {error ? (
@@ -275,19 +354,42 @@ export function BrandCampaignDetail({
         <section
           aria-label="Admin review note"
           className={cn(
-            "rounded-2xl border p-5",
+            "rounded-2xl border px-5 py-4",
             campaign.stage === "REJECTED"
               ? "border-state-error/40 bg-state-error/10"
               : campaign.stage === "CHANGES_REQUESTED"
                 ? "border-state-warning/40 bg-state-warning/10"
-                : "border-surface-border bg-surface",
+                : "border-brand/30 bg-brand-dim",
           )}
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-copy-primary" aria-hidden="true" />
-            <div>
-              <h2 className="text-sm font-bold text-copy-primary">Reviewer explanation</h2>
-              <p className="mt-1 text-sm leading-6 text-copy-secondary">{campaign.reviewNote}</p>
+            {campaign.stage === "REJECTED" || campaign.stage === "CHANGES_REQUESTED" ? (
+              <AlertTriangle
+                className={cn(
+                  "mt-0.5 size-5 shrink-0",
+                  campaign.stage === "REJECTED" ? "text-state-error" : "text-state-warning",
+                )}
+                aria-hidden="true"
+              />
+            ) : (
+              <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <h2
+                className={cn(
+                  "text-xs font-bold uppercase tracking-wider",
+                  campaign.stage === "REJECTED"
+                    ? "text-state-error"
+                    : campaign.stage === "CHANGES_REQUESTED"
+                      ? "text-state-warning"
+                      : "text-brand",
+                )}
+              >
+                Reviewer explanation
+              </h2>
+              <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">
+                {campaign.reviewNote}
+              </p>
             </div>
           </div>
         </section>
@@ -402,6 +504,17 @@ export function BrandCampaignDetail({
           <p className="text-xs leading-5 text-copy-muted">
             {campaign.bankInstructions.instructions}
           </p>
+
+          {/* Shows structured manual transfer proof form when TRUSTED_MANUAL_TRANSFER_ENABLED is on and campaign awaits deposit. */}
+          {trustedManualTransferEnabled &&
+            !campaign.funding.depositVerified &&
+            (campaign.stage === "AWAITING_DEPOSIT" || Boolean(campaign.transferProof)) && (
+              <BrandTransferProofCard
+                campaignId={campaign.id}
+                budgetSantim={campaign.funding.budgetSantim}
+                initialProof={campaign.transferProof ?? null}
+              />
+            )}
 
           {/* Shows JamiDev online payment option only when enabled in SystemSetting and campaign awaits deposit. */}
           {jamiCheckoutEnabled &&
@@ -548,13 +661,85 @@ export function BrandCampaignDetail({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">
-        <h2 className="text-lg font-bold">Campaign specification</h2>
+      <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Campaign specification</h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(campaign.platforms.length > 0
+              ? campaign.platforms
+              : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])
+            ).map((platform) => (
+              <span
+                key={platform}
+                className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-xs font-semibold text-copy-secondary"
+              >
+                {platformLabels[platform] ?? platform}
+              </span>
+            ))}
+            {campaign.categories.map((category) => (
+              <span
+                key={category}
+                className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-xs font-semibold text-brand"
+              >
+                {category}
+              </span>
+            ))}
+            {campaign.languages.map((language) => (
+              <span
+                key={language}
+                className="rounded-lg border border-border-subtle bg-subtle px-2.5 py-1 text-xs font-medium text-copy-muted"
+              >
+                {language}
+              </span>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-2">
           <p className="text-xs font-semibold text-copy-muted">Creative brief</p>
           <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">
             {campaign.brief}
           </p>
+        </div>
+
+        <div className="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
+          <div className="rounded-xl border border-border-subtle bg-base p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
+              <Check className="size-4 text-state-success" aria-hidden="true" />
+              Do
+            </h3>
+            {dosRules.length > 0 ? (
+              <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
+                {dosRules.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-success" aria-hidden="true" />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-copy-muted">No specific Do rules added.</p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-border-subtle bg-base p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
+              <X className="size-4 text-state-error" aria-hidden="true" />
+              Don&apos;t
+            </h3>
+            {dontsRules.length > 0 ? (
+              <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
+                {dontsRules.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-error" aria-hidden="true" />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-copy-muted">No specific Don&apos;t rules added.</p>
+            )}
+          </div>
         </div>
 
         <dl className="grid gap-4 border-t border-border-subtle pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -577,12 +762,6 @@ export function BrandCampaignDetail({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-copy-muted">Min Ethiopia share</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.minEtSharePct}%
-            </dd>
-          </div>
-          <div>
             <dt className="text-xs text-copy-muted">Cap per post</dt>
             <dd className="mt-0.5 font-mono font-semibold tabular-nums">
               {campaign.capPerPostSantim !== null
@@ -599,9 +778,11 @@ export function BrandCampaignDetail({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-copy-muted">Platforms</dt>
-            <dd className="mt-0.5 font-semibold">
-              {campaign.platforms.length > 0 ? campaign.platforms.join(", ") : "All platforms"}
+            <dt className="text-xs text-copy-muted">Max submissions / day</dt>
+            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+              {campaign.maxSubsPerDay !== null
+                ? campaign.maxSubsPerDay.toLocaleString("en-ET")
+                : "No daily limit"}
             </dd>
           </div>
           <div>
@@ -615,6 +796,23 @@ export function BrandCampaignDetail({
                   className="text-brand hover:underline"
                 >
                   Open assets pack
+                </a>
+              ) : (
+                "Not provided"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-copy-muted">Example video</dt>
+            <dd className="mt-0.5 truncate font-semibold">
+              {campaign.exampleVideoUrl ? (
+                <a
+                  href={campaign.exampleVideoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand hover:underline"
+                >
+                  Open example video
                 </a>
               ) : (
                 "Not provided"

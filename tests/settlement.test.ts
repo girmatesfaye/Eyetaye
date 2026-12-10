@@ -11,7 +11,6 @@ function baseCampaign(overrides: Partial<SettlementCampaignConfig> = {}): Settle
     minViews: 1_000,
     capPerPostSantim: null,
     capPerCreatorSantim: null,
-    minEtSharePct: 0,
     ...overrides,
   };
 }
@@ -34,8 +33,8 @@ test("pays 0 santim when countable views are below minViews", () => {
   assert.equal(result.brandRefundSantim, 110_000);
 });
 
-test("pays 0 santim when Ethiopia audience share is below minEtSharePct, and skips check when etSharePct is null", () => {
-  const result = computeCampaignSettlement(baseCampaign({ minEtSharePct: 50 }), [
+test("pays view-qualified submissions regardless of Ethiopia audience-share data", () => {
+  const result = computeCampaignSettlement(baseCampaign(), [
     {
       id: "sub-1",
       userId: "user-1",
@@ -54,11 +53,11 @@ test("pays 0 santim when Ethiopia audience share is below minEtSharePct, and ski
     },
   ]);
 
-  assert.equal(result.submissions[0]?.payoutSantim, 0);
+  assert.equal(result.submissions[0]?.payoutSantim, 50_000);
   assert.equal(result.submissions[1]?.payoutSantim, 50_000);
-  assert.equal(result.totalCreatorPayoutSantim, 50_000);
-  assert.equal(result.platformFeeSantim, 5_000);
-  assert.equal(result.brandRefundSantim, 110_000 - 55_000);
+  assert.equal(result.totalCreatorPayoutSantim, 100_000);
+  assert.equal(result.platformFeeSantim, 10_000);
+  assert.equal(result.brandRefundSantim, 0);
 });
 
 test("computes hybrid flatFee + CPM payout accurately", () => {

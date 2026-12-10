@@ -21,12 +21,23 @@ export const SYSTEM_SETTING_DEFINITIONS = {
     description:
       "Brand platform service fee percentage (0, 5, or 10) applied to settled creator payouts for newly submitted, funded, or published campaigns. Never alters previously locked campaigns.",
   },
+  // Runtime toggle enabling structured brand transfer proof submission and trusted admin verification.
+  TRUSTED_MANUAL_TRANSFER_ENABLED: {
+    syscode: "TRUSTED_MANUAL_TRANSFER_ENABLED",
+    defaultValue: "0",
+    allowedValues: ["0", "1"] as readonly string[],
+    valueType: "boolean" as const,
+    description:
+      "When 1, brands submit unique bank transaction IDs and receipt proofs for manual transfers, and admins verify or request clarification with audit tracking. When 0, the legacy manual transfer flow applies.",
+  },
 } as const;
 
 // Type-safe map of syscode constants so callers never pass raw magic strings.
 export const SYSCODES = {
   JAMI_BRAND_CHECKOUT_ENABLED: "JAMI_BRAND_CHECKOUT_ENABLED",
   BRAND_SERVICE_FEE_PERCENT: "BRAND_SERVICE_FEE_PERCENT",
+  // Syscode for the trusted manual transfer proof & verification workflow.
+  TRUSTED_MANUAL_TRANSFER_ENABLED: "TRUSTED_MANUAL_TRANSFER_ENABLED",
 } as const;
 
 export type Syscode = (typeof SYSCODES)[keyof typeof SYSCODES];

@@ -13,9 +13,9 @@ Campaign discovery and campaign details are publicly browsable without an accoun
 2. **Discover UI (`/discover`):**
    - Filter bar: `All`, `Clipping`, `Music`, `Logo`, `UGC` + Instagram, TikTok, and YouTube platform controls beside campaign search, with language/category filters.
    - Sections: **Featured**, **New**, and **All Campaigns**.
-   - Mobile-first Campaign Card: category badge, relative time posted, title, rate display (e.g., `150 ETB / 1K views` or `50 ETB + 150 ETB / 1K views`), remaining budget progress bar, Ethiopia audience requirement badge, and end date.
+   - Mobile-first Campaign Card: category badge, relative time posted, title, rate display (e.g., `150 ETB / 1K views` or `50 ETB + 150 ETB / 1K views`), remaining budget progress bar, and end date.
 3. **Campaign Detail UI (`/campaigns/[id]`):**
-   - English campaign brief, downloadable asset pack link, Do's & Don'ts, exact payout rules (`Min Views`, `Cap per Post`, `Cap per Creator`, `Min ET Audience %`, `Max Submissions/Day`), and a prominent **"Submit Clip"** CTA.
+   - English campaign brief, downloadable asset pack link, Do's & Don'ts, exact payout rules (`Min Views`, `Cap per Post`, `Cap per Creator`, `Max Submissions/Day`), and a prominent **"Submit Clip"** CTA.
 
 ### Simple & Addictive Card Details
 

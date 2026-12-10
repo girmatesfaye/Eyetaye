@@ -1,7 +1,7 @@
 // Interactive 3-step brand campaign studio with visual format cards, quick presets, live Discover-card preview, and ETB settlement estimator.
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -140,6 +140,17 @@ function splitList(raw: string): string[] {
     .filter(Boolean);
 }
 
+function splitRuleLines(raw: string, label: string): string[] {
+  const rules = raw.split("\n").map((rule) => rule.trim()).filter(Boolean);
+  if (rules.length > 10) {
+    throw new Error(`${label} can contain at most 10 rules.`);
+  }
+  if (rules.some((rule) => rule.length > 200)) {
+    throw new Error(`Each ${label.toLowerCase()} rule must be 200 characters or fewer.`);
+  }
+  return rules;
+}
+
 function toggleListValue(raw: string, value: string): string {
   const current = splitList(raw);
   const exists = current.some((item) => item.toLowerCase() === value.toLowerCase());
@@ -179,28 +190,33 @@ export function BrandCampaignForm({
   platformFeePercent = 0,
   isFeeLocked = false,
   submitLabel = "Save & submit for review",
+  adminBrands,
 }: {
   initial?: BrandCampaignFormInitial;
   mode: "create" | "edit";
   platformFeePercent?: number;
   isFeeLocked?: boolean;
   submitLabel?: string;
+  adminBrands?: Array<{ id: string; name: string }>;
 }) {
+  const isAdminMode = Boolean(adminBrands);
   const router = useRouter();
   const [form, setForm] = useState<BrandCampaignFormInitial>(
     () => initial ?? createEmptyBrandCampaignForm(),
   );
+  const [adminBrandId, setAdminBrandId] = useState<string>(() => adminBrands?.[0]?.id ?? "");
+  const [isFeatured, setIsFeatured] = useState(false);
   const [mountTime] = useState(() => Date.now());
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
   const [uploadingField, setUploadingField] = useState<"assets" | "cover" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const isSubmittingRef = useRef(false);
   // Track Brand Credit wallet balance for all-or-nothing campaign funding.
   const [walletBalanceSantim, setWalletBalanceSantim] = useState<number>(0);
   const [useBrandCredit, setUseBrandCredit] = useState(false);
 
   useEffect(() => {
-    if (mode !== "create") return;
+    if (mode !== "create" || isAdminMode) return;
     fetch("/api/brand/wallet")
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { balanceSantim?: number } | null) => {
@@ -209,17 +225,16 @@ export function BrandCampaignForm({
         }
       })
       .catch(() => { });
-  }, [mode]);
+  }, [mode, isAdminMode]);
 
   async function handleBlobUpload(kind: "assets" | "cover", file: File | undefined) {
     if (!file) return;
-    setError(null);
     setUploadingField(kind);
     try {
       const body = new FormData();
       body.append("kind", kind);
       body.append("file", file);
-      const res = await fetch("/api/brand/upload", {
+      const res = await fetch(isAdminMode ? "/api/admin/upload" : "/api/brand/upload", {
         method: "POST",
         body,
       });
@@ -234,7 +249,7 @@ export function BrandCampaignForm({
         ...(kind === "cover" ? { coverImageUrl: data.url! } : { assetsUrl: data.url! }),
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploadingField(null);
     }
@@ -250,6 +265,19 @@ export function BrandCampaignForm({
   }
 
   function buildPayload() {
+    const title = form.title.trim();
+    if (title.length < 3) {
+      throw new Error("Campaign title must be at least 3 characters.");
+    }
+    if (title.length > 120) {
+      throw new Error("Campaign title must be 120 characters or fewer.");
+    }
+
+    const brief = form.brief.trim();
+    if (brief.length < 10) {
+      throw new Error("Campaign brief must be at least 10 characters.");
+    }
+
     const budgetSantim = parseEtbToSantim(form.budgetEtb);
     if (budgetSantim === null) {
       throw new Error("Total budget must be a positive ETB amount.");
@@ -271,11 +299,6 @@ export function BrandCampaignForm({
       "Cap per creator",
     );
 
-    const minEtSharePct = Number.parseInt(form.minEtSharePct.trim() || "0", 10);
-    if (!Number.isFinite(minEtSharePct) || minEtSharePct < 0 || minEtSharePct > 100) {
-      throw new Error("Minimum Ethiopia audience share must be between 0 and 100.");
-    }
-
     const maxSubsPerDay = form.maxSubsPerDay.trim()
       ? parsePositiveInt(form.maxSubsPerDay, "Max submissions per day")
       : null;
@@ -289,9 +312,10 @@ export function BrandCampaignForm({
     }
 
     return {
-      title: form.title.trim(),
-      brief: form.brief.trim(),
+      title,
+      brief,
       assetsUrl: form.assetsUrl.trim() || null,
+      exampleVideoUrl: form.exampleVideoUrl.trim() || null,
       coverImageUrl: form.coverImageUrl.trim() || null,
       type: form.type,
       moderationMode: form.moderationMode,
@@ -301,47 +325,59 @@ export function BrandCampaignForm({
       minViews,
       capPerPostSantim,
       capPerCreatorSantim,
-      minEtSharePct,
       maxSubsPerDay,
       categories: splitList(form.categories),
       languages: splitList(form.languages),
       platforms: form.platforms,
+      dosRules: splitRuleLines(form.dosRules, "Do"),
+      dontsRules: splitRuleLines(form.dontsRules, "Don't"),
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
-      ...(mode === "create" ? { useBrandCredit } : {}),
+      ...(mode === "create" && !isAdminMode ? { useBrandCredit } : {}),
     };
   }
 
   async function saveCampaign(shouldSubmit: boolean) {
-    setError(null);
+    if (isSubmittingRef.current || busyAction !== null) return;
+
+    if (isAdminMode && !adminBrandId) {
+      toast.error("Please select a brand for this campaign.");
+      setStep(0);
+      return;
+    }
     let payload: ReturnType<typeof buildPayload>;
     try {
       payload = buildPayload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Check campaign fields.");
+      toast.error(err instanceof Error ? err.message : "Check campaign fields.");
       return;
     }
 
     if (shouldSubmit && !payload.rightsConfirmed) {
-      setError("Please confirm content rights and ownership before submitting for review.");
+      toast.error("Please confirm content rights and ownership before submitting for review.");
       setStep(2);
       return;
     }
 
+    isSubmittingRef.current = true;
     setBusyAction(shouldSubmit ? "submit" : "draft");
     try {
-      const url =
-        mode === "create"
+      const url = isAdminMode
+        ? "/api/admin/campaigns"
+        : mode === "create"
           ? "/api/brand/campaigns"
           : `/api/brand/campaigns/${encodeURIComponent(form.id!)}`;
-      const method = mode === "create" ? "POST" : "PATCH";
+      const method = isAdminMode || mode === "create" ? "POST" : "PATCH";
+      const requestBody = isAdminMode
+        ? { ...payload, brandId: adminBrandId, isFeatured }
+        : payload;
 
       const saveRes = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(requestBody),
       });
-      const saveJson = (await saveRes.json()) as {
+      const saveJson = (await saveRes.json().catch(() => ({}))) as {
         error?: string;
         campaign?: { id: string };
       };
@@ -351,7 +387,7 @@ export function BrandCampaignForm({
 
       const campaignId = saveJson.campaign.id;
 
-      if (shouldSubmit) {
+      if (shouldSubmit && !isAdminMode) {
         const submitRes = await fetch(
           `/api/brand/campaigns/${encodeURIComponent(campaignId)}/submit`,
           {
@@ -379,17 +415,35 @@ export function BrandCampaignForm({
         }
       }
 
-      router.push(`/brand/campaigns/${campaignId}`);
+      if (isAdminMode) {
+        toast.success("Campaign created and submitted for review.");
+        router.push(`/admin/campaigns/${campaignId}`);
+      } else {
+        toast.success(
+          shouldSubmit
+            ? "Campaign submitted for review."
+            : mode === "create"
+              ? "Campaign draft saved."
+              : "Campaign draft updated.",
+        );
+        router.push(`/brand/campaigns/${campaignId}`);
+      }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed.");
-    } finally {
+      isSubmittingRef.current = false;
       setBusyAction(null);
+      toast.error(err instanceof Error ? err.message : "Request failed.");
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isAdminMode) {
+      if (step === 2) {
+        void saveCampaign(true);
+      }
+      return;
+    }
     void saveCampaign(false);
   }
 
@@ -459,15 +513,6 @@ export function BrandCampaignForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-state-error/40 bg-state-error/10 px-4 py-3 text-sm font-medium text-state-error"
-        >
-          {error}
-        </div>
-      ) : null}
-
       {/* Visual Stepper */}
       <nav
         aria-label="Campaign builder steps"
@@ -532,6 +577,24 @@ export function BrandCampaignForm({
               <div>
                 <h2 className="text-lg font-bold text-copy-primary">Format &amp; brief</h2>
               </div>
+
+              {adminBrands && (
+                <Field label="Brand workspace">
+                  <select
+                    required
+                    value={adminBrandId}
+                    onChange={(e) => setAdminBrandId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <option value="">Select a brand</option>
+                    {adminBrands.map((brand) => (
+                      <option key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
 
               {/* Visual Format Cards */}
               <div className="grid gap-3 sm:grid-cols-2">
@@ -680,6 +743,19 @@ export function BrandCampaignForm({
                       />
                     </label>
                   </div>
+                </Field>
+
+                <Field
+                  label="Example video URL"
+                  hint="Optional public TikTok, Instagram, YouTube, or direct video link. Creators open it when needed."
+                >
+                  <Input
+                    type="url"
+                    value={form.exampleVideoUrl}
+                    onChange={(e) => setForm((prev) => ({ ...prev, exampleVideoUrl: e.target.value }))}
+                    placeholder="https://www.tiktok.com/@brand/video/..."
+                    className="h-11 rounded-xl bg-base"
+                  />
                 </Field>
 
                 <Field
@@ -860,6 +936,29 @@ export function BrandCampaignForm({
                 </div>
               </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Do" hint="One clear instruction per line. Up to 10 rules, 200 characters each.">
+                  <Textarea
+                    rows={4}
+                    maxLength={2200}
+                    value={form.dosRules}
+                    onChange={(e) => setForm((prev) => ({ ...prev, dosRules: e.target.value }))}
+                    placeholder="Tag @yourchannel in the caption"
+                    className="rounded-xl bg-base"
+                  />
+                </Field>
+                <Field label="Don't" hint="List anything creators must avoid.">
+                  <Textarea
+                    rows={4}
+                    maxLength={2200}
+                    value={form.dontsRules}
+                    onChange={(e) => setForm((prev) => ({ ...prev, dontsRules: e.target.value }))}
+                    placeholder="Don't make unverified product claims"
+                    className="rounded-xl bg-base"
+                  />
+                </Field>
+              </div>
+
               {/* Minimum views with quick presets */}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
@@ -923,17 +1022,6 @@ export function BrandCampaignForm({
                     );
                   })()}
                 </div>
-
-                <Field label="Min Ethiopia share (%)" hint="0 to 100">
-                  <Input
-                    required
-                    inputMode="numeric"
-                    value={form.minEtSharePct}
-                    onChange={(e) => setForm((prev) => ({ ...prev, minEtSharePct: e.target.value }))}
-                    placeholder="0"
-                    className="h-10 rounded-xl bg-base font-mono"
-                  />
-                </Field>
 
                 <Field label="Max clips / day" hint="Per creator">
                   <Input
@@ -1171,6 +1259,18 @@ export function BrandCampaignForm({
                 </div>
               </div>
 
+              {isAdminMode && (
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-surface-border bg-base p-4 text-sm font-medium text-copy-primary">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                    className="size-4 accent-brand"
+                  />
+                  Featured campaign (pin to Discover featured section)
+                </label>
+              )}
+
               <div className="rounded-2xl border border-surface-border bg-base p-4">
                 <h3 className="text-sm font-bold text-copy-primary">Rights &amp; ownership attestation</h3>
                 <label className="mt-2.5 flex cursor-pointer items-start gap-3 text-xs leading-5 text-copy-secondary">
@@ -1195,7 +1295,15 @@ export function BrandCampaignForm({
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
             <div className="flex items-center gap-2">
               <Button asChild variant="outline" className="min-h-10 rounded-xl">
-                <Link href={mode === "edit" && form.id ? `/brand/campaigns/${form.id}` : "/brand/campaigns"}>
+                <Link
+                  href={
+                    isAdminMode
+                      ? "/admin/campaigns"
+                      : mode === "edit" && form.id
+                        ? `/brand/campaigns/${form.id}`
+                        : "/brand/campaigns"
+                  }
+                >
                   Cancel
                 </Link>
               </Button>
@@ -1213,19 +1321,21 @@ export function BrandCampaignForm({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={busyAction !== null}
-                className="min-h-10 rounded-xl"
-              >
-                {busyAction === "draft" ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Save className="size-4" aria-hidden="true" />
-                )}
-                Save draft
-              </Button>
+              {!isAdminMode && (
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={busyAction !== null}
+                  className="min-h-10 rounded-xl"
+                >
+                  {busyAction === "draft" ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="size-4" aria-hidden="true" />
+                  )}
+                  Save draft
+                </Button>
+              )}
 
               {step < 2 ? (
                 <Button

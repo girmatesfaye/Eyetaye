@@ -68,7 +68,6 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       minViews: true,
       capPerPostSantim: true,
       capPerCreatorSantim: true,
-      minEtSharePct: true,
       walletTransactions: {
         where: { type: "DEBIT_TO_CAMPAIGN" },
         select: { id: true },

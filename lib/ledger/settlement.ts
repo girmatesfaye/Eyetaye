@@ -6,7 +6,6 @@ export interface SettlementCampaignConfig {
   minViews: number;
   capPerPostSantim: number | null;
   capPerCreatorSantim: number | null;
-  minEtSharePct: number;
 }
 
 export interface SettlementSubmissionInput {
@@ -81,13 +80,8 @@ export function computeCampaignSettlement(
 
     let payoutSantim = 0;
     const meetsMinViews = countableViews >= campaign.minViews;
-    // Skip geo-share gating when provider analytics do not supply etSharePct (e.g. TikTok).
-    const meetsEtShare =
-      campaign.minEtSharePct <= 0 ||
-      submission.etSharePct === null ||
-      submission.etSharePct >= campaign.minEtSharePct;
 
-    if (meetsMinViews && meetsEtShare) {
+    if (meetsMinViews) {
       const cpmPart = Math.floor((countableViews * (campaign.cpmSantim ?? 0)) / 1000);
       let raw = Math.max(0, campaign.flatFeeSantim) + cpmPart;
 

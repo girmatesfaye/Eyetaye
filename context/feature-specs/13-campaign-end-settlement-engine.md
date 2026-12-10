@@ -8,7 +8,7 @@ Build the campaign-end settlement engine that pulls final OAuth views, enforces 
    - For each `APPROVED` submission (ordered by `approvedAt` ascending so early quality clips are prioritized if budget is tight):
      - `countableViews = Math.max(0, finalViews - baselineViews)`
      - If `countableViews < campaign.minViews` -> `0` santim.
-     - If `campaign.minEtSharePct > 0` and `(etSharePct ?? 0) < campaign.minEtSharePct` -> `0` santim.
+   - Viewer geography does not affect payout eligibility.
      - `raw = campaign.flatFeeSantim + Math.floor((countableViews / 1000) * campaign.cpmSantim)`
      - Clamp `raw` by `campaign.capPerPostSantim` (if set).
      - Clamp by remaining `campaign.capPerCreatorSantim` for that `userId` in this campaign.
@@ -28,6 +28,6 @@ Build the campaign-end settlement engine that pulls final OAuth views, enforces 
 
 ## Check When Done
 
-- Pure settlement unit tests pass for: below `minViews`, below `minEtSharePct`, hybrid `flatFee + CPM`, `capPerPost`, `capPerCreator`, partial budget exhaustion, and 100% unspent refund.
+- Pure settlement unit tests pass for: below `minViews`, hybrid `flatFee + CPM`, `capPerPost`, `capPerCreator`, partial budget exhaustion, and 100% unspent refund. Viewer geography does not affect settlement eligibility.
 - Ledger transaction is strictly atomic and idempotent (cannot settle a `CLOSED` campaign twice).
 - `npm run build` passes.

@@ -30,10 +30,11 @@ export default async function BrandCampaignDetailPage(props: {
     throw error;
   }
 
-  // Checks whether JamiDev online checkout is enabled in SystemSetting.
-  const jamiCheckoutEnabled = await isFeatureEnabled(
-    SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED,
-  );
+  // Checks whether JamiDev online checkout and trusted manual transfer proof are enabled in SystemSetting.
+  const [jamiCheckoutEnabled, trustedManualTransferEnabled] = await Promise.all([
+    isFeatureEnabled(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED),
+    isFeatureEnabled(SYSCODES.TRUSTED_MANUAL_TRANSFER_ENABLED),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -49,6 +50,7 @@ export default async function BrandCampaignDetailPage(props: {
 
       <BrandCampaignDetail
         jamiCheckoutEnabled={jamiCheckoutEnabled}
+        trustedManualTransferEnabled={trustedManualTransferEnabled}
         campaign={{
           ...detail,
           reviewedAt: detail.reviewedAt ? detail.reviewedAt.toISOString() : null,
