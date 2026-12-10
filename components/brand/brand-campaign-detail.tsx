@@ -442,33 +442,36 @@ export function BrandCampaignDetail({
             </span>
           </div>
 
-          <div className="rounded-xl border border-border-subtle bg-base p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-copy-muted">Unique deposit reference code</p>
-              <p className="mt-1 font-mono text-lg font-bold tracking-wide text-copy-primary">
-                {campaign.funding.depositRefCode}
-              </p>
+          {/* Hide the internal depositRefCode box when trusted manual transfer is enabled since bank remarks are unreliable. */}
+          {!trustedManualTransferEnabled ? (
+            <div className="rounded-xl border border-border-subtle bg-base p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-copy-muted">Unique deposit reference code</p>
+                <p className="mt-1 font-mono text-lg font-bold tracking-wide text-copy-primary">
+                  {campaign.funding.depositRefCode}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => void copyText("ref", campaign.funding.depositRefCode)}
+              >
+                {copiedKey === "ref" ? (
+                  <>
+                    <Check className="size-4" aria-hidden="true" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Clipboard className="size-4" aria-hidden="true" />
+                    Copy code
+                  </>
+                )}
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-xl"
-              onClick={() => void copyText("ref", campaign.funding.depositRefCode)}
-            >
-              {copiedKey === "ref" ? (
-                <>
-                  <Check className="size-4" aria-hidden="true" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Clipboard className="size-4" aria-hidden="true" />
-                  Copy code
-                </>
-              )}
-            </Button>
-          </div>
+          ) : null}
 
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>

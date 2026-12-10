@@ -333,7 +333,9 @@ export function BrandCampaignForm({
       dontsRules: splitRuleLines(form.dontsRules, "Don't"),
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
-      ...(mode === "create" && !isAdminMode ? { useBrandCredit } : {}),
+      ...(mode === "create" && !isAdminMode
+        ? { useBrandCredit: useBrandCredit && walletBalanceSantim >= budgetSantim }
+        : {}),
     };
   }
 
@@ -666,38 +668,6 @@ export function BrandCampaignForm({
                       </button>
                     ))}
                   </div>
-                  {mode === "create" && walletBalanceSantim > 0 && (() => {
-                    const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
-                    const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
-                    return (
-                      <label
-                        className={cn(
-                          "mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
-                          canPayWithCredit
-                            ? useBrandCredit
-                              ? "border-brand bg-brand-dim/20 text-copy-primary"
-                              : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
-                            : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-brand"
-                          disabled={!canPayWithCredit}
-                          checked={canPayWithCredit && useBrandCredit}
-                          onChange={(e) => setUseBrandCredit(e.target.checked)}
-                        />
-                        <span>
-                          <strong className="block font-semibold text-copy-primary">
-                            Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
-                          </strong>
-                          {canPayWithCredit
-                            ? "Your campaign will be marked deposit-verified immediately."
-                            : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
-                        </span>
-                      </label>
-                    );
-                  })()}
                 </div>
                 <Textarea
                   required
@@ -989,38 +959,6 @@ export function BrandCampaignForm({
                       </button>
                     ))}
                   </div>
-                  {mode === "create" && walletBalanceSantim > 0 && (() => {
-                    const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
-                    const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
-                    return (
-                      <label
-                        className={cn(
-                          "mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
-                          canPayWithCredit
-                            ? useBrandCredit
-                              ? "border-brand bg-brand-dim/20 text-copy-primary"
-                              : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
-                            : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-brand"
-                          disabled={!canPayWithCredit}
-                          checked={canPayWithCredit && useBrandCredit}
-                          onChange={(e) => setUseBrandCredit(e.target.checked)}
-                        />
-                        <span>
-                          <strong className="block font-semibold text-copy-primary">
-                            Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
-                          </strong>
-                          {canPayWithCredit
-                            ? "Your campaign will be marked deposit-verified immediately."
-                            : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
-                        </span>
-                      </label>
-                    );
-                  })()}
                 </div>
 
                 <Field label="Max clips / day" hint="Per creator">
@@ -1072,38 +1010,6 @@ export function BrandCampaignForm({
                       </button>
                     ))}
                   </div>
-                  {mode === "create" && walletBalanceSantim > 0 && (() => {
-                    const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
-                    const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
-                    return (
-                      <label
-                        className={cn(
-                          "mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
-                          canPayWithCredit
-                            ? useBrandCredit
-                              ? "border-brand bg-brand-dim/20 text-copy-primary"
-                              : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
-                            : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-brand"
-                          disabled={!canPayWithCredit}
-                          checked={canPayWithCredit && useBrandCredit}
-                          onChange={(e) => setUseBrandCredit(e.target.checked)}
-                        />
-                        <span>
-                          <strong className="block font-semibold text-copy-primary">
-                            Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
-                          </strong>
-                          {canPayWithCredit
-                            ? "Your campaign will be marked deposit-verified immediately."
-                            : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
-                        </span>
-                      </label>
-                    );
-                  })()}
                 </div>
 
                 <div className="space-y-2">
@@ -1133,38 +1039,6 @@ export function BrandCampaignForm({
                       </button>
                     ))}
                   </div>
-                  {mode === "create" && walletBalanceSantim > 0 && (() => {
-                    const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
-                    const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
-                    return (
-                      <label
-                        className={cn(
-                          "mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
-                          canPayWithCredit
-                            ? useBrandCredit
-                              ? "border-brand bg-brand-dim/20 text-copy-primary"
-                              : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
-                            : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-brand"
-                          disabled={!canPayWithCredit}
-                          checked={canPayWithCredit && useBrandCredit}
-                          onChange={(e) => setUseBrandCredit(e.target.checked)}
-                        />
-                        <span>
-                          <strong className="block font-semibold text-copy-primary">
-                            Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
-                          </strong>
-                          {canPayWithCredit
-                            ? "Your campaign will be marked deposit-verified immediately."
-                            : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
-                        </span>
-                      </label>
-                    );
-                  })()}
                 </div>
 
                 <Field label="Flat fee / post (ETB)" hint="Bonus or fixed rate">
@@ -1177,6 +1051,39 @@ export function BrandCampaignForm({
                   />
                 </Field>
               </div>
+
+              {mode === "create" && !isAdminMode && walletBalanceSantim > 0 && (() => {
+                const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
+                const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
+                return (
+                  <label
+                    className={cn(
+                      "flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
+                      canPayWithCredit
+                        ? useBrandCredit
+                          ? "border-brand bg-brand-dim/20 text-copy-primary"
+                          : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
+                        : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 accent-brand"
+                      disabled={!canPayWithCredit}
+                      checked={canPayWithCredit && useBrandCredit}
+                      onChange={(e) => setUseBrandCredit(e.target.checked)}
+                    />
+                    <span>
+                      <strong className="block font-semibold text-copy-primary">
+                        Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
+                      </strong>
+                      {canPayWithCredit
+                        ? "Your campaign will be marked deposit-verified immediately."
+                        : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
+                    </span>
+                  </label>
+                );
+              })()}
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Cap per post (ETB)" hint="Optional">
@@ -1224,38 +1131,6 @@ export function BrandCampaignForm({
                       </button>
                     ))}
                   </div>
-                  {mode === "create" && walletBalanceSantim > 0 && (() => {
-                    const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
-                    const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
-                    return (
-                      <label
-                        className={cn(
-                          "mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
-                          canPayWithCredit
-                            ? useBrandCredit
-                              ? "border-brand bg-brand-dim/20 text-copy-primary"
-                              : "border-surface-border bg-base text-copy-secondary hover:bg-subtle cursor-pointer"
-                            : "border-surface-border bg-subtle/50 text-copy-muted cursor-not-allowed",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-brand"
-                          disabled={!canPayWithCredit}
-                          checked={canPayWithCredit && useBrandCredit}
-                          onChange={(e) => setUseBrandCredit(e.target.checked)}
-                        />
-                        <span>
-                          <strong className="block font-semibold text-copy-primary">
-                            Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
-                          </strong>
-                          {canPayWithCredit
-                            ? "Your campaign will be marked deposit-verified immediately."
-                            : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
-                        </span>
-                      </label>
-                    );
-                  })()}
                 </div>
               </div>
 

@@ -1,45 +1,16 @@
 // Brand Wallet page displaying Brand Credit balance, credit transactions, and manual bank refund requests.
 
 import Link from "next/link";
-import { Fragment } from "react";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { getSession } from "@/lib/auth/server";
 import { getBrandIdForUser, getBrandWalletBalance } from "@/lib/brand/refunds";
+import { BrandWalletActivity } from "@/components/brand/brand-wallet-activity";
 import { BrandWalletWithdrawalForm } from "@/components/brand/brand-wallet-withdrawal-form";
 import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
 
 export const instant = false;
-
-type WalletTransactionRow = {
-  id: string;
-  type: string;
-  amountSantim: number;
-  fundingMethod: string | null;
-  actorId: string | null;
-  note: string | null;
-  createdAt: Date;
-  campaign: { id: string; title: string } | null;
-};
-
-type RefundRequestRow = {
-  id: string;
-  campaignId: string | null;
-  bankName: string;
-  accountNumber: string;
-  accountHolderName: string;
-  fundingMethod: string;
-  grossSantim: number;
-  feeSantim: number;
-  netSantim: number;
-  status: string;
-  providerRef: string | null;
-  createdAt: Date;
-  processedAt: Date | null;
-  adminNote: string | null;
-  campaign: { id: string; title: string } | null;
-};
 
 export default async function BrandWalletPage() {
   const session = await getSession();
@@ -64,13 +35,16 @@ export default async function BrandWalletPage() {
     }),
   ]);
 
+  const pendingRefunds = refundRequests.filter((r) => r.status === "PENDING");
+  const pendingRefundTotalSantim = pendingRefunds.reduce((sum, r) => sum + r.netSantim, 0);
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Brand Wallet</h1>
           <p className="mt-1 text-sm text-copy-secondary">
-            Track your EYETAYE Brand Credit balance, campaign credits, and manual bank refund requests.
+            Manage Brand Credit for instant campaign funding and track bank refunds.
           </p>
         </div>
         <Link
@@ -82,147 +56,73 @@ export default async function BrandWalletPage() {
         </Link>
       </header>
 
-      {/* Brand Credit Balance Card */}
-      <section className="rounded-2xl border border-brand/25 bg-brand-dim/10 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <span className="grid size-11 place-items-center rounded-xl bg-brand text-on-brand">
-              <Wallet className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-xs font-semibold text-copy-muted">Available Brand Credit</p>
-              <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-copy-primary">
-                {formatEtb(balanceSantim)}
-              </p>
+      {/* Balance + Pending Refunds Summary */}
+      <section className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl border border-brand/30 bg-brand-dim p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">
+                <Wallet className="size-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                  Available Brand Credit
+                </p>
+                <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-copy-primary">
+                  {formatEtb(balanceSantim)}
+                </p>
+              </div>
             </div>
+            <p className="max-w-xs text-xs leading-5 text-copy-secondary">
+              Apply credit directly when creating a campaign, or withdraw it to your bank account.
+            </p>
           </div>
-          <p className="max-w-sm text-xs text-copy-secondary">
-            Brand Credit can be applied toward funding your next campaign without waiting for a bank transfer.
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-surface-border bg-surface p-6">
+          <div>
+            <p className="text-xs font-medium text-copy-muted">Pending bank refunds</p>
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-copy-primary">
+              {formatEtb(pendingRefundTotalSantim)}
+            </p>
+          </div>
+          <p className="mt-3 text-xs text-copy-muted">
+            {pendingRefunds.length === 0
+              ? "No pending bank transfers."
+              : `${pendingRefunds.length} ${pendingRefunds.length === 1 ? "request" : "requests"} awaiting transfer.`}
           </p>
         </div>
       </section>
 
       <BrandWalletWithdrawalForm availableSantim={balanceSantim} />
 
-      {/* Manual Bank Refund Requests */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">Manual bank refund requests</h2>
-        {refundRequests.length === 0 ? (
-          <p className="rounded-xl border border-surface-border bg-surface p-6 text-sm text-copy-muted">
-            No bank refund requests yet. Closed campaigns with unspent budget can request a manual refund from their campaign page.
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
-            <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-subtle text-xs uppercase text-copy-muted">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Campaign</th>
-                  <th className="px-4 py-3 font-semibold">Bank account</th>
-                  <th className="px-4 py-3 font-semibold">Funding</th>
-                  <th className="px-4 py-3 text-right font-semibold">Gross / fee</th>
-                  <th className="px-4 py-3 text-right font-semibold">Net payout</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-border">
-                {refundRequests.map((req: RefundRequestRow) => (
-                  <Fragment key={req.id}>
-                  <tr className="hover:bg-subtle/50">
-                    <td className="px-4 py-3 font-medium">
-                      {req.campaign ? (
-                        <Link href={`/brand/campaigns/${req.campaign.id}`} className="inline-flex items-center gap-1 hover:text-brand">
-                          {req.campaign.title}
-                          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                        </Link>
-                      ) : (
-                        <span>Brand Wallet withdrawal</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-copy-secondary">
-                      {req.bankName} · {req.accountNumber} ({req.accountHolderName})
-                    </td>
-                    <td className="px-4 py-3 text-xs text-copy-secondary">{req.fundingMethod}</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                      {formatEtb(req.grossSantim)} / {formatEtb(req.feeSantim)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums">
-                      {formatEtb(req.netSantim)}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold">
-                      {req.status}
-                      {req.providerRef ? <span className="ml-1.5 font-mono text-copy-muted">({req.providerRef})</span> : null}
-                      {req.processedAt ? <span className="block font-normal text-copy-muted">Processed {new Date(req.processedAt).toLocaleDateString("en-ET")}</span> : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-copy-muted">
-                      {new Date(req.createdAt).toLocaleDateString("en-ET")}
-                    </td>
-                  </tr>
-                  {req.adminNote && (
-                    <tr key={`${req.id}-note`}>
-                      <td colSpan={7} className="px-4 pb-3 text-xs text-copy-muted">Admin note: {req.adminNote}</td>
-                    </tr>
-                  )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Brand Credit Transaction History */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">Brand Credit history</h2>
-        {transactions.length === 0 ? (
-          <p className="rounded-xl border border-surface-border bg-surface p-6 text-sm text-copy-muted">
-            No Brand Credit transactions yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
-            <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-subtle text-xs uppercase text-copy-muted">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Type</th>
-                  <th className="px-4 py-3 font-semibold">Funding / actor</th>
-                  <th className="px-4 py-3 font-semibold">Campaign</th>
-                  <th className="px-4 py-3 font-semibold">Note</th>
-                  <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-border">
-                {transactions.map((tx: WalletTransactionRow) => (
-                  <tr key={tx.id} className="hover:bg-subtle/50">
-                    <td className="px-4 py-3 text-xs font-semibold">{tx.type}</td>
-                    <td className="px-4 py-3 text-xs text-copy-secondary">
-                      {[tx.fundingMethod, tx.actorId ? `Actor ${tx.actorId}` : null].filter(Boolean).join(" · ") || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs">
-                      {tx.campaign ? (
-                        <Link href={`/brand/campaigns/${tx.campaign.id}`} className="inline-flex items-center gap-1 hover:text-brand">
-                          {tx.campaign.title}
-                          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                        </Link>
-                      ) : (
-                        <span className="text-copy-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-copy-secondary">{tx.note ?? "—"}</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums">
-                      {tx.amountSantim >= 0 ? `+${formatEtb(tx.amountSantim)}` : formatEtb(tx.amountSantim)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-copy-muted">
-                      {new Date(tx.createdAt).toLocaleDateString("en-ET")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <BrandWalletActivity
+        transactions={transactions.map((tx) => ({
+          id: tx.id,
+          type: tx.type,
+          amountSantim: tx.amountSantim,
+          fundingMethod: tx.fundingMethod,
+          note: tx.note,
+          createdAt: tx.createdAt.toISOString(),
+          campaign: tx.campaign,
+        }))}
+        refundRequests={refundRequests.map((req) => ({
+          id: req.id,
+          bankName: req.bankName,
+          accountNumber: req.accountNumber,
+          accountHolderName: req.accountHolderName,
+          fundingMethod: req.fundingMethod,
+          grossSantim: req.grossSantim,
+          feeSantim: req.feeSantim,
+          netSantim: req.netSantim,
+          status: req.status,
+          providerRef: req.providerRef,
+          createdAt: req.createdAt.toISOString(),
+          processedAt: req.processedAt ? req.processedAt.toISOString() : null,
+          adminNote: req.adminNote,
+          campaign: req.campaign,
+        }))}
+      />
     </div>
   );
 }
-

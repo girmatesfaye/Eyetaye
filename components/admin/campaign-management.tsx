@@ -455,7 +455,10 @@ export function CampaignManagement({
       const amountSantim = parseEtb(depositAmountEtb, "Deposit amount");
       if (!amountSantim) throw new Error("Deposit amount must be greater than zero.");
       await requestJson(`/api/admin/campaigns/${selected.id}/verify-deposit`, "POST", {
-        depositRefCode: depositReference,
+        // Send internal depositRefCode silently when trusted manual transfer hides it from the UI.
+        depositRefCode: trustedManualTransferEnabled
+          ? selected.depositRefCode
+          : depositReference,
         amountSantim,
         // Attach verification method and proof ID when trusted manual transfer is enabled.
         ...(trustedManualTransferEnabled
@@ -690,8 +693,34 @@ export function CampaignManagement({
         <p className="py-12 text-center text-sm text-copy-muted">Loading campaign…</p>
       )}
 
-      {error && <p role="alert" className="rounded-lg border border-state-error/40 bg-state-error/10 px-3 py-2 text-sm text-state-error">{error}</p>}
-      {notice && <p role="status" className="rounded-lg border border-state-success/40 bg-state-success/10 px-3 py-2 text-sm text-state-success">{notice}</p>}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-state-error/40 bg-state-error/10 px-4 py-3.5"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-state-error" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-state-error">Error</p>
+              <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">{error}</p>
+            </div>
+          </div>
+        </div>
+      )}
+      {notice && (
+        <div
+          role="status"
+          className="rounded-2xl border border-brand/30 bg-brand-dim px-4 py-3.5"
+        >
+          <div className="flex items-start gap-3">
+            <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand">Update</p>
+              <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">{notice}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {formOpen && (
         <section className="border-y border-surface-border py-5" aria-labelledby="campaign-form-title">
@@ -1003,9 +1032,12 @@ export function CampaignManagement({
                     {depositDone ? (
                       <div className="mt-3 space-y-1">
                         <p className="text-base font-bold tabular-nums text-copy-primary">{formatEtb(selected.budgetSantim)}</p>
-                        <p className="text-xs text-copy-secondary">
-                          Recorded against <span className="font-mono font-medium text-copy-primary">{selected.depositRefCode}</span>
-                        </p>
+                        {/* Hide internal depositRefCode in the verified summary when trusted manual transfer is enabled. */}
+                        {!trustedManualTransferEnabled ? (
+                          <p className="text-xs text-copy-secondary">
+                            Recorded against <span className="font-mono font-medium text-copy-primary">{selected.depositRefCode}</span>
+                          </p>
+                        ) : null}
                         {/* Shows verified transfer proof audit details when available. */}
                         {trustedManualTransferEnabled && selected.transferProof ? (
                           <p className="text-xs text-copy-muted">
@@ -1079,9 +1111,12 @@ export function CampaignManagement({
                           )
                         ) : null}
 
-                        <Field label="Campaign deposit reference">
-                          <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
-                        </Field>
+                        {/* Hide the manual depositRefCode input when trusted manual transfer is enabled to reduce UI clutter. */}
+                        {!trustedManualTransferEnabled ? (
+                          <Field label="Campaign deposit reference">
+                            <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
+                          </Field>
+                        ) : null}
                         <Field label="Confirmed bank amount (ETB)">
                           <Input className={controlClass} type="number" min="0.01" step="0.01" value={depositAmountEtb || formatEtbInput(selected.budgetSantim)} onChange={(event) => setDepositAmountEtb(event.target.value)} />
                         </Field>

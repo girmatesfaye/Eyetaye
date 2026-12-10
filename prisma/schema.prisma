@@ -222,6 +222,8 @@ model Campaign {
   assetsUrl           String?
   exampleVideoUrl     String?
   coverImageUrl       String?
+  requiresBioLink     Boolean                  @default(false)
+  bioLinkUrl          String?
   type                CampaignType
   status              CampaignStatus           @default(DRAFT)
   moderationMode      ModerationMode           @default(MANUAL)
@@ -264,11 +266,23 @@ model Campaign {
   telegramDeliveries  TelegramDelivery[]
   // Manual bank transfer proofs submitted to fund this campaign.
   transferProofs      ManualTransferProof[]
+  references          CampaignReference[]
 
   @@index([brandId, status])
   @@index([reviewStatus])
   @@index([submittedById])
   @@index([status, endsAt])
+}
+
+model CampaignReference {
+  id         String   @id @default(cuid())
+  campaignId String
+  label      String
+  url        String
+  position   Int
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, position])
 }
 
 model Submission {

@@ -95,6 +95,19 @@ export function computeBrandCampaignFinancials(
   };
 }
 
+export function isApprovedSubmissionStatus(status: SubmissionStatus): boolean {
+  return status === "APPROVED" || status === "SETTLED";
+}
+
+export function computeSubmissionVerifiedViews(
+  submission: Pick<BrandSubmissionRow, "status" | "baselineViews" | "finalViews">,
+): number {
+  if (!isApprovedSubmissionStatus(submission.status) || submission.finalViews === null) {
+    return 0;
+  }
+  return Math.max(0, submission.finalViews - (submission.baselineViews ?? 0));
+}
+
 export function computeBrandSubmissionMetrics(submissions: readonly BrandSubmissionRow[]) {
   const activeCreators = new Set<string>();
   let totalSubmissions = 0;
@@ -103,12 +116,10 @@ export function computeBrandSubmissionMetrics(submissions: readonly BrandSubmiss
 
   for (const sub of submissions) {
     totalSubmissions += 1;
-    if (sub.status === "APPROVED" || sub.status === "SETTLED") {
+    if (isApprovedSubmissionStatus(sub.status)) {
       approvedSubmissions += 1;
       activeCreators.add(sub.userId);
-      if (sub.finalViews !== null) {
-        verifiedViews += Math.max(0, sub.finalViews - (sub.baselineViews ?? 0));
-      }
+      verifiedViews += computeSubmissionVerifiedViews(sub);
     }
   }
 

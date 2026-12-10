@@ -4,13 +4,15 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 1: MVP implementation complete (Features 01–19 coded and database migrations applied)
+- Phase 1: MVP features 01–20 implemented; Feature 18 migration and staging verification remain
 
 ## Current Goal
 
-- Run staging financial and live OAuth/Telegram verification across Features 01–19.
+- Resolve the Feature 18 migration drift, then run staging financial, authenticated roster, and live OAuth/Telegram verification across Features 01–20.
 
 ## Completed
+
+- **Feature 20: Brand Creators Roster & Performance (`context/feature-specs/20-brand-creators-roster-and-performance.md`)**: Implemented shared view/status helpers, PostgreSQL `GROUP BY` creator aggregation/sorting/pagination + separate summary query + page-only identity/handle fetching (`lib/brand/creators.ts`, `lib/brand/creators-service.ts`, `lib/brand/creators-math.ts`), private non-PII API (`app/api/brand/creators/route.ts`, `lib/brand/creators-http.ts`), responsive `/brand/creators` roster, campaign/platform filters, sorting, pagination, empty/error states, and desktop/mobile navigation. No schema migration was needed. Verification run: `npm test` (58/58 including pure math, service scoping, page-only fetch bounds, and API auth/validation tests), `npx tsc --noEmit`, focused ESLint, and a live PostgreSQL query smoke test (0 submissions in current dev DB) all pass. Authenticated browser/staging verification with populated submissions and cross-brand accounts remains outstanding. `npm run build` still fails on the unrelated `/admin/campaigns` prerender `Date.now()` issue in `lib/system-settings.ts`.
 
 - **Trusted Manual Transfer Proof & Verification (`TRUSTED_MANUAL_TRANSFER_ENABLED`)**: Implemented behind the standalone `SystemSetting` toggle (`"0"` default = legacy manual flow; `"1"` = trusted proof workflow) per `context/system-settings/system-settings-spec.md`. Added `ManualTransferProof` & `ManualTransferProofStatus` in `prisma/schema.prisma` (migration `20261210042500_add_manual_transfer_proofs` applied and `seed:settings` updated to 3 settings), pure helpers in `lib/brand/transfer-proof.ts` (channel labels, transaction ID normalization, and 1-click CBE/Telebirr receipt portal links), `POST /api/brand/campaigns/[id]/transfer-proof` + `kind="receipt"` upload support in `POST /api/brand/upload`, `BrandTransferProofCard` in `/brand/campaigns/[id]`, `POST /api/admin/campaigns/[id]/transfer-proof/review` (`NEEDS_CLARIFICATION` / `REJECTED`), and verification method + proof audit display in `CampaignManagement` (`/admin/campaigns` and `/admin/campaigns/[id]`).
 
