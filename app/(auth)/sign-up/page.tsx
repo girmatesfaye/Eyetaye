@@ -30,7 +30,7 @@ export default function CreatorSignUpPage() {
       setBusy(false);
       return;
     }
-    router.replace("/discover");
+    router.replace("/onboarding/creator-profile");
   }
 
   return (

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { signSession, sessionCookieOptions } from "@/lib/auth/session";
 import { verifyTelegramLogin, type TelegramLoginPayload } from "@/lib/auth/telegram-login";
 import { REFERRAL_COOKIE_NAME, resolveReferrerUserId } from "@/lib/referrals";
+import { getCreatorSetupDestination } from "@/lib/auth/creator-setup";
 
 const schema = z.object({
   id: z.union([z.string(), z.number()]).transform((value) => String(value)),
@@ -44,7 +45,10 @@ export async function POST(request: Request) {
   }
 
   const token = await signSession({ userId: user.id, role: "CREATOR", twoFactorVerified: false });
-  const response = NextResponse.json({ user: { id: user.id, role: user.role } });
+  const response = NextResponse.json({
+    user: { id: user.id, role: user.role },
+    next: getCreatorSetupDestination(user) ?? "/discover",
+  });
   response.cookies.set({ ...sessionCookieOptions(), value: token });
   return response;
 }

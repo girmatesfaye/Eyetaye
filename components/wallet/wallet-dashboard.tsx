@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PayoutCardDialog } from "@/components/wallet/payout-card-dialog";
 import { WithdrawDialog } from "@/components/wallet/withdraw-dialog";
+import { CreatorWorkspacePageHeader } from "@/components/layout/creator-workspace-page-header";
 import { MIN_WITHDRAWAL_SANTIM } from "@/lib/ledger/balance-math";
 import type {
   CreatorWalletSnapshot,
@@ -83,16 +84,21 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
 
   if (!snapshot) {
     return (
-      <div className="rounded-2xl border border-surface-border bg-surface p-6 text-center space-y-3">
-        <WalletCards className="mx-auto h-8 w-8 text-copy-muted" aria-hidden="true" />
-        <h1 className="text-xl font-bold text-copy-primary">Creator Wallet</h1>
-        <p className="text-sm text-copy-secondary">
-          Sign in to your creator account to view your earnings and request Telebirr payouts.
-        </p>
-        <Button asChild className="min-h-11 rounded-xl">
-          <Link href="/sign-in?next=/wallet">Sign in</Link>
-        </Button>
-      </div>
+      <section className="space-y-6">
+        <CreatorWorkspacePageHeader
+          title="Wallet"
+          description="Track settled clip earnings and cash out via Telebirr."
+        />
+        <section className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-6 text-center">
+          <WalletCards className="mx-auto h-8 w-8 text-copy-muted" aria-hidden="true" />
+          <p className="text-sm text-copy-secondary">
+            Sign in to your creator account to view your earnings and request Telebirr payouts.
+          </p>
+          <Button asChild className="min-h-11 rounded-xl">
+            <Link href="/sign-in?next=/wallet">Sign in</Link>
+          </Button>
+        </section>
+      </section>
     );
   }
 
@@ -118,31 +124,29 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-copy-primary">Wallet</h1>
-          <p className="text-sm text-copy-secondary">
-            Track settled clip earnings and cash out via Telebirr.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="rounded-xl"
-          disabled={refreshing}
-          onClick={refreshWallet}
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          Refresh
-        </Button>
-      </div>
+      <CreatorWorkspacePageHeader
+        title="Wallet"
+        description="Track settled clip earnings and cash out via Telebirr."
+        action={(
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start rounded-xl sm:self-auto"
+            disabled={refreshing}
+            onClick={refreshWallet}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+        )}
+      />
 
       {/* Primary Available Balance Hero Card */}
-      <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">
+      <section className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-copy-secondary">Available Balance</p>
@@ -201,7 +205,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
 
       {/* Secondary Balance Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-1">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium text-copy-secondary">Estimated Pending</p>
             <Link href="/clips" className="text-xs font-semibold text-brand hover:underline">
@@ -218,7 +222,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-1">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
           <p className="text-sm font-medium text-copy-secondary">Pending Withdrawals</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">
             {formatEtb(balances.pendingWithdrawalSantim)}
@@ -226,7 +230,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
           <p className="text-xs text-copy-muted">Locked while Telebirr payout is processed</p>
         </div>
 
-        <div className="rounded-2xl border border-surface-border bg-surface p-5 space-y-1">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
           <p className="text-sm font-medium text-copy-secondary">Total Paid</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">
             {formatEtb(balances.totalPaidSantim)}
@@ -241,7 +245,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
       </section>
 
       {/* History */}
-      <section className="rounded-2xl border border-surface-border bg-surface p-5 space-y-4">
+      <section className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
         <Tabs defaultValue="all" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-bold text-copy-primary">Transaction History</h2>

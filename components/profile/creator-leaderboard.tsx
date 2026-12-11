@@ -57,9 +57,9 @@ export function CreatorLeaderboard({
   return (
     <section
       aria-labelledby="leaderboard-heading"
-      className="rounded-2xl border border-surface-border bg-surface p-5"
+      className="rounded-2xl border border-border-subtle bg-surface p-5"
     >
-      <div className="flex items-start justify-between gap-3 border-b border-surface-border pb-4">
+      <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-4">
         <div>
           <div className="flex items-center gap-2">
             <Trophy className="size-4 text-brand" aria-hidden="true" />

@@ -53,6 +53,7 @@ type Campaign = {
   reviewStatus: ReviewStatus;
   reviewNote: string | null;
   reviewedAt: string | null;
+  closeReason: "ADMIN" | "SCHEDULED" | null;
   budgetSantim: number;
   spentSantim: number;
   cpmSantim: number | null;
@@ -632,7 +633,7 @@ export function CampaignManagement({
             setStatusFilter("ALL");
             setCurrentPage(1);
           }}
-          className={`rounded-2xl border p-4 text-left transition-colors ${
+          className={`rounded-xl border p-4 text-left transition-colors ${
             statusFilter === "ALL"
               ? "border-brand/50 bg-brand-dim/20"
               : "border-surface-border bg-card hover:bg-subtle/50"
@@ -647,7 +648,7 @@ export function CampaignManagement({
             setStatusFilter("NEEDS_REVIEW");
             setCurrentPage(1);
           }}
-          className={`rounded-2xl border p-4 text-left transition-colors ${
+          className={`rounded-xl border p-4 text-left transition-colors ${
             statusFilter === "NEEDS_REVIEW"
               ? "border-brand/50 bg-brand-dim/20"
               : "border-surface-border bg-card hover:bg-subtle/50"
@@ -662,7 +663,7 @@ export function CampaignManagement({
             setStatusFilter("PENDING_DEPOSIT");
             setCurrentPage(1);
           }}
-          className={`rounded-2xl border p-4 text-left transition-colors ${
+          className={`rounded-xl border p-4 text-left transition-colors ${
             statusFilter === "PENDING_DEPOSIT"
               ? "border-brand/50 bg-brand-dim/20"
               : "border-surface-border bg-card hover:bg-subtle/50"
@@ -677,7 +678,7 @@ export function CampaignManagement({
             setStatusFilter("LIVE");
             setCurrentPage(1);
           }}
-          className={`rounded-2xl border p-4 text-left transition-colors ${
+          className={`rounded-xl border p-4 text-left transition-colors ${
             statusFilter === "LIVE"
               ? "border-brand/50 bg-brand-dim/20"
               : "border-surface-border bg-card hover:bg-subtle/50"
@@ -1375,6 +1376,15 @@ export function CampaignManagement({
                         <td className="px-3 py-3.5">
                           <div className="flex flex-col items-start gap-1">
                             <Badge variant="outline" className={campaignStatusClass(campaign.status)}>{campaign.status}</Badge>
+                            {(campaign.status === "SETTLING" || campaign.status === "CLOSED") && (
+                              <span className="text-xs text-copy-secondary">
+                                {campaign.closeReason === "ADMIN"
+                                  ? "Closed early by admin"
+                                  : campaign.closeReason === "SCHEDULED"
+                                    ? "Ended on schedule"
+                                    : "Close reason not recorded"}
+                              </span>
+                            )}
                             <span className="text-xs text-copy-muted">{reviewLabel(campaign.reviewStatus)}</span>
                           </div>
                         </td>

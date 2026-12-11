@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { BrandOnboardingProgress } from "@/components/auth/brand-onboarding-progress";
 
 export default function OnboardingNamePage() {
   const router = useRouter();
@@ -36,10 +37,13 @@ export default function OnboardingNamePage() {
   }
 
   return (
-    <Card className="w-full max-w-md border-border/80 bg-card shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-2xl font-bold tracking-tight">What’s your name?</CardTitle>
-        <CardDescription>Let’s personalize your brand workspace.</CardDescription>
+    <Card className="w-full max-w-xl border-border/80 bg-card shadow-sm">
+      <CardHeader className="space-y-4">
+        <BrandOnboardingProgress step={1} />
+        <CardTitle className="text-2xl font-bold tracking-tight">Your personal details</CardTitle>
+        <CardDescription>
+          Enter your name as the workspace owner. Admins use it to identify who requested a cash refund; creators see your company name instead.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -49,8 +53,8 @@ export default function OnboardingNamePage() {
             </p>
           ) : null}
 
-          <div className="space-y-2">
-            <label htmlFor="name" className="text-sm font-medium">Full name</label>
+          <section className="space-y-2">
+            <label htmlFor="name" className="text-sm font-medium">Your full name</label>
             <Input
               id="name"
               value={name}
@@ -59,7 +63,7 @@ export default function OnboardingNamePage() {
               minLength={2}
               required
             />
-          </div>
+          </section>
 
           <Button type="submit" className="w-full" disabled={loading || name.trim().length < 2}>
             {loading ? "Saving..." : "Continue"}

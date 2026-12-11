@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, Coins, ExternalLink, TrendingUp, Video } from "lucide-react";
 import type { SocialPlatform, SubmissionStatus } from "@prisma/client";
 import { ShareMilestoneButton } from "@/components/clips/share-milestone-button";
+import { WorkspaceLoading } from "@/components/layout/workspace-loading";
+import { CreatorWorkspacePageHeader } from "@/components/layout/creator-workspace-page-header";
 import { getSession } from "@/lib/auth/server";
 import { estimateSubmissionEarningsSantim } from "@/lib/campaigns/live-stats-math";
 import { prisma } from "@/lib/prisma";
@@ -64,7 +66,7 @@ export default function ClipsPage({
   searchParams: Promise<{ platform?: string; days?: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="py-12 text-sm text-copy-muted">Loading your clips…</p>}>
+    <Suspense fallback={<WorkspaceLoading label="Loading your clips…" />}>
       <ClipsContent searchParams={searchParams} />
     </Suspense>
   );
@@ -154,16 +156,16 @@ async function ClipsContent({
   const approvalRatePct = totalSubmissions > 0 ? Math.round((approvedCount / totalSubmissions) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      <header className="flex flex-col gap-4 border-b border-surface-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-copy-muted">Creator workspace</p>
-          <h1 className="mt-1 text-3xl font-bold text-copy-primary">My clips</h1>
-        </div>
-        <Link href="/discover" className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-surface-border px-3 text-sm font-semibold text-copy-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:self-auto">
-          Find a campaign <ArrowUpRight className="size-4" aria-hidden="true" />
-        </Link>
-      </header>
+    <div className="space-y-6 pb-10">
+      <CreatorWorkspacePageHeader
+        title="My clips"
+        description="Track your submissions, verified views, and earnings."
+        action={(
+          <Link href="/discover" className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-surface-border px-3 text-sm font-semibold text-copy-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:self-auto">
+            Find a campaign <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        )}
+      />
 
       {submissions.length > 0 && (
         <>

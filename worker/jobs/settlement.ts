@@ -42,7 +42,7 @@ export async function runCampaignSettlementSweep(boss: PgBoss): Promise<number> 
   for (const campaign of expiredCampaigns) {
     const claimed = await prisma.campaign.updateMany({
       where: { id: campaign.id, status: "LIVE" },
-      data: { status: "SETTLING" },
+      data: { status: "SETTLING", closeReason: "SCHEDULED" },
     });
     if (claimed.count === 0) continue;
 

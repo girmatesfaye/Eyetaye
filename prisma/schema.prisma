@@ -46,6 +46,11 @@ enum CampaignStatus {
   CLOSED
 }
 
+enum CampaignCloseReason {
+  ADMIN
+  SCHEDULED
+}
+
 enum ModerationMode {
   MANUAL
   AUTO
@@ -229,6 +234,7 @@ model Campaign {
   reviewNote          String?
   reviewedAt          DateTime?
   closedAt            DateTime?
+  closeReason         CampaignCloseReason?
   leftoverResolution  BrandLeftoverResolution?
   reviewedById        String?
   submittedById       String?

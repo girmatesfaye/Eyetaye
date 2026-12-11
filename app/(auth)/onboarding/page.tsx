@@ -37,7 +37,9 @@ export default function OnboardingRolePage() {
       <CardHeader className="space-y-2 pb-2 text-center">
         <p className="text-xs font-semibold uppercase tracking-widest text-primary">Welcome to Eyetaye</p>
         <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">How do you want to use Eyetaye?</CardTitle>
-        <CardDescription className="text-sm">Choose your workspace to finish setting up your account.</CardDescription>
+        <CardDescription className="text-sm">
+          Creators can add a display name or skip to Discover. Businesses complete an owner name and company profile.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {error ? (
@@ -46,24 +48,20 @@ export default function OnboardingRolePage() {
           </p>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-4 sm:grid-cols-2">
           <button
             type="button"
             disabled={loadingRole !== null}
             onClick={() => selectRole("BRAND")}
             className="flex flex-col items-start gap-3 rounded-xl border border-border bg-background p-5 text-left transition hover:border-primary hover:bg-accent/40 disabled:opacity-60"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Building2 className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">
-                {loadingRole === "BRAND" ? "Setting up..." : "I’m a Business"}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                For brands, labels, artists, and agencies launching campaigns.
-              </p>
-            </div>
+            <Building2 className="size-10 rounded-lg bg-primary/10 p-2.5 text-primary" aria-hidden="true" />
+            <strong className="text-left font-semibold text-foreground">
+              {loadingRole === "BRAND" ? "Starting setup..." : "I’m a Business"}
+              <small className="mt-1 block text-sm font-normal text-muted-foreground">
+                Add your company profile to launch brand campaigns.
+              </small>
+            </strong>
           </button>
 
           <button
@@ -72,19 +70,15 @@ export default function OnboardingRolePage() {
             onClick={() => selectRole("CREATOR")}
             className="flex flex-col items-start gap-3 rounded-xl border border-border bg-background p-5 text-left transition hover:border-primary hover:bg-accent/40 disabled:opacity-60"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Clapperboard className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">
-                {loadingRole === "CREATOR" ? "Setting up..." : "I’m a Creator"}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                For clippers, editors, and creators earning from views.
-              </p>
-            </div>
+            <Clapperboard className="size-10 rounded-lg bg-primary/10 p-2.5 text-primary" aria-hidden="true" />
+            <strong className="text-left font-semibold text-foreground">
+              {loadingRole === "CREATOR" ? "Setting up your profile..." : "I’m a Creator"}
+              <small className="mt-1 block text-sm font-normal text-muted-foreground">
+                Add an optional display name, or skip straight to Discover.
+              </small>
+            </strong>
           </button>
-        </div>
+        </section>
       </CardContent>
     </Card>
   );

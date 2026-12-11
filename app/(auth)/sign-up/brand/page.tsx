@@ -23,7 +23,6 @@ export default function BrandSignUpPage() {
       body: JSON.stringify({
         email: form.get("email"),
         password: form.get("password"),
-        workspaceName: form.get("workspaceName"),
       }),
     });
     const data = await response.json();
@@ -32,7 +31,7 @@ export default function BrandSignUpPage() {
       setBusy(false);
       return;
     }
-    router.replace("/brand");
+    router.replace("/onboarding/name");
   }
 
   return (
@@ -51,13 +50,13 @@ export default function BrandSignUpPage() {
             <span className="text-brand">Brand</span> workspace
           </h1>
           <p className="text-copy-secondary text-base max-w-xs">
-            Create campaigns, review creator submissions, and manage your content pipeline in one place.
+            Create your account, then complete your company profile before launching campaigns.
           </p>
 
           {/* Feature pills */}
           <ul className="space-y-2.5 pt-2">
             {[
-              "Create & manage campaigns",
+              "Set up your company profile",
               "Review creator submissions",
               "Approve content at scale",
             ].map((item) => (
@@ -105,25 +104,10 @@ export default function BrandSignUpPage() {
         <div className="w-full max-w-sm space-y-8">
           <div>
             <h2 className="text-2xl font-bold text-copy-primary">Create brand workspace</h2>
-            <p className="mt-1 text-sm text-copy-secondary">Register a brand account and become a workspace owner.</p>
+            <p className="mt-1 text-sm text-copy-secondary">Create your login first. Next, we’ll ask for your name and company details.</p>
           </div>
 
           <form className="space-y-5" onSubmit={submit}>
-            <div className="space-y-1.5">
-              <label htmlFor="workspaceName" className="text-sm font-medium text-copy-primary">
-                Workspace name
-              </label>
-              <Input
-                id="workspaceName"
-                name="workspaceName"
-                required
-                minLength={2}
-                maxLength={100}
-                placeholder="e.g. Acme Corporation"
-                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
-              />
-            </div>
-
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-sm font-medium text-copy-primary">
                 Work email

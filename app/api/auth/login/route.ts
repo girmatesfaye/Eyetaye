@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth/password";
 import { signSession, sessionCookieOptions } from "@/lib/auth/session";
 import { isRateLimited } from "@/lib/auth/rate-limit";
+import { getBrandSetupDestination } from "@/lib/auth/brand-setup";
+import { getCreatorSetupDestination } from "@/lib/auth/creator-setup";
 
 const schema = z.object({
   email: z.string().email().transform((value) => value.trim().toLowerCase()),
@@ -28,7 +30,15 @@ export async function POST(request: Request) {
     const twoFactorRequired = isAdmin && process.env.NODE_ENV === "production";
     const twoFactorVerified = isAdmin && !twoFactorRequired;
     const token = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
-    const response = NextResponse.json({ user: { id: user.id, role: user.role, twoFactorRequired } });
+    const response = NextResponse.json({
+      user: {
+        id: user.id,
+        role: user.role,
+        twoFactorRequired,
+        brandSetupDestination: getBrandSetupDestination(user),
+        creatorSetupDestination: getCreatorSetupDestination(user),
+      },
+    });
     response.cookies.set({ ...sessionCookieOptions(), value: token });
     return response;
   } catch (error) {

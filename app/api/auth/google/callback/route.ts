@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieOptions, signSession } from "@/lib/auth/session";
+import { getBrandSetupDestination } from "@/lib/auth/brand-setup";
 
 function clearStateCookie(response: NextResponse) {
   response.cookies.set("google_auth_state", "", {
@@ -89,15 +90,16 @@ export async function GET(request: Request) {
     const twoFactorVerified = isAdmin && !twoFactorRequired;
     const sessionToken = await signSession({ userId: user.id, role: user.role, twoFactorVerified });
 
+    const brandSetupDestination = getBrandSetupDestination(user);
     const destination = twoFactorRequired
       ? "/admin/2fa"
       : user.role === "ADMIN"
         ? "/admin"
+        : brandSetupDestination
+          ? brandSetupDestination
         : !user.onboardingCompletedAt
           ? "/onboarding"
-          : user.role === "BRAND"
-            ? "/brand"
-            : "/discover";
+          : "/discover";
 
     const response = clearStateCookie(NextResponse.redirect(`${origin}${destination}`));
     response.cookies.set({ ...sessionCookieOptions(), value: sessionToken });

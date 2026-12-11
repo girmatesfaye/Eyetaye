@@ -23,6 +23,7 @@ async function findPublicCreator(rawHandle: string) {
     },
     select: {
       id: true,
+      name: true,
       telegramUsername: true,
       createdAt: true,
       socialAccounts: {
@@ -55,7 +56,10 @@ export async function generateMetadata({
   if (!creator) {
     return { title: "Creator Portfolio" };
   }
-  const display = creator.telegramUsername ? `@${creator.telegramUsername}` : creator.socialAccounts[0]?.handle ?? "Creator";
+  const displayHandle = creator.telegramUsername
+    ? `@${creator.telegramUsername}`
+    : creator.socialAccounts[0]?.handle ?? "Creator";
+  const display = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
   return {
     title: `${display} — Verified Creator`,
@@ -69,7 +73,7 @@ export default function PublicCreatorProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-3xl p-8 text-sm text-copy-muted">Loading creator portfolio…</div>}>
+    <Suspense fallback={<p role="status" className="mx-auto max-w-3xl p-8 text-sm text-copy-muted">Loading creator portfolio…</p>}>
       <CreatorPortfolioContent params={params} />
     </Suspense>
   );
@@ -87,43 +91,47 @@ async function CreatorPortfolioContent({
   const displayHandle = creator.telegramUsername
     ? `@${creator.telegramUsername}`
     : creator.socialAccounts[0]?.handle ?? "Verified Creator";
+  const displayName = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-base text-copy-primary">
+    <>
       <header className="border-b border-surface-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
+        <nav className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link href="/discover" className="inline-flex items-center gap-2 text-sm font-bold text-copy-primary">
-            <span className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold text-on-brand">Eyetaye</span>
-            <span>Creator Portfolio</span>
+            <strong className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold text-on-brand">Eyetaye</strong>
+            <small>Creator Portfolio</small>
           </Link>
           <Link href="/discover" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
             Browse campaigns <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
-        </div>
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-3xl space-y-8 bg-base px-4 py-8 text-copy-primary sm:px-6">
         <section className="rounded-2xl border border-surface-border bg-surface p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-3 py-1 text-xs font-bold text-brand">
+          <section className="flex flex-wrap items-center justify-between gap-3">
+            <header>
+              <strong className="inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-3 py-1 text-xs font-bold text-brand">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
                 Verified Eyetaye Creator
-              </span>
-              <h1 className="mt-3 text-2xl font-bold text-copy-primary sm:text-3xl">{displayHandle}</h1>
-            </div>
-            <div className="flex flex-wrap gap-2">
+              </strong>
+              <h1 className="mt-3 text-2xl font-bold text-copy-primary sm:text-3xl">{displayName}</h1>
+              {creator.name?.trim() ? (
+                <p className="mt-1 text-sm text-copy-muted">{displayHandle}</p>
+              ) : null}
+            </header>
+            <ul className="flex flex-wrap gap-2">
               {creator.socialAccounts.map((acc, idx) => (
-                <span key={idx} className="rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-secondary">
+                <li key={idx} className="rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-secondary">
                   {acc.platform} · {acc.handle}
-                </span>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
 
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border-subtle pt-5">
-            <div>
+          <section aria-label="Creator stats" className="mt-6 grid grid-cols-2 gap-4 border-t border-border-subtle pt-5">
+            <article>
               <p className="flex items-center gap-1.5 text-xs text-copy-muted">
                 <TrendingUp className="size-3.5 text-brand" aria-hidden="true" />
                 Verified Views
@@ -131,8 +139,8 @@ async function CreatorPortfolioContent({
               <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-copy-primary">
                 {totalViews.toLocaleString("en-ET")}
               </p>
-            </div>
-            <div>
+            </article>
+            <article>
               <p className="flex items-center gap-1.5 text-xs text-copy-muted">
                 <Film className="size-3.5 text-brand" aria-hidden="true" />
                 Settled Clips
@@ -140,8 +148,8 @@ async function CreatorPortfolioContent({
               <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-copy-primary">
                 {creator.submissions.length}
               </p>
-            </div>
-          </div>
+            </article>
+          </section>
         </section>
 
         <section className="space-y-3">
@@ -154,16 +162,16 @@ async function CreatorPortfolioContent({
             <ul className="divide-y divide-border-subtle rounded-2xl border border-surface-border bg-surface">
               {creator.submissions.map((clip) => (
                 <li key={clip.id} className="flex items-center justify-between gap-4 p-4">
-                  <div className="min-w-0">
+                  <section className="min-w-0">
                     <Link href={`/campaigns/${clip.campaign.id}`} className="truncate text-sm font-semibold text-copy-primary hover:text-brand">
                       {clip.campaign.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-copy-muted">{clip.platform}</p>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-sm font-bold tabular-nums text-copy-primary">
+                  </section>
+                  <section className="flex shrink-0 items-center gap-3">
+                    <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
                       {(clip.finalViews ?? 0).toLocaleString("en-ET")} views
-                    </span>
+                    </p>
                     <a
                       href={clip.postUrl}
                       target="_blank"
@@ -173,14 +181,14 @@ async function CreatorPortfolioContent({
                     >
                       <ExternalLink className="size-3.5" aria-hidden="true" />
                     </a>
-                  </div>
+                  </section>
                 </li>
               ))}
             </ul>
           )}
         </section>
       </main>
-    </div>
+    </>
   );
 }
 

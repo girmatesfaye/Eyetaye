@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { WalletDashboard } from "@/components/wallet/wallet-dashboard";
+import { WorkspaceLoading } from "@/components/layout/workspace-loading";
 import { getSession } from "@/lib/auth/server";
 import { getCreatorWalletSnapshot } from "@/lib/ledger/wallet";
 
 export default function WalletPage() {
   return (
-    <Suspense fallback={<p className="py-12 text-sm text-copy-muted">Loading wallet…</p>}>
+    <Suspense fallback={<WorkspaceLoading label="Loading your wallet…" />}>
       <WalletContent />
     </Suspense>
   );

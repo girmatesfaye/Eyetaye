@@ -11,7 +11,6 @@ import { sendVerificationEmail } from "@/lib/email/mailer";
 const schema = z.object({
   email: z.string().email().max(254).transform((value) => value.trim().toLowerCase()),
   password: z.string().min(10).max(128),
-  workspaceName: z.string().trim().min(2).max(100),
 });
 
 export async function POST(request: Request) {
@@ -26,10 +25,8 @@ export async function POST(request: Request) {
 
   const passwordHash = await hashPassword(parsed.data.password);
   const verification = createEmailVerificationToken();
-  const result = await prisma.$transaction(async (tx) => {
+  const user = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({ data: { email: parsed.data.email, passwordHash, role: "BRAND" } });
-    const brand = await tx.brand.create({ data: { name: parsed.data.workspaceName } });
-    await tx.brandMembership.create({ data: { brandId: brand.id, userId: user.id, role: "OWNER" } });
     await tx.emailVerificationToken.create({
       data: {
         userId: user.id,
@@ -37,16 +34,15 @@ export async function POST(request: Request) {
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       },
     });
-    return { user, brand };
+    return user;
   });
 
   const verificationUrl = getEmailVerificationUrl(verification.rawToken);
   const emailResult = await sendVerificationEmail(parsed.data.email, verificationUrl);
 
-  const token = await signSession({ userId: result.user.id, role: "BRAND", twoFactorVerified: false });
+  const token = await signSession({ userId: user.id, role: "BRAND", twoFactorVerified: false });
   const response = NextResponse.json({
-    user: { id: result.user.id, role: result.user.role },
-    brand: { id: result.brand.id, name: result.brand.name },
+    user: { id: user.id, role: user.role },
     verificationRequired: true,
     emailSent: emailResult.sent,
     ...(process.env.NODE_ENV === "development"

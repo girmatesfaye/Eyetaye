@@ -668,3 +668,69 @@
   }
   .chartBar { animation: none; }
 }
+
+/* Keep the public page closer to an editorial product walkthrough. */
+:global(.header) { padding-top: 0.65rem; }
+:global(.headerInner) {
+  min-height: 3.75rem;
+  padding: 0.45rem 0.75rem;
+  border-color: var(--border-subtle);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--bg-base) 96%, transparent);
+  box-shadow: none;
+}
+:global(.headerCta),
+:global(.primaryCta) { border-radius: 0.65rem; }
+:global(.platformStrip) {
+  border-block-color: var(--border-subtle);
+  background: var(--bg-base);
+}
+:global(.howSection),
+:global(.trustSection),
+:global(.faqSection),
+:global(.campaignShowcase),
+:global(.finalCta) { padding-block: clamp(4rem, 7vw, 6rem); }
+:global(.step) { min-height: 13rem; padding-inline: 0; }
+:global(.step h3) { margin-top: 1.8rem; }
+:global(.step p) { max-width: 24rem; font-size: 0.88rem; }
+:global(.trustSection) {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+:global(.trustCard) {
+  border-color: var(--border-default);
+  border-radius: 0.85rem;
+  background: var(--bg-surface);
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+:global(.trustCardHeader),
+:global(.trustRow strong) { color: var(--text-primary); }
+:global(.trustRow small),
+:global(.trustFacts span),
+:global(.trustCopy > p:not(.sectionKicker)) { color: var(--text-secondary); }
+:global(.trustCopy h2) { color: var(--text-primary); }
+:global(.trustCopy .sectionKicker) { color: var(--accent-primary); }
+:global(.trustFacts div) { border-top-color: var(--border-default); }
+:global(.trustFacts strong) { color: var(--accent-primary); }
+:global(.trustLine) { border-left-color: var(--state-success); }
+:global(.trustSeal) {
+  border: 1px solid var(--border-default);
+  border-radius: 0.65rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  transform: none;
+}
+:global(.dashboardFrame) {
+  border-radius: 0.85rem;
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+@media (max-width: 680px) {
+  :global(.header) { padding-top: 0.5rem; }
+  :global(.headerInner) { border-radius: 0.75rem; }
+  :global(.howSection),
+  :global(.trustSection),
+  :global(.faqSection),
+  :global(.campaignShowcase),
+  :global(.finalCta) { padding-block: 3.5rem; }
+}

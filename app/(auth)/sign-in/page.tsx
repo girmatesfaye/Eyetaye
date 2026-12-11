@@ -36,8 +36,8 @@ function SignInContent() {
       }
       if (data.user.twoFactorRequired) router.replace("/admin/2fa");
       else if (data.user.role === "ADMIN") router.replace("/admin");
-      else if (data.user.role === "BRAND") router.replace("/brand");
-      else router.replace("/discover");
+      else if (data.user.role === "BRAND") router.replace(data.user.brandSetupDestination ?? "/brand");
+      else router.replace(data.user.creatorSetupDestination ?? "/discover");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

@@ -549,7 +549,10 @@ export async function closeAdminCampaign(id: string) {
 
     const result = await transaction.campaign.updateMany({
       where: { id, status: CampaignStatus.LIVE },
-      data: { status: CampaignStatus.SETTLING },
+      data: {
+        status: CampaignStatus.SETTLING,
+        closeReason: "ADMIN",
+      },
     });
     if (result.count !== 1) {
       throw new CampaignOperationError("Campaign state changed. Reload and try again.", 409);

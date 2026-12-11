@@ -8,6 +8,7 @@ export default function VerifyEmailPage() {
   const initialToken = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("token")?.trim();
   const [state, setState] = useState<"loading" | "success" | "error">(initialToken ? "loading" : "error");
   const [message, setMessage] = useState(initialToken ? "Verifying your email…" : "This verification link is missing its token.");
+  const [nextPath, setNextPath] = useState("/discover");
 
   useEffect(() => {
     const token = initialToken;
@@ -18,7 +19,7 @@ export default function VerifyEmailPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
     }).then(async (response) => {
-      const data = await response.json() as { message?: string; error?: string };
+      const data = await response.json() as { message?: string; error?: string; next?: string };
       if (!response.ok) {
         setState("error");
         setMessage(data.error ?? "Email verification failed.");
@@ -26,6 +27,7 @@ export default function VerifyEmailPage() {
       }
       setState("success");
       setMessage(data.message ?? "Your email has been verified.");
+      setNextPath(data.next ?? "/discover");
     }).catch(() => {
       setState("error");
       setMessage("Email verification could not reach the server. Please try again.");
@@ -40,8 +42,8 @@ export default function VerifyEmailPage() {
           <CardDescription>{message}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Link href={state === "success" ? "/discover" : "/sign-in"} className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">
-            {state === "success" ? "Continue to Discover" : "Back to sign in"}
+          <Link href={state === "success" ? nextPath : "/sign-in"} className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">
+            {state === "success" && nextPath === "/sign-in" ? "Sign in to continue setup" : state === "success" ? "Continue to Discover" : "Back to sign in"}
           </Link>
         </CardContent>
       </Card>

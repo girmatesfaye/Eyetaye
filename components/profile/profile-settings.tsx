@@ -368,7 +368,7 @@ export function ProfileSettings({
           <section
             id="social-accounts"
             aria-labelledby="accounts-heading"
-            className="rounded-2xl border border-surface-border bg-surface p-6"
+            className="rounded-2xl border border-border-subtle bg-surface p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -392,7 +392,7 @@ export function ProfileSettings({
                       "flex flex-col justify-between rounded-2xl border p-4 transition-colors",
                       account?.isActive
                         ? "border-brand/40 bg-base"
-                        : "border-surface-border bg-base",
+                        : "border-border-subtle bg-base",
                     )}
                   >
                     <div>
@@ -475,7 +475,7 @@ export function ProfileSettings({
             <section
               id="telebirr"
               aria-labelledby="payout-heading"
-              className="rounded-2xl border border-surface-border bg-surface p-6"
+              className="rounded-2xl border border-border-subtle bg-surface p-6"
             >
               <div className="flex items-center gap-2">
                 <Phone className="size-4 text-brand" aria-hidden="true" />
@@ -507,7 +507,7 @@ export function ProfileSettings({
 
             <section
               aria-labelledby="telegram-heading"
-              className="flex flex-col justify-between rounded-2xl border border-surface-border bg-surface p-6"
+              className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-6"
             >
               <div>
                 <div className="flex items-center gap-2">
@@ -551,7 +551,7 @@ export function ProfileSettings({
           {/* Campaign Matching Preferences */}
           <section
             aria-labelledby="alerts-heading"
-            className="rounded-2xl border border-surface-border bg-surface p-6"
+            className="rounded-2xl border border-border-subtle bg-surface p-6"
           >
             <div className="flex flex-col gap-4 border-b border-surface-border pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -636,7 +636,7 @@ export function ProfileSettings({
             </div>
           </section>
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-surface-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-copy-muted">
               Changes to your Telebirr number and matching preferences take effect immediately after saving.
             </p>

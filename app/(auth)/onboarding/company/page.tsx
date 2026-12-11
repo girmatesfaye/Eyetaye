@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { BrandOnboardingProgress } from "@/components/auth/brand-onboarding-progress";
 
 const INDUSTRIES = [
   "Music",
@@ -132,14 +133,12 @@ export default function OnboardingCompanyPage() {
   }
 
   return (
-    <Card className="w-full max-w-xl border-border/80 bg-card/95 shadow-lg backdrop-blur-sm">
-      <CardHeader className="space-y-2 pb-4">
-        <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          Workspace Setup
-        </div>
-        <CardTitle className="text-2xl font-bold tracking-tight">Tell us about your company</CardTitle>
+    <Card className="w-full max-w-xl border-border/80 bg-card shadow-sm">
+      <CardHeader className="space-y-4 pb-4">
+        <BrandOnboardingProgress step={2} />
+        <CardTitle className="text-2xl font-bold tracking-tight">Set up your company workspace</CardTitle>
         <CardDescription>
-          Complete your workspace profile to start launching creator campaigns.
+          Add the business details creators will see. This is separate from your personal name.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -150,55 +149,55 @@ export default function OnboardingCompanyPage() {
             </p>
           ) : null}
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Are you a brand or an agency?</label>
-            <div className="grid grid-cols-2 gap-3">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">What best describes your business?</legend>
+            <section className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setIsAgency(false)}
+                aria-pressed={!isAgency}
                 className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${!isAgency
                     ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                     : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
                   }`}
               >
-                <div
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${!isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                <Building2
+                  className={`mt-0.5 size-8 shrink-0 rounded-lg p-2 ${!isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
-                >
-                  <Building2 className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">A brand</p>
-                  <p className="text-xs text-muted-foreground">Promote my own brand</p>
-                </div>
+                  aria-hidden="true"
+                />
+                <strong className="text-left text-sm font-semibold">
+                  A brand
+                  <small className="block text-xs font-normal text-muted-foreground">Promote my own brand</small>
+                </strong>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsAgency(true)}
+                aria-pressed={isAgency}
                 className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${isAgency
                     ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                     : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
                   }`}
               >
-                <div
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                <Briefcase
+                  className={`mt-0.5 size-8 shrink-0 rounded-lg p-2 ${isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
-                >
-                  <Briefcase className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">An agency</p>
-                  <p className="text-xs text-muted-foreground">Run campaigns for clients</p>
-                </div>
+                  aria-hidden="true"
+                />
+                <strong className="text-left text-sm font-semibold">
+                  An agency
+                  <small className="block text-xs font-normal text-muted-foreground">Run campaigns for clients</small>
+                </strong>
               </button>
-            </div>
-          </div>
+            </section>
+          </fieldset>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+          <section className="grid gap-4 sm:grid-cols-2">
+            <section className="space-y-2">
               <label htmlFor="companyName" className="text-sm font-medium">
-                Company name <span className="text-destructive">*</span>
+                Company or brand name <strong className="text-destructive" aria-label="required">*</strong>
               </label>
               <Input
                 id="companyName"
@@ -207,11 +206,11 @@ export default function OnboardingCompanyPage() {
                 placeholder="Acme Records"
                 required
               />
-            </div>
+            </section>
 
-            <div className="space-y-2">
+            <section className="space-y-2">
               <label htmlFor="website" className="text-sm font-medium">
-                Website <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                Website <small className="text-xs font-normal text-muted-foreground">(optional)</small>
               </label>
               <Input
                 id="website"
@@ -220,15 +219,15 @@ export default function OnboardingCompanyPage() {
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://example.com"
               />
-            </div>
-          </div>
+            </section>
+          </section>
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">
-                Company logo <span className="text-xs font-normal text-muted-foreground">(optional)</span>
-              </label>
-              <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+          <section className="space-y-2.5">
+            <header className="flex items-center justify-between">
+              <p className="text-sm font-medium">
+                Company logo <small className="text-xs font-normal text-muted-foreground">(optional)</small>
+              </p>
+              <nav aria-label="Logo source" className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setLogoMode("upload")}
@@ -251,11 +250,11 @@ export default function OnboardingCompanyPage() {
                   <Link2 className="h-3 w-3" />
                   URL
                 </button>
-              </div>
-            </div>
+              </nav>
+            </header>
 
             {logoMode === "upload" ? (
-              <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3">
+              <section className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-3">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -270,7 +269,7 @@ export default function OnboardingCompanyPage() {
                       alt="Company logo preview"
                       className="h-12 w-12 shrink-0 rounded-lg border border-border bg-background object-contain p-1"
                     />
-                    <div className="min-w-0 flex-1">
+                    <section className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {logoFileName ?? "Uploaded logo"}
                       </p>
@@ -281,7 +280,7 @@ export default function OnboardingCompanyPage() {
                       >
                         Replace image
                       </button>
-                    </div>
+                    </section>
                     <Button
                       type="button"
                       variant="ghost"
@@ -299,10 +298,10 @@ export default function OnboardingCompanyPage() {
                     className="flex w-full items-center justify-center gap-2.5 py-2 text-sm text-muted-foreground transition hover:text-foreground"
                   >
                     <ImagePlus className="h-5 w-5 text-primary/80" />
-                    <span>Click to upload PNG, JPG, SVG, or WebP (max 2MB)</span>
+                    <small className="text-sm">Click to upload PNG, JPG, SVG, or WebP (max 2MB)</small>
                   </button>
                 )}
-              </div>
+              </section>
             ) : (
               <Input
                 id="logoUrl"
@@ -315,12 +314,12 @@ export default function OnboardingCompanyPage() {
                 placeholder="https://example.com/logo.png"
               />
             )}
-          </div>
+          </section>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+          <section className="grid gap-4 sm:grid-cols-2">
+            <section className="space-y-2">
               <label htmlFor="industry" className="text-sm font-medium">
-                Industry <span className="text-destructive">*</span>
+                Industry <strong className="text-destructive" aria-label="required">*</strong>
               </label>
               <select
                 id="industry"
@@ -335,12 +334,12 @@ export default function OnboardingCompanyPage() {
                   </option>
                 ))}
               </select>
-            </div>
+            </section>
 
-            <div className="space-y-2">
+            <section className="space-y-2">
               <label htmlFor="referralSource" className="text-sm font-medium">
                 How did you hear about us?{" "}
-                <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                <small className="text-xs font-normal text-muted-foreground">(optional)</small>
               </label>
               <select
                 id="referralSource"
@@ -355,8 +354,8 @@ export default function OnboardingCompanyPage() {
                   </option>
                 ))}
               </select>
-            </div>
-          </div>
+            </section>
+          </section>
 
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3 text-sm text-muted-foreground">
             <input
@@ -366,7 +365,7 @@ export default function OnboardingCompanyPage() {
               className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
               required
             />
-            <span>I agree to Eyetaye’s Terms of Service and Privacy Policy.</span>
+            <small className="text-sm">I agree to Eyetaye’s Terms of Service and Privacy Policy.</small>
           </label>
 
           <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={loading || !acceptedTerms}>

@@ -31,7 +31,8 @@ export function TelegramLoginButton({ onError }: { onError?: (message: string) =
           body: JSON.stringify(payload),
         });
         if (response.ok) {
-          router.replace("/discover");
+          const data = (await response.json().catch(() => null)) as { next?: string } | null;
+          router.replace(data?.next ?? "/discover");
           router.refresh();
           return;
         }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashEmailVerificationToken } from "@/lib/auth/email-verification";
+import { getCreatorSetupDestination } from "@/lib/auth/creator-setup";
 
 const schema = z.object({ token: z.string().trim().min(32).max(128) });
 
@@ -17,10 +18,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This verification link has expired. Request a new one." }, { status: 410 });
   }
 
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { emailVerifiedAt: new Date() } }),
+  const [user] = await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { emailVerifiedAt: new Date() },
+      select: { role: true, onboardingCompletedAt: true },
+    }),
     prisma.emailVerificationToken.deleteMany({ where: { userId: record.userId } }),
   ]);
 
-  return NextResponse.json({ ok: true, message: "Your email has been verified." });
+  return NextResponse.json({
+    ok: true,
+    message: "Your email has been verified.",
+    next:
+      user.role === "BRAND" || getCreatorSetupDestination(user)
+        ? "/sign-in"
+        : "/discover",
+  });
 }
