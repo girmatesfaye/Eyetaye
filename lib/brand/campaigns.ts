@@ -17,6 +17,12 @@ import {
 } from "@/lib/campaigns/fee-lock";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
+import {
+  campaignReferencesArraySchema,
+  optionalBioLinkUrlSchema,
+  resolveBioLinkPatch,
+  resolveBioLinkState,
+} from "@/lib/campaigns/references";
 // Helpers for normalizing bank transaction IDs and validating supported Ethiopian transfer channels.
 import {
   normalizeBankTransactionId,
@@ -77,6 +83,9 @@ const brandCampaignFieldsSchema = z.object({
   platforms: z.array(platformSchema).max(3),
   dosRules: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
   dontsRules: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
+  requiresBioLink: z.boolean().default(false),
+  bioLinkUrl: optionalBioLinkUrlSchema,
+  references: campaignReferencesArraySchema.default([]),
   endsAt: z.iso.datetime().transform((value) => new Date(value)),
 });
 
@@ -258,7 +267,18 @@ export async function createBrandCampaign(
     endsAt: input.endsAt,
   });
 
-  const { rightsConfirmed, useBrandCredit, ...fields } = input;
+  const {
+    rightsConfirmed,
+    useBrandCredit,
+    references,
+    requiresBioLink,
+    bioLinkUrl,
+    ...fields
+  } = input;
+  const bioLink = resolveBioLinkState({ requiresBioLink, bioLinkUrl });
+  if (!bioLink.ok) {
+    throw new BrandOperationError(bioLink.error, 400);
+  }
   const initialFeePercent = await getBrandServiceFeePercent();
 
   // Atomically validate and deduct Brand Credit when funding from wallet.
@@ -283,6 +303,19 @@ export async function createBrandCampaign(
         assetsUrl: fields.assetsUrl || null,
         exampleVideoUrl: fields.exampleVideoUrl || null,
         coverImageUrl: fields.coverImageUrl || null,
+        requiresBioLink: bioLink.requiresBioLink,
+        bioLinkUrl: bioLink.bioLinkUrl,
+        ...(references.length > 0
+          ? {
+            references: {
+              create: references.map((ref, position) => ({
+                label: ref.label,
+                url: ref.url,
+                position,
+              })),
+            },
+          }
+          : {}),
         brandId,
         status: CampaignStatus.DRAFT,
         reviewStatus: CampaignReviewStatus.DRAFT,
@@ -319,6 +352,17 @@ export async function createBrandCampaign(
         platforms: true,
         dosRules: true,
         dontsRules: true,
+        requiresBioLink: true,
+        bioLinkUrl: true,
+        references: {
+          orderBy: { position: "asc" },
+          select: {
+            id: true,
+            label: true,
+            url: true,
+            position: true,
+          },
+        },
         depositRefCode: true,
         publicReportToken: true,
         rightsConfirmedAt: true,
@@ -401,6 +445,17 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       platforms: true,
       dosRules: true,
       dontsRules: true,
+      requiresBioLink: true,
+      bioLinkUrl: true,
+      references: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          label: true,
+          url: true,
+          position: true,
+        },
+      },
       depositRefCode: true,
       publicReportToken: true,
       rightsConfirmedAt: true,
@@ -506,19 +561,19 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     // Latest manual transfer proof status and details for brand visibility.
     transferProof: latestTransferProof
       ? {
-          id: latestTransferProof.id,
-          channel: latestTransferProof.channel,
-          bankTransactionId: latestTransferProof.bankTransactionId,
-          receiptUrl: latestTransferProof.receiptUrl,
-          senderName: latestTransferProof.senderName,
-          amountSantim: latestTransferProof.amountSantim,
-          status: latestTransferProof.status,
-          adminNote: latestTransferProof.adminNote,
-          verificationMethod: latestTransferProof.verificationMethod,
-          reviewedAt: latestTransferProof.reviewedAt?.toISOString() ?? null,
-          createdAt: latestTransferProof.createdAt.toISOString(),
-          updatedAt: latestTransferProof.updatedAt.toISOString(),
-        }
+        id: latestTransferProof.id,
+        channel: latestTransferProof.channel,
+        bankTransactionId: latestTransferProof.bankTransactionId,
+        receiptUrl: latestTransferProof.receiptUrl,
+        senderName: latestTransferProof.senderName,
+        amountSantim: latestTransferProof.amountSantim,
+        status: latestTransferProof.status,
+        adminNote: latestTransferProof.adminNote,
+        verificationMethod: latestTransferProof.verificationMethod,
+        reviewedAt: latestTransferProof.reviewedAt?.toISOString() ?? null,
+        createdAt: latestTransferProof.createdAt.toISOString(),
+        updatedAt: latestTransferProof.updatedAt.toISOString(),
+      }
       : null,
     performance: {
       totalSubmissions: metrics.totalSubmissions,
@@ -561,6 +616,8 @@ export async function updateBrandCampaign(
       cpmSantim: true,
       flatFeeSantim: true,
       endsAt: true,
+      requiresBioLink: true,
+      bioLinkUrl: true,
     },
   });
 
@@ -587,9 +644,31 @@ export async function updateBrandCampaign(
     endsAt: nextEndsAt,
   });
 
-  const { rightsConfirmed, ...updates } = input;
+  const {
+    rightsConfirmed,
+    references,
+    requiresBioLink: _ignoredRequiresBioLink,
+    bioLinkUrl: _ignoredBioLinkUrl,
+    ...updates
+  } = input;
+  const bioLink = resolveBioLinkPatch(
+    {
+      requiresBioLink: existing.requiresBioLink,
+      bioLinkUrl: existing.bioLinkUrl,
+    },
+    {
+      requiresBioLink: input.requiresBioLink,
+      bioLinkUrl: input.bioLinkUrl,
+    },
+  );
+  if (!bioLink.ok) {
+    throw new BrandOperationError(bioLink.error, 400);
+  }
+
   const data: Prisma.CampaignUpdateInput = {
     ...updates,
+    requiresBioLink: bioLink.requiresBioLink,
+    bioLinkUrl: bioLink.bioLinkUrl,
     ...(updates.assetsUrl !== undefined ? { assetsUrl: updates.assetsUrl || null } : {}),
     ...(updates.exampleVideoUrl !== undefined
       ? { exampleVideoUrl: updates.exampleVideoUrl || null }
@@ -602,43 +681,72 @@ export async function updateBrandCampaign(
       : {}),
   };
 
-  const updated = await prisma.campaign.update({
-    where: { id: existing.id },
-    data,
-    select: {
-      id: true,
-      brandId: true,
-      title: true,
-      brief: true,
-      assetsUrl: true,
-      exampleVideoUrl: true,
-      coverImageUrl: true,
-      type: true,
-      status: true,
-      moderationMode: true,
-      reviewStatus: true,
-      reviewNote: true,
-      budgetSantim: true,
-      spentSantim: true,
-      platformFeePercent: true,
-      cpmSantim: true,
-      flatFeeSantim: true,
-      minViews: true,
-      capPerPostSantim: true,
-      capPerCreatorSantim: true,
-      maxSubsPerDay: true,
-      categories: true,
-      languages: true,
-      platforms: true,
-      dosRules: true,
-      dontsRules: true,
-      depositRefCode: true,
-      publicReportToken: true,
-      rightsConfirmedAt: true,
-      endsAt: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    if (references !== undefined) {
+      await tx.campaignReference.deleteMany({
+        where: { campaignId: existing.id },
+      });
+      if (references.length > 0) {
+        await tx.campaignReference.createMany({
+          data: references.map((ref, position) => ({
+            campaignId: existing.id,
+            label: ref.label,
+            url: ref.url,
+            position,
+          })),
+        });
+      }
+    }
+
+    return tx.campaign.update({
+      where: { id: existing.id },
+      data,
+      select: {
+        id: true,
+        brandId: true,
+        title: true,
+        brief: true,
+        assetsUrl: true,
+        exampleVideoUrl: true,
+        coverImageUrl: true,
+        type: true,
+        status: true,
+        moderationMode: true,
+        reviewStatus: true,
+        reviewNote: true,
+        budgetSantim: true,
+        spentSantim: true,
+        platformFeePercent: true,
+        cpmSantim: true,
+        flatFeeSantim: true,
+        minViews: true,
+        capPerPostSantim: true,
+        capPerCreatorSantim: true,
+        maxSubsPerDay: true,
+        categories: true,
+        languages: true,
+        platforms: true,
+        dosRules: true,
+        dontsRules: true,
+        requiresBioLink: true,
+        bioLinkUrl: true,
+        references: {
+          orderBy: { position: "asc" },
+          select: {
+            id: true,
+            label: true,
+            url: true,
+            position: true,
+          },
+        },
+        depositRefCode: true,
+        publicReportToken: true,
+        rightsConfirmedAt: true,
+        endsAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
   });
 
   return {
@@ -866,16 +974,16 @@ export async function submitBrandTransferProof(
 
       const saved = latestProof
         ? await transaction.manualTransferProof.update({
-            where: { id: latestProof.id },
-            data,
-          })
+          where: { id: latestProof.id },
+          data,
+        })
         : await transaction.manualTransferProof.create({
-            data: {
-              campaignId: campaign.id,
-              brandId: campaign.brandId,
-              ...data,
-            },
-          });
+          data: {
+            campaignId: campaign.id,
+            brandId: campaign.brandId,
+            ...data,
+          },
+        });
 
       return {
         id: saved.id,

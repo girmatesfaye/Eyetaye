@@ -64,8 +64,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 title={sidebarCollapsed ? label : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-200",
-                  sidebarCollapsed && "justify-center px-0",
-                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
+                  sidebarCollapsed && "mx-auto w-11 justify-center px-0",
+                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary",
+                  "hover:bg-subtle hover:text-copy-primary",
                 )}
               >
                 <Icon className="size-5 shrink-0" aria-hidden="true" />

@@ -15,6 +15,12 @@ import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
 // Helpers for bank receipt portal links and verification method validation.
 import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
 import {
+  campaignReferencesArraySchema,
+  optionalBioLinkUrlSchema,
+  resolveBioLinkPatch,
+  resolveBioLinkState,
+} from "@/lib/campaigns/references";
+import {
   buildBankReceiptLookupUrl,
   VERIFICATION_METHODS,
 } from "@/lib/brand/transfer-proof";
@@ -49,6 +55,9 @@ const campaignFieldsSchema = z.object({
   platforms: z.array(z.enum(["TIKTOK", "INSTAGRAM", "YOUTUBE"])).max(3),
   dosRules: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
   dontsRules: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
+  requiresBioLink: z.boolean().default(false),
+  bioLinkUrl: optionalBioLinkUrlSchema,
+  references: campaignReferencesArraySchema.default([]),
   endsAt: z.iso.datetime().transform((value) => new Date(value)),
   isFeatured: z.boolean(),
 });
@@ -217,12 +226,36 @@ export async function createAdminCampaign(input: z.infer<typeof createCampaignSc
   });
   if (!brand) throw new CampaignOperationError("Brand not found.", 404);
 
-  const { brandId, rightsConfirmed, ...fields } = input;
+  const {
+    brandId,
+    rightsConfirmed,
+    references,
+    requiresBioLink,
+    bioLinkUrl,
+    ...fields
+  } = input;
+  const bioLink = resolveBioLinkState({ requiresBioLink, bioLinkUrl });
+  if (!bioLink.ok) {
+    throw new CampaignOperationError(bioLink.error, 400);
+  }
   const platformFeePercent = await getBrandServiceFeePercent();
   const campaign = await prisma.campaign.create({
     data: {
       ...fields,
       assetsUrl: fields.assetsUrl || null,
+      requiresBioLink: bioLink.requiresBioLink,
+      bioLinkUrl: bioLink.bioLinkUrl,
+      ...(references.length > 0
+        ? {
+            references: {
+              create: references.map((ref, position) => ({
+                label: ref.label,
+                url: ref.url,
+                position,
+              })),
+            },
+          }
+        : {}),
       brandId,
       status: CampaignStatus.DRAFT,
       reviewStatus: CampaignReviewStatus.SUBMITTED,
@@ -257,15 +290,46 @@ export async function updateAdminCampaign(
     }
   }
 
-  const { rightsConfirmed, resubmit, ...updates } = input;
+  const { rightsConfirmed, resubmit, references, ...updates } = input;
+  const bioLink = resolveBioLinkPatch(
+    {
+      requiresBioLink: campaign.requiresBioLink,
+      bioLinkUrl: campaign.bioLinkUrl,
+    },
+    {
+      requiresBioLink: input.requiresBioLink,
+      bioLinkUrl: input.bioLinkUrl,
+    },
+  );
+  if (!bioLink.ok) {
+    throw new CampaignOperationError(bioLink.error, 400);
+  }
+
   const data: Prisma.CampaignUpdateInput = {
     ...updates,
+    requiresBioLink: bioLink.requiresBioLink,
+    bioLinkUrl: bioLink.bioLinkUrl,
     ...(updates.assetsUrl !== undefined ? { assetsUrl: updates.assetsUrl || null } : {}),
     ...(rightsConfirmed !== undefined ? { rightsConfirmedAt: rightsConfirmed ? new Date() : null } : {}),
     ...(resubmit ? { reviewStatus: CampaignReviewStatus.SUBMITTED, reviewNote: null } : {}),
   };
 
-  return prisma.campaign.update({ where: { id }, data });
+  return prisma.$transaction(async (tx) => {
+    if (references !== undefined) {
+      await tx.campaignReference.deleteMany({ where: { campaignId: id } });
+      if (references.length > 0) {
+        await tx.campaignReference.createMany({
+          data: references.map((ref, position) => ({
+            campaignId: id,
+            label: ref.label,
+            url: ref.url,
+            position,
+          })),
+        });
+      }
+    }
+    return tx.campaign.update({ where: { id }, data });
+  });
 }
 
 export async function reviewAdminCampaign(

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  ArrowDown,
+  ArrowUp,
   Calendar,
   Check,
   CheckCircle2,
@@ -14,14 +16,17 @@ import {
   Circle,
   Eye,
   ImageIcon,
+  Link2,
   LoaderCircle,
   Music2,
+  Plus,
   Save,
   Scissors,
   Send,
   ShieldCheck,
   Sparkles,
   Stamp,
+  Trash2,
   Upload,
   Video,
   X,
@@ -38,6 +43,12 @@ import {
   createEmptyBrandCampaignForm,
   type BrandCampaignFormInitial,
 } from "@/lib/brand/campaign-form";
+import {
+  isValidHttpsUrl,
+  MAX_CAMPAIGN_REFERENCES,
+  MAX_REFERENCE_LABEL_LENGTH,
+  MAX_REFERENCE_URL_LENGTH,
+} from "@/lib/campaigns/references";
 
 const CAMPAIGN_TYPES: {
   value: CampaignType;
@@ -311,6 +322,29 @@ export function BrandCampaignForm({
       throw new Error("Campaign end date must be in the future.");
     }
 
+    const trimmedBioLinkUrl = form.bioLinkUrl.trim();
+    if (form.requiresBioLink && !isValidHttpsUrl(trimmedBioLinkUrl)) {
+      throw new Error("Enter a valid HTTPS URL for the required link in bio.");
+    }
+
+    if (form.references.length > MAX_CAMPAIGN_REFERENCES) {
+      throw new Error(`You can add up to ${MAX_CAMPAIGN_REFERENCES} reference links.`);
+    }
+
+    const normalizedReferences = form.references.map((ref, index) => {
+      const label = ref.label.trim();
+      const url = ref.url.trim();
+      if (!label || label.length > MAX_REFERENCE_LABEL_LENGTH) {
+        throw new Error(
+          `Reference #${index + 1} needs a label between 1 and ${MAX_REFERENCE_LABEL_LENGTH} characters.`,
+        );
+      }
+      if (!isValidHttpsUrl(url)) {
+        throw new Error(`Reference #${index + 1} needs a valid HTTPS URL.`);
+      }
+      return { label, url };
+    });
+
     return {
       title,
       brief,
@@ -331,6 +365,9 @@ export function BrandCampaignForm({
       platforms: form.platforms,
       dosRules: splitRuleLines(form.dosRules, "Do"),
       dontsRules: splitRuleLines(form.dontsRules, "Don't"),
+      requiresBioLink: form.requiresBioLink,
+      bioLinkUrl: form.requiresBioLink ? trimmedBioLinkUrl : null,
+      references: normalizedReferences,
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
       ...(mode === "create" && !isAdminMode
@@ -970,6 +1007,192 @@ export function BrandCampaignForm({
                     className="h-10 rounded-xl bg-base font-mono"
                   />
                 </Field>
+              </div>
+
+              {/* Other content requirements: Link in bio */}
+              <div className="space-y-3 rounded-xl border border-surface-border bg-base/60 p-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-copy-muted">
+                    Other content requirements
+                  </p>
+                  <p className="mt-0.5 text-xs text-copy-secondary">
+                    Optional profile instructions shown to creators before they post.
+                  </p>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-surface-border bg-surface p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={form.requiresBioLink}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        requiresBioLink: e.target.checked,
+                        bioLinkUrl: e.target.checked ? prev.bioLinkUrl : "",
+                      }))
+                    }
+                    className="mt-0.5 size-4 rounded border-surface-border text-brand"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="font-semibold text-copy-primary">
+                      Ask creators to add a link in bio
+                    </span>
+                    <p className="text-xs text-copy-muted">
+                      Creators will be asked to place your HTTPS URL in their profile bio during the campaign (checked during manual review).
+                    </p>
+                  </div>
+                </label>
+
+                {form.requiresBioLink ? (
+                  <Field
+                    label="Required bio link URL"
+                    hint="Must be an HTTPS website or app download link (max 2,048 characters)."
+                  >
+                    <Input
+                      type="url"
+                      required
+                      maxLength={MAX_REFERENCE_URL_LENGTH}
+                      value={form.bioLinkUrl}
+                      onChange={(e) => setForm((prev) => ({ ...prev, bioLinkUrl: e.target.value }))}
+                      placeholder="https://yourbrand.com/download"
+                      className="h-10 rounded-xl bg-base"
+                    />
+                  </Field>
+                ) : null}
+              </div>
+
+              {/* Reference materials */}
+              <div className="space-y-3 rounded-xl border border-surface-border bg-base/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-copy-muted">
+                      <Link2 className="size-3.5 text-brand" aria-hidden="true" />
+                      Reference materials ({form.references.length}/{MAX_CAMPAIGN_REFERENCES})
+                    </p>
+                    <p className="mt-0.5 text-xs text-copy-secondary">
+                      Add up to 10 ordered HTTPS links (product pages, scripts, or inspiration). Keep your Brand assets URL and Example video URL in Step 1.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={form.references.length >= MAX_CAMPAIGN_REFERENCES}
+                    onClick={() =>
+                      setForm((prev) =>
+                        prev.references.length >= MAX_CAMPAIGN_REFERENCES
+                          ? prev
+                          : {
+                              ...prev,
+                              references: [...prev.references, { label: "", url: "" }],
+                            },
+                      )
+                    }
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    Add reference link
+                  </Button>
+                </div>
+
+                {form.references.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-surface-border bg-surface/60 px-3.5 py-3 text-xs text-copy-muted">
+                    No reference links added yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {form.references.map((ref, index) => (
+                      <div
+                        key={index}
+                        className="grid gap-2 rounded-xl border border-surface-border bg-surface p-3 sm:grid-cols-[auto_1fr_1.4fr_auto]"
+                      >
+                        <span className="flex h-10 items-center font-mono text-xs font-semibold text-copy-muted">
+                          #{index + 1}
+                        </span>
+                        <Input
+                          type="text"
+                          required
+                          maxLength={MAX_REFERENCE_LABEL_LENGTH}
+                          value={ref.label}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              references: prev.references.map((item, idx) =>
+                                idx === index ? { ...item, label: e.target.value } : item,
+                              ),
+                            }))
+                          }
+                          placeholder="Label (e.g. Product landing page)"
+                          aria-label={`Reference ${index + 1} label`}
+                          className="h-10 rounded-xl bg-base"
+                        />
+                        <Input
+                          type="url"
+                          required
+                          maxLength={MAX_REFERENCE_URL_LENGTH}
+                          value={ref.url}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              references: prev.references.map((item, idx) =>
+                                idx === index ? { ...item, url: e.target.value } : item,
+                              ),
+                            }))
+                          }
+                          placeholder="https://..."
+                          aria-label={`Reference ${index + 1} URL`}
+                          className="h-10 rounded-xl bg-base"
+                        />
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() =>
+                              setForm((prev) => {
+                                if (index === 0) return prev;
+                                const next = [...prev.references];
+                                [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                                return { ...prev, references: next };
+                              })
+                            }
+                            aria-label={`Move reference ${index + 1} up`}
+                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
+                          >
+                            <ArrowUp className="size-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === form.references.length - 1}
+                            onClick={() =>
+                              setForm((prev) => {
+                                if (index >= prev.references.length - 1) return prev;
+                                const next = [...prev.references];
+                                [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                                return { ...prev, references: next };
+                              })
+                            }
+                            aria-label={`Move reference ${index + 1} down`}
+                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
+                          >
+                            <ArrowDown className="size-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                references: prev.references.filter((_, idx) => idx !== index),
+                              }))
+                            }
+                            aria-label={`Remove reference ${index + 1}`}
+                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-state-error transition-colors hover:bg-state-error/10"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
             </div>

@@ -45,6 +45,17 @@ const publicCampaignDetailSelect = {
   maxSubsPerDay: true,
   dosRules: true,
   dontsRules: true,
+  requiresBioLink: true,
+  bioLinkUrl: true,
+  references: {
+    orderBy: { position: "asc" },
+    select: {
+      id: true,
+      label: true,
+      url: true,
+      position: true,
+    },
+  },
 } satisfies Prisma.CampaignSelect;
 
 export type CampaignListQuery = z.infer<typeof campaignListQuerySchema>;

@@ -64,6 +64,9 @@ export interface BrandCampaignDetailData {
   platforms: SocialPlatform[];
   dosRules?: string[];
   dontsRules?: string[];
+  requiresBioLink?: boolean;
+  bioLinkUrl?: string | null;
+  references?: Array<{ id: string; label: string; url: string; position: number }>;
   brand?: {
     id: string;
     name: string;
@@ -822,7 +825,47 @@ export function BrandCampaignDetail({
               )}
             </dd>
           </div>
+          <div>
+            <dt className="text-xs text-copy-muted">Link in bio requirement</dt>
+            <dd className="mt-0.5 truncate font-semibold">
+              {campaign.requiresBioLink && campaign.bioLinkUrl ? (
+                <a
+                  href={campaign.bioLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand hover:underline"
+                >
+                  {campaign.bioLinkUrl}
+                </a>
+              ) : (
+                "Not required"
+              )}
+            </dd>
+          </div>
         </dl>
+
+        {campaign.references && campaign.references.length > 0 ? (
+          <div className="mt-4 border-t border-surface-border pt-4">
+            <p className="text-xs font-semibold text-copy-muted">
+              Reference materials ({campaign.references.length})
+            </p>
+            <ol className="mt-2 space-y-1.5 text-sm">
+              {campaign.references.map((ref, idx) => (
+                <li key={ref.id} className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-copy-muted">{idx + 1}.</span>
+                  <a
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="truncate font-semibold text-brand hover:underline"
+                  >
+                    {ref.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
       </section>
     </div>
   );

@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Download,
   ExternalLink,
+  Link2,
   TrendingUp,
   X,
   Zap,
@@ -18,10 +19,12 @@ import {
 import type { SocialPlatform } from "@prisma/client";
 import { CampaignCountdown } from "@/components/campaigns/campaign-countdown";
 import { ClipSubmissionDialog } from "@/components/campaigns/clip-submission-dialog";
+import { CopyBioLinkButton } from "@/components/campaigns/copy-bio-link-button";
 import { ReferralCapture } from "@/components/campaigns/referral-capture";
 import { ShareCampaignButton } from "@/components/campaigns/share-campaign-button";
 import { getSession } from "@/lib/auth/server";
 import { getPublicCampaignDetails, isTransientDatabaseConnectionError } from "@/lib/campaigns/public";
+import { safeHttpsUrl } from "@/lib/campaigns/references";
 import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
 
@@ -144,6 +147,13 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   const coverUrl = safeAssetUrl(campaign.coverImageUrl);
   const assetUrl = safeAssetUrl(campaign.assetsUrl);
   const exampleVideoUrl = safeAssetUrl(campaign.exampleVideoUrl);
+  const bioLinkUrl = campaign.requiresBioLink ? safeHttpsUrl(campaign.bioLinkUrl) : null;
+  const referenceLinks = (campaign.references ?? [])
+    .map((ref) => {
+      const safeUrl = safeHttpsUrl(ref.url);
+      return safeUrl ? { id: ref.id, label: ref.label, url: safeUrl } : null;
+    })
+    .filter((item): item is { id: string; label: string; url: string } => item !== null);
   const urgent = campaign.remainingBudgetPercent < 25;
   const isActive = campaign.remainingBudgetSantim > 0 && campaign.endsAt > new Date();
   const platforms: SocialPlatform[] = campaign.platforms.length > 0
@@ -389,7 +399,81 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
                 </dd>
               </div>
             </dl>
+
+            {bioLinkUrl ? (
+              <div className="rounded-xl border border-brand/30 bg-brand-dim/40 p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
+                      <Link2 className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                      Link in bio required
+                    </h3>
+                    <p className="text-xs leading-5 text-copy-secondary">
+                      Add this URL to your profile bio so viewers can open it while your clip runs. Checked during manual review.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-border bg-surface px-3 py-2">
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs font-semibold text-copy-primary">
+                    {bioLinkUrl}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <CopyBioLinkButton url={bioLinkUrl} />
+                    <a
+                      href={bioLinkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      Open link
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </section>
+
+          {/* Reference materials */}
+          {referenceLinks.length > 0 && (
+            <section aria-labelledby="references-heading" className="rounded-2xl border border-surface-border bg-surface p-5 sm:p-6 space-y-3">
+              <div className="space-y-1">
+                <h2 id="references-heading" className="text-lg font-bold text-copy-primary">
+                  Reference materials
+                </h2>
+                <p className="text-xs text-copy-secondary">
+                  Helpful links provided by the brand for this campaign.
+                </p>
+              </div>
+              <ol className="space-y-2">
+                {referenceLinks.map((ref, idx) => (
+                  <li key={ref.id}>
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-surface-border bg-subtle/40 px-4 py-3 transition-colors hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="font-mono text-xs font-bold text-copy-muted">
+                          {idx + 1}.
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-copy-primary">
+                            {ref.label}
+                          </p>
+                          <p className="truncate font-mono text-xs text-copy-muted">
+                            {ref.url}
+                          </p>
+                        </div>
+                      </div>
+                      <ExternalLink className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           {/* Top clips */}
           {campaign.topClips.length > 0 && (

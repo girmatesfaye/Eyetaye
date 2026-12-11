@@ -56,8 +56,9 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
                 title={sidebarCollapsed ? label : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-200",
-                  sidebarCollapsed && "justify-center px-0",
-                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
+                  sidebarCollapsed && "mx-auto w-11 justify-center px-0",
+                  isActive ? "bg-brand-dim text-brand" : "text-copy-secondary",
+                  "hover:bg-subtle hover:text-copy-primary",
                 )}
               >
                 <Icon className="size-5 shrink-0" aria-hidden="true" /><span className={cn("max-w-40 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}>{label}</span>

@@ -61,8 +61,9 @@ function CreatorLinks({ mobile = false, collapsed = false, onNavigate }: { mobil
         title={collapsed ? label : undefined}
         className={cn(
           "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-300",
-          collapsed && "justify-center px-0",
-          active ? "bg-brand-dim text-brand" : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
+          collapsed && "mx-auto w-11 justify-center px-0",
+          active ? "bg-brand-dim text-brand" : "text-copy-secondary",
+          "hover:bg-subtle hover:text-copy-primary",
           mobile && "min-w-0 flex-1 flex-col justify-center gap-1 px-1 py-2 text-[11px]",
         )}
       >
@@ -155,11 +156,11 @@ export function CreatorShell({ children }: { children: ReactNode }) {
             <ThemeToggle />
           </div>
           <div className={cn("space-y-1 border-t border-surface-border pt-4", sidebarCollapsed && "flex flex-col items-center")}>
-            <Link href="/appeals" title={sidebarCollapsed ? "Appeals" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "w-11 justify-center px-0")}>
+            <Link href="/appeals" title={sidebarCollapsed ? "Appeals" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "mx-auto w-11 justify-center px-0")}>
               <Scale className="size-4 shrink-0" aria-hidden="true" />
               <span className={sidebarCollapsed ? "sr-only" : undefined}>Appeals</span>
             </Link>
-            <Link href="/support" title={sidebarCollapsed ? "Support" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "w-11 justify-center px-0")}>
+            <Link href="/support" title={sidebarCollapsed ? "Support" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "mx-auto w-11 justify-center px-0")}>
               <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
               <span className={sidebarCollapsed ? "sr-only" : undefined}>Support</span>
             </Link>

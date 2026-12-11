@@ -1,4 +1,5 @@
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
+import type { CampaignReferenceInput } from "@/lib/campaigns/references";
 import { formatEtbInput } from "@/lib/utils";
 
 export interface BrandCampaignFormInitial {
@@ -22,6 +23,9 @@ export interface BrandCampaignFormInitial {
   platforms: SocialPlatform[];
   dosRules: string;
   dontsRules: string;
+  requiresBioLink: boolean;
+  bioLinkUrl: string;
+  references: CampaignReferenceInput[];
   endsAt: string;
   rightsConfirmed: boolean;
 }
@@ -52,6 +56,9 @@ export function createEmptyBrandCampaignForm(): BrandCampaignFormInitial {
     platforms: ["TIKTOK", "INSTAGRAM"],
     dosRules: "",
     dontsRules: "",
+    requiresBioLink: false,
+    bioLinkUrl: "",
+    references: [],
     endsAt: toLocalDatetimeInput(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)),
     rightsConfirmed: false,
   };
@@ -78,6 +85,9 @@ export function formFromBrandCampaign(campaign: {
   platforms: SocialPlatform[];
   dosRules?: string[];
   dontsRules?: string[];
+  requiresBioLink?: boolean;
+  bioLinkUrl?: string | null;
+  references?: Array<{ label: string; url: string; position?: number }>;
   endsAt: string;
   rightsConfirmedAt: string | null;
 }): BrandCampaignFormInitial {
@@ -104,6 +114,12 @@ export function formFromBrandCampaign(campaign: {
     platforms: campaign.platforms,
     dosRules: (campaign.dosRules ?? []).join("\n"),
     dontsRules: (campaign.dontsRules ?? []).join("\n"),
+    requiresBioLink: Boolean(campaign.requiresBioLink),
+    bioLinkUrl: campaign.bioLinkUrl ?? "",
+    references: (campaign.references ?? []).map((ref) => ({
+      label: ref.label,
+      url: ref.url,
+    })),
     endsAt: toLocalDatetimeInput(new Date(campaign.endsAt)),
     rightsConfirmed: Boolean(campaign.rightsConfirmedAt),
   };

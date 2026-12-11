@@ -222,8 +222,6 @@ model Campaign {
   assetsUrl           String?
   exampleVideoUrl     String?
   coverImageUrl       String?
-  requiresBioLink     Boolean                  @default(false)
-  bioLinkUrl          String?
   type                CampaignType
   status              CampaignStatus           @default(DRAFT)
   moderationMode      ModerationMode           @default(MANUAL)
@@ -248,6 +246,8 @@ model Campaign {
   platforms           SocialPlatform[]         @default([])
   dosRules            String[]                 @default([])
   dontsRules          String[]                 @default([])
+  requiresBioLink     Boolean                  @default(false)
+  bioLinkUrl          String?
   depositRefCode      String                   @unique
   publicReportToken   String                   @unique
   rightsConfirmedAt   DateTime?
