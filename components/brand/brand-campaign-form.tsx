@@ -1083,9 +1083,9 @@ export function BrandCampaignForm({
                         prev.references.length >= MAX_CAMPAIGN_REFERENCES
                           ? prev
                           : {
-                              ...prev,
-                              references: [...prev.references, { label: "", url: "" }],
-                            },
+                            ...prev,
+                            references: [...prev.references, { label: "", url: "" }],
+                          },
                       )
                     }
                   >
@@ -1382,7 +1382,7 @@ export function BrandCampaignForm({
                   />
                   <span>
                     I confirm that our brand owns or holds full commercial license rights to all media,
-                    music, logos, and brand assets provided for this campaign, and authorizes EYETAYE
+                    music, logos, and brand assets provided for this campaign, and authorizes Eyetaye
                     creators to edit and publish derivative clips on social platforms.
                   </span>
                 </label>
@@ -1475,7 +1475,7 @@ export function BrandCampaignForm({
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#252A34] to-[#0A0A0C] text-white/90">
+                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#023047] to-[#0A0A0C] text-white/90">
                   <SelectedTypeIcon className="size-8" aria-hidden="true" />
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
                     <ImageIcon className="size-3" aria-hidden="true" />
@@ -1487,7 +1487,7 @@ export function BrandCampaignForm({
                 <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
                   {form.type}
                 </span>
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#252A34]">
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#023047]">
                   Live preview
                 </span>
               </div>

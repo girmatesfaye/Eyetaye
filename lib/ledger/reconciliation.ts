@@ -125,12 +125,12 @@ function csvRow(cells: Array<string | number | null | undefined>): string {
 
 export function parseDateRangeParams(searchParams: URLSearchParams):
   | {
-      ok: true;
-      fromRaw: string | null;
-      toRaw: string | null;
-      fromDate: Date | null;
-      toDate: Date | null;
-    }
+    ok: true;
+    fromRaw: string | null;
+    toRaw: string | null;
+    fromDate: Date | null;
+    toDate: Date | null;
+  }
   | { ok: false; error: string } {
   const fromRaw = searchParams.get("from")?.trim() || null;
   const toRaw = searchParams.get("to")?.trim() || null;
@@ -170,7 +170,7 @@ export function buildReconciliationCsv(params: {
   const summary = summarizeLedgerEntries(params.entries);
   const lines: string[] = [];
 
-  lines.push(csvRow(["EYETAYE Ledger Reconciliation Export"]));
+  lines.push(csvRow(["Eyetaye Ledger Reconciliation Export"]));
   lines.push(csvRow(["Date Filter From", params.from ?? "ALL", "Date Filter To", params.to ?? "ALL"]));
   lines.push("");
 

@@ -130,17 +130,17 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
 
   const creator = creatorId
     ? await prisma.user.findUnique({
-        where: { id: creatorId },
-        select: {
-          id: true,
-          telegramUsername: true,
-          telebirrPhone: true,
-          socialAccounts: {
-            where: { isActive: true },
-            select: { id: true, platform: true, handle: true },
-          },
+      where: { id: creatorId },
+      select: {
+        id: true,
+        telegramUsername: true,
+        telebirrPhone: true,
+        socialAccounts: {
+          where: { isActive: true },
+          select: { id: true, platform: true, handle: true },
         },
-      })
+      },
+    })
     : null;
   const referralCode = creator ? (creator.telegramUsername ?? creator.id) : null;
 
@@ -549,7 +549,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           )}
 
           <p className="text-xs text-copy-muted">
-            Campaign language preferences target content only; EYETAYE stays in English.
+            Campaign language preferences target content only; Eyetaye stays in English.
           </p>
         </div>
 

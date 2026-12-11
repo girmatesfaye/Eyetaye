@@ -3,7 +3,7 @@ import { IndustryLandingPage } from "@/components/landing/industry-landing-page"
 
 export const metadata: Metadata = {
   title: "Streaming Campaigns",
-  description: "Turn standout stream moments into short-form clips and earn on verified views on EYETAYE.",
+  description: "Turn standout stream moments into short-form clips and earn on verified views on Eyetaye.",
 };
 
 export default function StreamingCampaignsPage() {

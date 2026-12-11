@@ -23,7 +23,7 @@ export function notifyClipRejected(
 }
 
 export function notifyCampaignSettled(chatId: string | null | undefined, campaignTitle: string): Promise<boolean> {
-  return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your EYETAYE wallet.`);
+  return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your Eyetaye wallet.`);
 }
 
 export function notifyPayoutSent(
@@ -41,7 +41,7 @@ export function notifyPayoutFailed(
 ): Promise<boolean> {
   return notify(
     chatId,
-    `Your Telebirr payout of ${amountEtb} could not be completed and has been reversed to your EYETAYE wallet.\nReason: ${failureReason}`,
+    `Your Telebirr payout of ${amountEtb} could not be completed and has been reversed to your Eyetaye wallet.\nReason: ${failureReason}`,
   );
 }
 
@@ -161,11 +161,11 @@ async function notifyBrandContacts(params: {
         : []),
       ...(user.email
         ? [sendTransactionalEmail({
-            to: user.email,
-            subject: params.subject,
-            text: params.message.replace(/<[^>]*>/g, ""),
-            html: params.html,
-          })]
+          to: user.email,
+          subject: params.subject,
+          text: params.message.replace(/<[^>]*>/g, ""),
+          html: params.html,
+        })]
         : []),
     ]),
   );
@@ -191,7 +191,7 @@ export async function notifyBrandLeftoverAvailable(params: {
   const html = `<p>${title}: ${amount} ETB ${action}.</p><p><a href="${escapedPath}">View campaign</a></p>`;
   await notifyBrandContacts({
     brandId: params.brandId,
-    subject: "EYETAYE campaign balance update",
+    subject: "Eyetaye campaign balance update",
     message: `${message}\n${escapedPath}`,
     html,
   });
@@ -234,7 +234,7 @@ export async function notifyBrandRefundPaid(params: {
   const html = `<p>Your manual bank refund of ${amount} ETB has been sent.</p><p>Bank reference: ${reference}</p>`;
   await notifyBrandContacts({
     brandId: params.brandId,
-    subject: "Your EYETAYE business refund has been paid",
+    subject: "Your Eyetaye business refund has been paid",
     message,
     html,
   });
@@ -248,7 +248,7 @@ export async function notifyBrandRefundRequested(params: {
   const message = `<b>Refund request received</b>\nYour request for ${amount} ETB is in the manual bank payout queue.`;
   await notifyBrandContacts({
     brandId: params.brandId,
-    subject: "EYETAYE received your business refund request",
+    subject: "Eyetaye received your business refund request",
     message,
     html: `<p>Your request for ${amount} ETB is in the manual bank payout queue.</p>`,
   });
@@ -264,7 +264,7 @@ export async function notifyBrandRefundCancelled(params: {
   const message = `<b>Brand refund request cancelled</b>\nYour ${amount} ETB request was cancelled. ${note}`;
   await notifyBrandContacts({
     brandId: params.brandId,
-    subject: "EYETAYE business refund request update",
+    subject: "Eyetaye business refund request update",
     message,
     html: `<p>Your ${amount} ETB bank refund request was cancelled.</p><p>${note}</p>`,
   });

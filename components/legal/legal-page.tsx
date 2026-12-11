@@ -16,7 +16,7 @@ interface LegalPageProps {
   sections: LegalSection[];
 }
 
-/** Shared layout for EYETAYE legal documents (Privacy Policy and Terms of Service). */
+/** Shared layout for Eyetaye legal documents (Privacy Policy and Terms of Service). */
 export function LegalPage({
   title,
   subtitle,
@@ -34,7 +34,7 @@ export function LegalPage({
             className="inline-flex items-center gap-2 text-sm font-medium text-copy-muted hover:text-copy transition-colors"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Back to EYETAYE
+            Back to Eyetaye
           </Link>
           <Link
             href={otherDocHref}
@@ -91,7 +91,7 @@ export function LegalPage({
         </div>
 
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-copy-muted">
-          <span>© 2026 EYETAYE. All rights reserved.</span>
+          <span>© 2026 Eyetaye. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="hover:text-copy transition-colors">
               Terms of Service

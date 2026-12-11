@@ -18,8 +18,8 @@ Set up the KlipET design system, English typography, Light/Dark theme tokens, an
    - `scroll-area`
    - `skeleton`
    - `sonner` (toast notifications)
-3. Configure `app/globals.css` with both `:root` (Light) and `.dark` (Dark) CSS custom properties matching the exact Sage & Deep Pine palette from `context/ui-context.md` (`#EDF1D6`, `#9DC08B`, `#609966`, `#40513B`) and map them via `@theme inline`.
-4. Load `Plus Jakarta Sans` and `JetBrains Mono` in `app/layout.tsx` using `next/font/google` and attach their CSS variables to `<html>`.
+3. Configure `app/globals.css` with both `:root` (Light) and `.dark` (Dark) CSS custom properties matching the exact blue, navy, and amber palette from `context/ui-context.md` (`#8ECAE6`, `#219EBC`, `#023047`, `#FFB703`, `#FB8500`) and map them via `@theme inline`.
+4. Load `DM Sans` and `Noto Sans Ethiopic` in `app/layout.tsx` using `next/font/google` and attach their CSS variables to `<html>`.
 5. Wrap the root layout in a `ThemeProvider` (`next-themes`, `attribute="class"`, `defaultTheme="system"`, `enableSystem`).
 6. Create `lib/utils.ts` with `cn()` and `formatEtb(santim: number)`; currency output always uses English numerals and the `ETB` suffix.
 

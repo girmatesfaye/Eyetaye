@@ -5,7 +5,7 @@ interface EyetayeIconProps {
 }
 
 /**
- * EYETAYE Hybrid Eye + Play mark.
+ * Eyetaye Hybrid Eye + Play mark.
  * Outer almond eye represents perspective and visibility;
  * inner iris and play triangle represent creator video and influence.
  */
@@ -18,15 +18,15 @@ export function EyetayeIcon({ className }: EyetayeIconProps) {
       className={cn("size-8 shrink-0", className)}
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="11" fill="#252A34" />
+      <rect width="40" height="40" rx="11" fill="#386641" />
       <path
         d="M6.5 20C9.7 13.8 14.5 10.5 20 10.5C25.5 10.5 30.3 13.8 33.5 20C30.3 26.2 25.5 29.5 20 29.5C14.5 29.5 9.7 26.2 6.5 20Z"
-        stroke="#EAEAEA"
+        stroke="#F2E8CF"
         strokeWidth="2.4"
         strokeLinejoin="round"
       />
-      <circle cx="20" cy="20" r="6.25" fill="#FF2E63" />
-      <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#08D9D6" />
+      <circle cx="20" cy="20" r="6.25" fill="#6A994E" />
+      <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#A7C957" />
     </svg>
   );
 }
@@ -42,7 +42,7 @@ interface EyetayeLogoProps {
 }
 
 /**
- * Reusable EYETAYE brand lockup with the Hybrid Eye + Play mark and Space Grotesk wordmark.
+ * Reusable Eyetaye brand lockup with the Hybrid Eye + Play mark and Space Grotesk wordmark.
  */
 export function EyetayeLogo({
   className,
@@ -57,14 +57,14 @@ export function EyetayeLogo({
     variant === "light"
       ? "text-white"
       : variant === "dark"
-        ? "text-[#252A34]"
+        ? "text-[#023047]"
         : "text-copy-primary";
 
   const subtitleTone =
     variant === "light"
       ? "text-white/70"
       : variant === "dark"
-        ? "text-[#4A5162]"
+        ? "text-[#46502F]"
         : "text-copy-muted";
 
   return (
@@ -80,7 +80,7 @@ export function EyetayeLogo({
                 wordmarkClassName,
               )}
             >
-              EYETAYE
+              Eyetaye
             </span>
             {showAmharic && (
               <span className={cn("text-xs font-medium", subtitleTone)} lang="am">

@@ -39,10 +39,10 @@ const creatorLinks = [
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="EYETAYE">
+    <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="Eyetaye">
       <EyetayeIcon className="size-10" />
       <span className={cn("min-w-0 max-w-28 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", compact ? "max-w-0 opacity-0" : "max-w-28 opacity-100")}>
-        <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">EYETAYE</span>
+        <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">Eyetaye</span>
       </span>
     </Link>
   );

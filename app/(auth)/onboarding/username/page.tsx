@@ -44,7 +44,7 @@ export default function OnboardingUsernamePage() {
         <CardTitle className="text-2xl font-bold tracking-tight">Choose your username</CardTitle>
         <CardDescription>
           Your username will be used for your profile URL:{" "}
-          <span className="font-medium text-foreground">eyetaye.com/@{sanitized || "username"}</span>
+          <span className="font-medium text-foreground">Eyetaye.com/@{sanitized || "username"}</span>
         </CardDescription>
       </CardHeader>
       <CardContent>

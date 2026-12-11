@@ -189,7 +189,7 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
             Operations Overview
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-copy-secondary">
-            Real-time queue pressure, daily clip throughput, and ETB ledger movement across EYETAYE.
+            Real-time queue pressure, daily clip throughput, and ETB ledger movement across Eyetaye.
           </p>
         </div>
 
@@ -260,22 +260,20 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
               <button
                 type="button"
                 onClick={() => setMetric("submissions")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  metric === "submissions"
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${metric === "submissions"
                     ? "bg-brand text-on-brand"
                     : "text-copy-secondary hover:text-copy-primary"
-                }`}
+                  }`}
               >
                 Clips
               </button>
               <button
                 type="button"
                 onClick={() => setMetric("ledger")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  metric === "ledger"
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${metric === "ledger"
                     ? "bg-brand text-on-brand"
                     : "text-copy-secondary hover:text-copy-primary"
-                }`}
+                  }`}
               >
                 ETB Volume
               </button>
@@ -294,11 +292,10 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
                     setWindowRange(w);
                     setActiveIndex(null);
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    windowRange === w
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${windowRange === w
                       ? "bg-subtle text-copy-primary"
                       : "text-copy-muted hover:text-copy-primary"
-                  }`}
+                    }`}
                 >
                   {w === "7d" ? "7 days" : "30 days"}
                 </button>
@@ -594,11 +591,10 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
                   key={stage.key}
                   onMouseEnter={() => setHoveredStage(stage.key)}
                   onMouseLeave={() => setHoveredStage(null)}
-                  className={`rounded-xl border px-3.5 py-3 transition-colors ${
-                    hoveredStage === stage.key
+                  className={`rounded-xl border px-3.5 py-3 transition-colors ${hoveredStage === stage.key
                       ? "border-brand bg-base"
                       : "border-border-subtle bg-base"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     <span

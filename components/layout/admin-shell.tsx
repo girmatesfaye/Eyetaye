@@ -46,10 +46,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </span>
           </button>
         </div>
-        <Link href="/admin" className={cn("flex items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label="EYETAYE admin workspace">
+        <Link href="/admin" className={cn("flex items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label="Eyetaye admin workspace">
           <EyetayeIcon className="size-10" />
           <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}>
-            <span className="block truncate font-[var(--font-heading)] text-lg font-bold">EYETAYE</span>
+            <span className="block truncate font-[var(--font-heading)] text-lg font-bold">Eyetaye</span>
             <span className="block text-xs text-copy-muted">Admin workspace</span>
           </span>
         </Link>

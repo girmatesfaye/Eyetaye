@@ -80,7 +80,7 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
     const result = await upsertSocialIdentity(session.userId, identity);
     if (result.conflict) {
       return NextResponse.json(
-        { error: "This social account is already linked to another EYETAYE user." },
+        { error: "This social account is already linked to another Eyetaye user." },
         { status: 409 },
       );
     }

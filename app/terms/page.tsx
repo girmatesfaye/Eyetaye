@@ -4,7 +4,7 @@ import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms of Service governing creators and businesses using the EYETAYE creator marketing marketplace.",
+    "Terms of Service governing creators and businesses using the Eyetaye creator marketing marketplace.",
 };
 
 const TERMS_SECTIONS: LegalSection[] = [
@@ -13,7 +13,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     title: "Acceptance & Eligibility",
     content: (
       <p>
-        By creating an account or using EYETAYE, you agree to these Terms of Service and our Privacy
+        By creating an account or using Eyetaye, you agree to these Terms of Service and our Privacy
         Policy. You must be legally able to enter into a binding agreement in your jurisdiction and
         provide accurate, up-to-date account information. You are responsible for safeguarding your
         login credentials and all activity under your account.
@@ -25,7 +25,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     title: "Creator Terms",
     content: (
       <>
-        <p>As a Creator on EYETAYE, you agree to:</p>
+        <p>As a Creator on Eyetaye, you agree to:</p>
         <ul>
           <li>
             <strong>Follow Campaign Briefs:</strong> Submit clips that meet the specific
@@ -48,7 +48,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     title: "Brand Terms",
     content: (
       <>
-        <p>As a Business on EYETAYE, you agree to:</p>
+        <p>As a Business on Eyetaye, you agree to:</p>
         <ul>
           <li>
             Provide clear, lawful campaign briefs, rate structures, and asset permissions for
@@ -67,8 +67,8 @@ const TERMS_SECTIONS: LegalSection[] = [
     title: "View Verification & ETB Payouts",
     content: (
       <p>
-        EYETAYE verifies eligible views through supported platform data and settles approved earnings
-        in Ethiopian Birr (ETB) when a campaign closes. EYETAYE reserves the right to audit
+        Eyetaye verifies eligible views through supported platform data and settles approved earnings
+        in Ethiopian Birr (ETB) when a campaign closes. Eyetaye reserves the right to audit
         submissions, withhold or reverse payouts for suspected fraud or bot activity, and adjust
         metrics that fail verification checks.
       </p>
@@ -80,7 +80,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     content: (
       <p>
         Creators retain ownership of their original edits, and Brands retain ownership of their
-        source materials and trademarks. By submitting content to a campaign, you grant EYETAYE and
+        source materials and trademarks. By submitting content to a campaign, you grant Eyetaye and
         the sponsoring Brand a non-exclusive license to review, display, and verify the submission
         for campaign administration and promotion.
       </p>
@@ -92,8 +92,8 @@ const TERMS_SECTIONS: LegalSection[] = [
     content: (
       <p>
         We may suspend or terminate accounts that violate these Terms, manipulate metrics, or harm
-        the platform. To the maximum extent permitted by law, EYETAYE is provided &ldquo;as is&rdquo;
-        without warranties of any kind, and EYETAYE is not liable for indirect, incidental, or
+        the platform. To the maximum extent permitted by law, Eyetaye is provided &ldquo;as is&rdquo;
+        without warranties of any kind, and Eyetaye is not liable for indirect, incidental, or
         consequential damages arising from your use of the service.
       </p>
     ),
@@ -104,7 +104,7 @@ export default function TermsOfServicePage() {
   return (
     <LegalPage
       title="Terms of Service"
-      subtitle="The rules and agreements that govern creators, businesses, view verification, and ETB payouts on EYETAYE."
+      subtitle="The rules and agreements that govern creators, businesses, view verification, and ETB payouts on Eyetaye."
       lastUpdated="December 4, 2026"
       otherDocHref="/privacy"
       otherDocLabel="Read Privacy Policy"

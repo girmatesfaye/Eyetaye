@@ -132,7 +132,7 @@ export function PublicReportView({ report }: { report: PublicCampaignReport }) {
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold tracking-tight text-on-brand">
-              EYETAYE
+              Eyetaye
             </span>
             <span className="truncate text-sm font-medium text-copy-secondary">
               Campaign Report
@@ -453,7 +453,7 @@ export function PublicReportView({ report }: { report: PublicCampaignReport }) {
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-6 text-xs text-copy-muted">
           <p className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-brand" aria-hidden="true" />
-            Verified via official platform APIs and EYETAYE&apos;s append-only ETB ledger.
+            Verified via official platform APIs and Eyetaye&apos;s append-only ETB ledger.
           </p>
           <p>Read-only executive report</p>
         </footer>

@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "EYETAYE — Creator Marketing Marketplace",
-    short_name: "EYETAYE",
+    name: "Eyetaye — Creator Marketing Marketplace",
+    short_name: "Eyetaye",
     description:
-      "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+      "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",
-    theme_color: "#FF2E63",
+    theme_color: "#219EBC",
     icons: [
       {
         src: "/brand/icon.svg",

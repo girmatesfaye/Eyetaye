@@ -5,7 +5,7 @@ import { HelpCircle, Link2, MessageCircle, ShieldCheck, Wallet } from "lucide-re
 const faqs = [
   {
     q: "How are my clip views counted and paid?",
-    a: "When you submit a clip, EYETAYE records its current view count as a baseline. At campaign settlement, only views gained after submission (final views minus baseline) above the campaign's minimum view threshold count toward your payout.",
+    a: "When you submit a clip, Eyetaye records its current view count as a baseline. At campaign settlement, only views gained after submission (final views minus baseline) above the campaign's minimum view threshold count toward your payout.",
   },
   {
     q: "Why does an approved clip show 0 ETB before the campaign ends?",
@@ -34,7 +34,7 @@ const oauthGuides = [
 
 export default function SupportPage() {
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
-  const supportHandle = (process.env.NEXT_PUBLIC_TELEGRAM_SUPPORT_HANDLE ?? "eyetaye_support").replace(/^@/, "");
+  const supportHandle = (process.env.NEXT_PUBLIC_TELEGRAM_SUPPORT_HANDLE ?? "Eyetaye_support").replace(/^@/, "");
 
   return (
     <div className="space-y-8">
@@ -44,7 +44,7 @@ export default function SupportPage() {
           Creator Support
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
-          Answers on Telebirr payouts, OAuth social account linking, clip moderation, and how to reach the EYETAYE team.
+          Answers on Telebirr payouts, OAuth social account linking, clip moderation, and how to reach the Eyetaye team.
         </p>
       </header>
 
@@ -136,7 +136,7 @@ export default function SupportPage() {
             <div>
               <h2 className="text-lg font-bold text-copy-primary">Need Direct Help?</h2>
               <p className="mt-1 text-xs leading-5 text-copy-muted">
-                Reach the EYETAYE creator support desk on Telegram for payout or account linking issues.
+                Reach the Eyetaye creator support desk on Telegram for payout or account linking issues.
               </p>
             </div>
           </div>

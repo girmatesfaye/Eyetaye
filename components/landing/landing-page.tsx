@@ -76,7 +76,7 @@ const questions = [
   },
   {
     question: "How are views verified?",
-    answer: "EYETAYE checks performance through supported social platform APIs. Screenshot-based view claims are not used for payouts.",
+    answer: "Eyetaye checks performance through supported social platform APIs. Screenshot-based view claims are not used for payouts.",
   },
   {
     question: "How do withdrawals work?",
@@ -86,9 +86,9 @@ const questions = [
 
 function BrandMark() {
   return (
-    <Link href="/" className={styles.brand} aria-label="EYETAYE home">
+    <Link href="/" className={styles.brand} aria-label="Eyetaye home">
       <EyetayeIcon className="size-9" />
-      <span>EYETAYE</span>
+      <span>Eyetaye</span>
     </Link>
   );
 }
@@ -125,7 +125,7 @@ export function LandingPage() {
           </nav>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
-            <Link href="/sign-up" className={styles.headerCta}>Join EYETAYE <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="/sign-up" className={styles.headerCta}>Join Eyetaye <ArrowRight className="size-4" aria-hidden="true" /></Link>
           </div>
         </div>
       </header>
@@ -176,7 +176,7 @@ export function LandingPage() {
         <div className={styles.trustCopy}>
           <p className={styles.sectionKicker}>Clarity over guesswork</p>
           <h2>Your effort deserves a clear count.</h2>
-          <p>Campaigns show their requirements and earning terms up front. EYETAYE verifies eligible views through supported platform data, then settles approved earnings when a campaign closes.</p>
+          <p>Campaigns show their requirements and earning terms up front. Eyetaye verifies eligible views through supported platform data, then settles approved earnings when a campaign closes.</p>
           <div className={styles.trustFacts}>
             <div><strong>200 ETB</strong><span>minimum available balance for a Telebirr withdrawal request</span></div>
             <div><strong>No screenshots</strong><span>view claims are checked against supported platform APIs</span></div>
@@ -194,11 +194,11 @@ export function LandingPage() {
           <Link href="/sign-up/brand" className={styles.brandLink}>Set up a brand workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>
         </div>
 
-        <div className={styles.dashboardFrame} aria-label="Illustrative EYETAYE business dashboard. All figures shown are sample data.">
+        <div className={styles.dashboardFrame} aria-label="Illustrative Eyetaye business dashboard. All figures shown are sample data.">
           <div className={styles.dashboardTopbar}>
             <div className={styles.dashboardBrand}>
               <EyetayeIcon className="size-7" />
-              <strong>EYETAYE <span>/</span> Campaigns</strong>
+              <strong>Eyetaye <span>/</span> Campaigns</strong>
             </div>
             <div className={styles.dashboardTopActions}>
               <span className={styles.dashboardPeriod}>Sample overview <span>Last 30 days</span></span>
@@ -244,7 +244,7 @@ export function LandingPage() {
                     <div className={styles.chartAxis} aria-hidden="true"><span>1.5M</span><span>1.0M</span><span>500K</span><span>0</span></div>
                     <div className={styles.chartBars} aria-label="Illustrative weekly verified views trend">
                       {[32, 46, 39, 61, 54, 77, 68, 89, 72, 96, 82, 100].map((height, index) => (
-                                <span key={index} className={styles.chartBar} style={{ "--bar-height": `${height}%` } as React.CSSProperties} />
+                        <span key={index} className={styles.chartBar} style={{ "--bar-height": `${height}%` } as React.CSSProperties} />
                       ))}
                     </div>
                   </div>
@@ -319,7 +319,7 @@ export function LandingPage() {
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>
-        <span className={styles.footerCopyright}>© 2026 EYETAYE · እይታዬ</span>
+        <span className={styles.footerCopyright}>© 2026 Eyetaye · እይታዬ</span>
       </footer>
     </main>
   );

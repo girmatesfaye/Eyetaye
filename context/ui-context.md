@@ -8,63 +8,56 @@
 
 ## Theme & Color Palette
 
-Supports both **Light** and **Dark** modes via `next-themes` (`class` attribute on `<html>`, default `system` with user toggle). Built on the earthy Sage & Deep Pine fintech palette (`#EDF1D6`, `#9DC08B`, `#609966`, `#40513B`).
+Supports both **Light** and **Dark** modes via `next-themes` (`class` attribute on `<html>`, default `system` with user toggle). The brand palette uses sky blue `#8ECAE6`, teal `#219EBC`, deep navy `#023047`, amber `#FFB703`, and orange `#FB8500`. Light mode keeps white page surfaces; dark mode keeps a black page background.
 
-All colors are defined as CSS custom properties in `app/globals.css` and mapped to Tailwind tokens via `@theme inline`. Components must use semantic tokens — no hardcoded hex values or raw Tailwind color classes like `slate-*` or `green-*`.
+All colors are defined as CSS custom properties in `app/globals.css` and mapped to Tailwind tokens via `@theme inline`. Components use semantic tokens wherever possible.
 
 ### Light Mode Tokens (`:root`)
 
-| Role                  | CSS Variable             | Hex / Value                 |
-| --------------------- | ------------------------ | --------------------------- |
-| Page background       | `--bg-base`              | `#EDF1D6` (Warm Sage Cream) |
-| Card / Surface        | `--bg-surface`           | `#F8FAF0` (Soft Off-White)  |
-| Elevated surface      | `--bg-elevated`          | `#FFFFFF`                   |
-| Subtle surface / pill | `--bg-subtle`            | `#E1E8C5`                   |
-| Default border        | `--border-default`       | `#C8D6B9`                   |
-| Subtle border         | `--border-subtle`        | `#D9E2CC`                   |
-| Primary text          | `--text-primary`         | `#40513B` (Deep Pine)       |
-| Secondary text        | `--text-secondary`       | `#53664E`                   |
-| Muted text            | `--text-muted`           | `#6F826A`                   |
-| Brand primary         | `--accent-primary`       | `#609966` (Forest Sage)     |
-| Brand hover           | `--accent-primary-hover` | `#4E8254`                   |
-| Brand soft / tint     | `--accent-soft`          | `#9DC08B` (Soft Sage)       |
-| Brand dim background  | `--accent-primary-dim`   | `rgba(96, 153, 102, 0.14)`  |
-| On-brand text         | `--text-on-brand`        | `#FFFFFF`                   |
-| Success               | `--state-success`        | `#2E7D32`                   |
-| Warning               | `--state-warning`        | `#B45309`                   |
-| Error                 | `--state-error`          | `#C62828`                   |
+| Role | CSS Variable | Hex / Value |
+| --- | --- | --- |
+| Page background | `--bg-base` | `#FFFFFF` |
+| Card / surface | `--bg-surface` | `#FFFFFF` |
+| Elevated surface | `--bg-elevated` | `#FFFFFF` |
+| Subtle surface / pill | `--bg-subtle` | `#F1F7FA` |
+| Default border | `--border-default` | `#D1E7EF` |
+| Subtle border | `--border-subtle` | `#DDECF2` |
+| Primary text | `--text-primary` | `#023047` |
+| Secondary text | `--text-secondary` | `#28576B` |
+| Muted text | `--text-muted` | `#517486` |
+| Brand primary | `--accent-primary` | `#219EBC` |
+| Brand hover | `--accent-primary-hover` | `#197F99` |
+| Brand soft / highlight | `--accent-soft` | `#8ECAE6` |
+| Warm accent | `--state-warning` | `#FB8500` |
+| On-brand text | `--text-on-brand` | `#000000` |
 
 ### Dark Mode Tokens (`.dark`)
 
-| Role                  | CSS Variable             | Hex / Value                 |
-| --------------------- | ------------------------ | --------------------------- |
-| Page background       | `--bg-base`              | `#121711` (Deep Pine Black) |
-| Card / Surface        | `--bg-surface`           | `#1A2218`                   |
-| Elevated surface      | `--bg-elevated`          | `#232D20`                   |
-| Subtle surface / pill | `--bg-subtle`            | `#2C3828`                   |
-| Default border        | `--border-default`       | `#40513B` (Deep Pine)       |
-| Subtle border         | `--border-subtle`        | `#2F3D2B`                   |
-| Primary text          | `--text-primary`         | `#EDF1D6` (Warm Sage Cream) |
-| Secondary text        | `--text-secondary`       | `#C5D1B8`                   |
-| Muted text            | `--text-muted`           | `#8FA186`                   |
-| Brand primary         | `--accent-primary`       | `#9DC08B` (Soft Sage)       |
-| Brand hover           | `--accent-primary-hover` | `#B1CF9F`                   |
-| Brand soft / tint     | `--accent-soft`          | `#609966` (Forest Sage)     |
-| Brand dim background  | `--accent-primary-dim`   | `rgba(157, 192, 139, 0.16)` |
-| On-brand text         | `--text-on-brand`        | `#121711`                   |
-| Success               | `--state-success`        | `#6EE7B7`                   |
-| Warning               | `--state-warning`        | `#FBBF24`                   |
-| Error                 | `--state-error`          | `#F87171`                   |
+| Role | CSS Variable | Hex / Value |
+| --- | --- | --- |
+| Page background | `--bg-base` | `#000000` |
+| Card / surface | `--bg-surface` | `#071923` |
+| Elevated surface | `--bg-elevated` | `#0B2634` |
+| Subtle surface / pill | `--bg-subtle` | `#023047` |
+| Default border | `--border-default` | `#17465A` |
+| Primary text | `--text-primary` | `#F1F8FC` |
+| Secondary text | `--text-secondary` | `#B8D8E5` |
+| Muted text | `--text-muted` | `#8ECAE6` |
+| Brand primary | `--accent-primary` | `#8ECAE6` |
+| Brand hover | `--accent-primary-hover` | `#B4DFF0` |
+| Brand soft / highlight | `--accent-soft` | `#FFB703` |
+| Warm accent | `--state-warning` | `#FFB703` |
+| On-brand text | `--text-on-brand` | `#000000` |
 
 ## Typography
 
-| Role                      | Font              | CSS Variable  |
-| ------------------------- | ----------------- | ------------- |
-| Primary UI                | Plus Jakarta Sans | `--font-sans` |
-| Numbers / ETB / Ref Codes | JetBrains Mono    | `--font-mono` |
+| Role | Font | CSS Variable |
+| --- | --- | --- |
+| All Latin UI text, headings, numbers, and brand display | DM Sans | `--font-sans`, `--font-heading`, `--font-mono` |
+| Ethiopic glyph fallback | Noto Sans Ethiopic | `--font-ethiopic` |
 
-- Load Plus Jakarta Sans and JetBrains Mono via `next/font/google` and attach their CSS variables to `<html>`.
-- Format currency consistently with English numerals and the `ETB` suffix (for example, `200 ETB`) using `tabular-nums` (`font-mono`).
+- Load DM Sans and Noto Sans Ethiopic via `next/font/google` and attach their CSS variables to `<html>`. All UI font tokens resolve to DM Sans; Noto Sans Ethiopic supplies glyphs DM Sans does not include.
+- Keep ETB values formatted with English numerals and the `ETB` suffix (for example, `200 ETB`) using `tabular-nums`.
 
 ## Border Radius
 

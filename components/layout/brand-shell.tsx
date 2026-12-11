@@ -43,7 +43,7 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
         </div>
         <Link href="/brand" className={cn("flex min-w-0 items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label={`${brandName} workspace`}>
           <EyetayeIcon className="size-10" />
-          <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}><span className="block truncate font-[var(--font-heading)] text-lg font-bold">EYETAYE</span><span className="block truncate text-xs text-copy-muted">Business workspace</span></span>
+          <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}><span className="block truncate font-[var(--font-heading)] text-lg font-bold">Eyetaye</span><span className="block truncate text-xs text-copy-muted">Business workspace</span></span>
         </Link>
         <nav aria-label="Brand navigation" className="mt-6 space-y-1">
           {brandLinks.map(({ href, label, icon: Icon }) => {

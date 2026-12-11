@@ -59,7 +59,7 @@ export async function generateMetadata({
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
   return {
     title: `${display} — Verified Creator`,
-    description: `${totalViews.toLocaleString("en-US")} verified views across ${creator.submissions.length} settled posts on EYETAYE.`,
+    description: `${totalViews.toLocaleString("en-US")} verified views across ${creator.submissions.length} settled posts on Eyetaye.`,
   };
 }
 
@@ -94,7 +94,7 @@ async function CreatorPortfolioContent({
       <header className="border-b border-surface-border bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link href="/discover" className="inline-flex items-center gap-2 text-sm font-bold text-copy-primary">
-            <span className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold text-on-brand">EYETAYE</span>
+            <span className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold text-on-brand">Eyetaye</span>
             <span>Creator Portfolio</span>
           </Link>
           <Link href="/discover" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
@@ -109,7 +109,7 @@ async function CreatorPortfolioContent({
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-dim px-3 py-1 text-xs font-bold text-brand">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                Verified EYETAYE Creator
+                Verified Eyetaye Creator
               </span>
               <h1 className="mt-3 text-2xl font-bold text-copy-primary sm:text-3xl">{displayHandle}</h1>
             </div>

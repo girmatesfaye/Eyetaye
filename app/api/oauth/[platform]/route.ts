@@ -130,7 +130,7 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
     response.cookies.set(`oauth_state_${parsedPlatform.data}`, "", { ...oauthCookieOptions(), maxAge: 0 });
     if (result.conflict) {
       return NextResponse.json(
-        { error: "This social account is already linked to another EYETAYE user." },
+        { error: "This social account is already linked to another Eyetaye user." },
         { status: 409 },
       );
     }

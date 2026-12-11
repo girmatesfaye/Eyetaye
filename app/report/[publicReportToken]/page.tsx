@@ -17,11 +17,11 @@ export async function generateMetadata({
     const report = await getPublicCampaignReport(publicReportToken);
     if (!report) {
       return {
-        title: "Campaign Report Not Found | EYETAYE",
+        title: "Campaign Report Not Found | Eyetaye",
       };
     }
 
-    const title = `${report.campaign.brandName} — ${report.campaign.title} | EYETAYE Report`;
+    const title = `${report.campaign.brandName} — ${report.campaign.title} | Eyetaye Report`;
     const description = `${report.metrics.totalVerifiedViews.toLocaleString("en-ET")} verified views across ${report.metrics.totalApprovedClips} clips (${formatEtb(report.metrics.budgetSpentSantim)} spent of ${formatEtb(report.metrics.budgetSantim)}).`;
 
     return {
@@ -40,7 +40,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: "Campaign Report | EYETAYE",
+      title: "Campaign Report | Eyetaye",
     };
   }
 }

@@ -58,7 +58,7 @@ function SignInContent() {
         <div className="space-y-4">
           <h1 className="text-4xl font-bold leading-tight text-copy-primary">
             Sign in to<br />
-            <span className="text-brand">EYETAYE</span>
+            <span className="text-brand">Eyetaye</span>
           </h1>
           <p className="text-copy-secondary text-base max-w-xs">
             Connect creators with brands. Launch campaigns, submit content, and grow together.
@@ -156,7 +156,7 @@ function SignInContent() {
           </div>
 
           <div className="pt-1 text-center text-sm text-copy-secondary">
-            New to EYETAYE?{" "}
+            New to Eyetaye?{" "}
             <Link href="/sign-up" className="font-medium text-primary hover:underline">
               Create an account
             </Link>

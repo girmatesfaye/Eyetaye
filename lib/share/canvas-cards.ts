@@ -1,4 +1,4 @@
-// Shared HTML5 canvas generator for EYETAYE's 9:16 Story and 1:1 Square shareable milestone cards.
+// Shared HTML5 canvas generator for Eyetaye's 9:16 Story and 1:1 Square shareable milestone cards.
 
 export type ShareCardFormat = "story" | "square";
 
@@ -86,7 +86,7 @@ export function drawMilestoneShareCard(
 
   ctx.font = '700 40px "Space Grotesk", Inter, system-ui, sans-serif';
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillText("EYETAYE", leftX + 108, topY + 55);
+  ctx.fillText("Eyetaye", leftX + 108, topY + 55);
 
   ctx.font = "700 26px Inter, system-ui, sans-serif";
   const badgeWidth = Math.min(420, ctx.measureText(data.badgeText).width + 52);

@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic, Space_Grotesk } from "next/font/google";
+import { DM_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
-const appUrl = process.env.APP_URL?.trim() || "https://eyetaye.com";
+const appUrl = process.env.APP_URL?.trim() || "https://Eyetaye.com";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -16,25 +16,25 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
-  applicationName: "EYETAYE",
+  applicationName: "Eyetaye",
   title: {
-    default: "EYETAYE — Your Perspective. Your Influence.",
-    template: "%s | EYETAYE",
+    default: "Eyetaye — Your Perspective. Your Influence.",
+    template: "%s | Eyetaye",
   },
   description:
-    "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+    "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   openGraph: {
     type: "website",
-    siteName: "EYETAYE",
-    title: "EYETAYE — Your Perspective. Your Influence.",
+    siteName: "Eyetaye",
+    title: "Eyetaye — Your Perspective. Your Influence.",
     description:
-      "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+      "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "EYETAYE — Your Perspective. Your Influence.",
+    title: "Eyetaye — Your Perspective. Your Influence.",
     description:
-      "EYETAYE connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+      "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   },
   icons: {
     icon: [
@@ -44,24 +44,14 @@ export const metadata: Metadata = {
   },
 };
 
-const spaceGrotesk = Space_Grotesk({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-dm-sans",
 });
 
 const notoSansEthiopic = Noto_Sans_Ethiopic({
   subsets: ["ethiopic"],
   variable: "--font-noto-ethiopic",
-});
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
 });
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -70,10 +60,8 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       lang="en"
       suppressHydrationWarning
       className={cn(
-        spaceGrotesk.variable,
-        inter.variable,
+        dmSans.variable,
         notoSansEthiopic.variable,
-        jetBrainsMono.variable,
       )}
     >
       <body className="font-sans">

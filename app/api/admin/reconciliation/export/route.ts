@@ -19,9 +19,9 @@ export async function GET(request: Request) {
   const createdAtFilter =
     range.fromDate || range.toDate
       ? {
-          ...(range.fromDate ? { gte: range.fromDate } : {}),
-          ...(range.toDate ? { lte: range.toDate } : {}),
-        }
+        ...(range.fromDate ? { gte: range.fromDate } : {}),
+        ...(range.toDate ? { lte: range.toDate } : {}),
+      }
       : undefined;
 
   const entries = await prisma.ledgerEntry.findMany({
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
   });
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const filename = `eyetaye-reconciliation-${stamp}.csv`;
+  const filename = `Eyetaye-reconciliation-${stamp}.csv`;
 
   return new NextResponse(csv, {
     status: 200,

@@ -35,8 +35,8 @@ export default function OnboardingRolePage() {
   return (
     <Card className="w-full max-w-xl border-border/80 bg-card shadow-md">
       <CardHeader className="space-y-2 pb-2 text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Welcome to EYETAYE</p>
-        <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">How do you want to use EYETAYE?</CardTitle>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Welcome to Eyetaye</p>
+        <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">How do you want to use Eyetaye?</CardTitle>
         <CardDescription className="text-sm">Choose your workspace to finish setting up your account.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

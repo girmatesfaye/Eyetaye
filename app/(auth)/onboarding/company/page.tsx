@@ -156,16 +156,14 @@ export default function OnboardingCompanyPage() {
               <button
                 type="button"
                 onClick={() => setIsAgency(false)}
-                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                  !isAgency
+                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${!isAgency
                     ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                     : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
-                }`}
+                  }`}
               >
                 <div
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    !isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                  }`}
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${!isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                    }`}
                 >
                   <Building2 className="h-4 w-4" />
                 </div>
@@ -178,16 +176,14 @@ export default function OnboardingCompanyPage() {
               <button
                 type="button"
                 onClick={() => setIsAgency(true)}
-                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                  isAgency
+                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${isAgency
                     ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                     : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
-                }`}
+                  }`}
               >
                 <div
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                  }`}
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                    }`}
                 >
                   <Briefcase className="h-4 w-4" />
                 </div>
@@ -236,11 +232,10 @@ export default function OnboardingCompanyPage() {
                 <button
                   type="button"
                   onClick={() => setLogoMode("upload")}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                    logoMode === "upload"
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${logoMode === "upload"
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   <Upload className="h-3 w-3" />
                   Upload
@@ -248,11 +243,10 @@ export default function OnboardingCompanyPage() {
                 <button
                   type="button"
                   onClick={() => setLogoMode("url")}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                    logoMode === "url"
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${logoMode === "url"
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   <Link2 className="h-3 w-3" />
                   URL
@@ -372,7 +366,7 @@ export default function OnboardingCompanyPage() {
               className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
               required
             />
-            <span>I agree to EYETAYE’s Terms of Service and Privacy Policy.</span>
+            <span>I agree to Eyetaye’s Terms of Service and Privacy Policy.</span>
           </label>
 
           <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={loading || !acceptedTerms}>

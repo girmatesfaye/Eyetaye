@@ -5,7 +5,7 @@ interface CentralBrandHubProps {
 }
 
 /**
- * Central EYETAYE brand element with subtle glowing layers and concentric decorative rings.
+ * Central Eyetaye brand element with subtle glowing layers and concentric decorative rings.
  */
 export function CentralBrandHub({ compact = false }: CentralBrandHubProps) {
   return (
@@ -19,12 +19,12 @@ export function CentralBrandHub({ compact = false }: CentralBrandHubProps) {
       <span className="kh-hub-ring kh-hub-ring-mid" />
       <span className="kh-hub-ring kh-hub-ring-inner" />
 
-      {/* Core EYETAYE emblem */}
+      {/* Core Eyetaye emblem */}
       <div className="kh-hub-core">
         <span className="kh-hub-logo-mark">
           <EyetayeIcon className={compact ? "size-7" : "size-10"} />
         </span>
-        <span className="kh-hub-wordmark">EYETAYE</span>
+        <span className="kh-hub-wordmark">Eyetaye</span>
         {!compact && <span className="kh-hub-tagline" lang="am">እይታዬ</span>}
       </div>
     </div>

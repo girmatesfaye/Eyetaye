@@ -12,7 +12,7 @@ export function LandingHero() {
   const mobileStats = HERO_STAT_CARDS.filter((stat) => stat.showOnMobile);
 
   return (
-    <section className="kh-section" aria-labelledby="eyetaye-hero-heading">
+    <section className="kh-section" aria-labelledby="Eyetaye-hero-heading">
       {/* Subtle ambient background wash */}
       <div className="kh-backdrop" aria-hidden="true" />
 
@@ -24,12 +24,12 @@ export function LandingHero() {
             <span>Your Perspective. Your Influence.</span>
           </p>
 
-          <h1 id="eyetaye-hero-heading" className="kh-heading">
+          <h1 id="Eyetaye-hero-heading" className="kh-heading">
             Create. Influence. <span className="kh-heading-accent">Earn.</span>
           </h1>
 
           <p className="kh-description">
-            EYETAYE connects creators and businesses through content, influence, and
+            Eyetaye connects creators and businesses through content, influence, and
             creator-powered marketing campaigns.
           </p>
 
@@ -51,7 +51,7 @@ export function LandingHero() {
         {/* Desktop & Tablet Animated Constellation Stage */}
         <div
           className="kh-stage"
-          aria-label="Illustrative EYETAYE creator content and earnings constellation"
+          aria-label="Illustrative Eyetaye creator content and earnings constellation"
         >
           <HeroConnectionLines />
 
@@ -67,7 +67,7 @@ export function LandingHero() {
             ))}
           </div>
 
-          {/* Center: EYETAYE brand hub */}
+          {/* Center: Eyetaye brand hub */}
           <div className="kh-center-cluster">
             <CentralBrandHub />
           </div>
@@ -88,7 +88,7 @@ export function LandingHero() {
         {/* Mobile-Specific Composition (clean, zero overflow, lightweight) */}
         <div
           className="kh-mobile-stage"
-          aria-label="Illustrative EYETAYE creator clips and earnings summary"
+          aria-label="Illustrative Eyetaye creator clips and earnings summary"
         >
           <div className="kh-mobile-hub-row">
             <CentralBrandHub compact />
