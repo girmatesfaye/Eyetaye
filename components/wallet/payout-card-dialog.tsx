@@ -297,7 +297,7 @@ export function PayoutCardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-3xl border-surface-border bg-surface p-6">
+      <DialogContent className="rounded-3xl border-surface-border bg-surface p-5 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-bold text-copy-primary">
             <Sparkles className="h-5 w-5 text-brand" aria-hidden="true" />

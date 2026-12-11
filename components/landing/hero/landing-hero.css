@@ -1189,8 +1189,9 @@
 
   .kh-cta-primary,
   .kh-cta-secondary {
-    flex: 1 1 10rem;
+    flex: 1 1 12.5rem;
     min-height: 2.95rem;
+    white-space: nowrap;
   }
 
   .kh-footnote {

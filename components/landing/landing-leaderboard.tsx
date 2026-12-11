@@ -143,7 +143,7 @@ export function LandingLeaderboard({
       aria-labelledby="landing-leaderboard-heading"
       className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] py-16 sm:py-24"
     >
-      <div className="relative overflow-hidden rounded-3xl border border-surface-border bg-[#0A0A0C] p-6 text-white shadow-xl sm:p-10">
+      <div className="relative overflow-hidden rounded-3xl border border-surface-border bg-[#0A0A0C] p-5 text-white shadow-xl sm:p-10">
         {/* Subtle ambient glow */}
         <div
           aria-hidden="true"
@@ -156,7 +156,7 @@ export function LandingLeaderboard({
 
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:items-center">
           {/* Left Copy & CTA */}
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#252A34] px-3.5 py-1.5 text-xs font-semibold text-[#EAEAEA]">
               <span className="size-2 animate-pulse rounded-full bg-[#08D9D6]" aria-hidden="true" />
               {isSample ? "Sample creator standings" : "Live creator standings"}
@@ -181,19 +181,19 @@ export function LandingLeaderboard({
                   visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
                 )}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#08D9D6]/15 text-[#08D9D6]">
                       <Crown className="size-5" aria-hidden="true" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-semibold text-[#08D9D6]">
                         Current #1 leader
                       </p>
-                      <p className="text-base font-bold text-white">{rows[0].displayName}</p>
+                      <p className="truncate text-base font-bold text-white">{rows[0].displayName}</p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="font-mono text-lg font-extrabold tabular-nums text-[#08D9D6]">
                       <AnimatedCounter target={rows[0].totalViews} active={visible} />
                     </p>
@@ -222,7 +222,7 @@ export function LandingLeaderboard({
           </div>
 
           {/* Right Animated Leaderboard Rows */}
-          <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-sm sm:p-5">
+          <div className="min-w-0 rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-sm sm:p-5">
             <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3 text-xs font-semibold text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <Trophy className="size-3.5 text-amber-300" aria-hidden="true" />

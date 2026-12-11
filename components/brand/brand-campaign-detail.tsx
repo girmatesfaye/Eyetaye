@@ -634,7 +634,7 @@ export function BrandCampaignDetail({
                 ? "Final ledger settlement"
                 : "Ledger settlement (populates at campaign close)"}
             </p>
-            <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+            <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-copy-muted">Creator payouts</dt>
                 <dd className="mt-0.5 font-mono font-semibold tabular-nums">

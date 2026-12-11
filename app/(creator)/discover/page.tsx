@@ -147,8 +147,8 @@ async function DiscoverContent({
             })}
           </nav>
 
-          <div className="order-2 flex min-w-0 items-center gap-2 xl:flex-1">
-          <nav aria-label="Search by platform" className="flex shrink-0 items-center gap-1 rounded-xl border border-surface-border bg-surface p-1">
+          <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap xl:flex-1">
+          <nav aria-label="Search by platform" className="flex w-fit shrink-0 items-center gap-1 rounded-xl border border-surface-border bg-surface p-1">
             {platformFilters.map(({ value, label }) => {
               const active = filters.platform === value;
               return (
@@ -167,6 +167,7 @@ async function DiscoverContent({
               );
             })}
           </nav>
+          <div className="flex min-w-[14rem] flex-1 items-center gap-2">
           <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
             {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
             {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
@@ -179,7 +180,7 @@ async function DiscoverContent({
               <button type="submit" className="sr-only">Search</button>
             </label>
           </form>
-          <details className="group relative">
+          <details className="group relative shrink-0">
             <summary aria-label="Open campaign filters" className="grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-surface-border bg-surface text-copy-secondary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
               <Filter className="size-5" aria-hidden="true" />
             </summary>
@@ -204,6 +205,7 @@ async function DiscoverContent({
               <button type="submit" className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Apply filters</button>
             </form>
           </details>
+          </div>
           </div>
         </div>
       </section>

@@ -447,7 +447,7 @@
 .chartAxis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 0.25rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.48rem; }
 .chartBars { position: relative; display: flex; align-items: flex-end; justify-content: space-around; gap: 0.35rem; padding: 0 0.2rem; border-bottom: 1px solid var(--border-default); background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--border-subtle) calc(25% - 1px), var(--border-subtle) 25%); }
 .chartBar { width: 5.2%; height: var(--bar-height); min-height: 0.5rem; border-radius: 0.25rem 0.25rem 0 0; background: linear-gradient(180deg, var(--accent-soft), var(--accent-primary)); transform-origin: bottom; animation: bar-rise 800ms both; animation-delay: calc(var(--bar-height) * 2); }
-.chartAxisBottom { display: flex; justify-content: space-between; margin: 0.55rem 0 0 2.65rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.48rem; }
+.chartAxisBottom { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.55rem 0 0 2.65rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.48rem; }
 .dashboardSide { display: grid; align-content: start; gap: 0.75rem; }
 .budgetPanel { padding: 0.9rem; }
 .dashboardPanelHeading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -580,7 +580,7 @@
   .hero h1 { max-width: 12ch; font-size: clamp(3rem, 13vw, 4.25rem); }
   .heroDescription { margin-block: 1.1rem 1.35rem; font-size: 0.95rem; }
   .heroActions { align-items: stretch; }
-  .heroActions a { flex: 1 1 10rem; }
+  .heroActions a { flex: 1 1 12.5rem; white-space: nowrap; }
   .heroFootnote { max-width: 22rem; line-height: 1.6; }
   .previewStage { min-height: 23rem; margin: 0 -0.4rem; }
   .previewOrbit { width: 82vw; transform: rotate(-18deg) scaleX(0.8); }
@@ -639,8 +639,8 @@
   .step { min-height: auto; padding: 1rem 0 1.2rem; }
   .step h3 { margin-top: 1.2rem; }
   .trustSection { grid-template-columns: 1fr; gap: 1.5rem; padding-inline: 1.25rem; }
-  .trustVisual { min-height: 19rem; }
-  .trustSeal { right: 0.2rem; }
+  .trustVisual { min-height: auto; gap: 1rem; }
+  .trustSeal { position: static; justify-self: end; transform: rotate(2deg); }
   .trustFacts div { grid-template-columns: 7.5rem 1fr; }
   .finalCta { align-items: flex-start; flex-direction: column; padding: 4rem 1.25rem; }
   .finalCtaActions { justify-content: flex-start; gap: 1rem; }

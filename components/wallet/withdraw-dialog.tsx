@@ -112,7 +112,7 @@ export function WithdrawDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-w-md rounded-3xl border-surface-border bg-surface p-6">
+      <DialogContent className="rounded-3xl border-surface-border bg-surface p-5 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-copy-primary">
             Withdraw to Telebirr
