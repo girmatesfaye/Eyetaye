@@ -15,21 +15,17 @@ import {
   Pencil,
   Plus,
   Search,
-  Send,
-  WalletCards,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  CampaignDetailWorkspace,
+  type AdminCampaignDetail,
+} from "@/components/admin/campaign-detail-workspace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-// Helpers for formatting bank channels, verification methods, and safe receipt URLs.
-import {
-  formatTransferChannelLabel,
-  isSafeHttpUrl,
-  VERIFICATION_METHODS,
-} from "@/lib/brand/transfer-proof";
 import { formatEtb, formatEtbInput } from "@/lib/utils";
 
 type CampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
@@ -38,61 +34,7 @@ type CampaignType = "CLIPPING" | "MUSIC" | "LOGO" | "UGC";
 type ModerationMode = "MANUAL" | "AUTO";
 type SocialPlatform = "TIKTOK" | "INSTAGRAM" | "YOUTUBE";
 
-type Person = { id: string; email: string | null; telegramUsername: string | null };
-
-type Campaign = {
-  id: string;
-  brandId: string;
-  title: string;
-  brief: string;
-  assetsUrl: string | null;
-  exampleVideoUrl: string | null;
-  coverImageUrl: string | null;
-  type: CampaignType;
-  status: CampaignStatus;
-  moderationMode: ModerationMode;
-  reviewStatus: ReviewStatus;
-  reviewNote: string | null;
-  reviewedAt: string | null;
-  closeReason: "ADMIN" | "SCHEDULED" | null;
-  budgetSantim: number;
-  spentSantim: number;
-  cpmSantim: number | null;
-  flatFeeSantim: number;
-  minViews: number;
-  capPerPostSantim: number | null;
-  capPerCreatorSantim: number | null;
-  maxSubsPerDay: number | null;
-  categories: string[];
-  languages: string[];
-  platforms: SocialPlatform[];
-  depositRefCode: string;
-  publicReportToken: string;
-  rightsConfirmedAt: string | null;
-  endsAt: string;
-  isFeatured: boolean;
-  createdAt: string;
-  brand: { id: string; name: string; owner: Person | null };
-  submitter: Person | null;
-  submissionCount: number;
-  depositVerified: boolean;
-  // Latest manual transfer proof submitted by the brand when trusted manual transfer is enabled.
-  transferProof?: {
-    id: string;
-    channel: string;
-    bankTransactionId: string;
-    receiptUrl: string | null;
-    senderName: string | null;
-    amountSantim: number;
-    status: "SUBMITTED" | "NEEDS_CLARIFICATION" | "VERIFIED" | "REJECTED";
-    adminNote: string | null;
-    verificationMethod: string | null;
-    reviewedByEmail: string | null;
-    reviewedAt: string | null;
-    createdAt: string;
-    bankReceiptLookupUrl: string | null;
-  } | null;
-};
+type Campaign = AdminCampaignDetail;
 
 type BrandOption = { id: string; name: string };
 
@@ -533,6 +475,26 @@ export function CampaignManagement({
     }
   }
 
+  async function saveLiveSettings(input: { endsAt: string; isFeatured: boolean }) {
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/admin/campaigns/${selected.id}`, "PATCH", input);
+      const successMessage = "Campaign schedule updated.";
+      setNotice(successMessage);
+      toast.success(successMessage);
+      await loadCampaigns();
+    } catch (saveError) {
+      const message = saveError instanceof Error ? saveError.message : "Unable to update campaign.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function copyReport(token: string) {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/report/${token}`);
@@ -550,13 +512,6 @@ export function CampaignManagement({
   const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
   const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
   const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
-  // Collapses verified funding into the campaign approval decision for the new manual transfer flow.
-  const canApproveAndLaunchInOneStep = Boolean(
-    trustedManualTransferEnabled &&
-    selected?.status === "DRAFT" &&
-    selected.reviewStatus === "SUBMITTED" &&
-    selected.depositVerified,
-  );
 
   const filteredCampaigns = campaigns.filter((campaign) => {
     if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
@@ -603,23 +558,23 @@ export function CampaignManagement({
 
   return (
     <div className="space-y-6">
-      {campaignId ? (
+      {campaignId && (!selected || formOpen) ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-4">
           <Link
             href="/admin/campaigns"
             className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-copy-secondary transition-colors hover:text-brand"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Back to Campaigns
+            Back to campaigns
           </Link>
           {selected && (
             <Button type="button" variant="outline" size="sm" onClick={() => void copyReport(selected.publicReportToken)}>
               <Clipboard className="size-4" aria-hidden="true" />
-              Copy public report link
+              Copy report link
             </Button>
           )}
         </div>
-      ) : (
+      ) : !campaignId ? (
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
           <div>
             <h1 className="text-2xl font-bold">Campaigns</h1>
@@ -640,7 +595,7 @@ export function CampaignManagement({
             </Button>
           )}
         </header>
-      )}
+      ) : null}
 
       {/* Summary KPI Cards */}
       {!campaignId && (
@@ -862,440 +817,35 @@ export function CampaignManagement({
       )}
 
       {selected && !formOpen && (
-        <section
-          className="rounded-xl border border-surface-border bg-card p-5 shadow-sm"
-          aria-labelledby="campaign-operations-title"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-border pb-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-copy-muted">{selected.brand.name} · {selected.type}</p>
-                <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
-              </div>
-              <h2 id="campaign-operations-title" className="mt-1 text-lg font-bold">{selected.title}</h2>
-              <p className="mt-1 text-xs text-copy-secondary">
-                Submitted by {selected.submitter?.email ?? selected.submitter?.telegramUsername ?? "Not recorded"}
-                {selected.brand.owner && ` · Brand owner ${selected.brand.owner.email ?? selected.brand.owner.telegramUsername ?? "Telegram account"}`}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(true)} disabled={selected.status === "CLOSED" || selected.status === "SETTLING"}>
-                <Pencil aria-hidden="true" />
-                Edit campaign
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Close campaign panel" title="Close" onClick={() => setSelectedId(null)}>
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
-
-          {selected.reviewNote && (
-            <div
-              className={`mt-4 rounded-2xl border px-4 py-3.5 ${
-                selected.reviewStatus === "REJECTED"
-                  ? "border-state-error/40 bg-state-error/10"
-                  : selected.reviewStatus === "CHANGES_REQUESTED"
-                    ? "border-state-warning/40 bg-state-warning/10"
-                    : "border-brand/30 bg-brand-dim"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                {selected.reviewStatus === "REJECTED" || selected.reviewStatus === "CHANGES_REQUESTED" ? (
-                  <AlertTriangle
-                    className={`mt-0.5 size-5 shrink-0 ${
-                      selected.reviewStatus === "REJECTED" ? "text-state-error" : "text-state-warning"
-                    }`}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-                )}
-                <div className="min-w-0">
-                  <p
-                    className={`text-xs font-bold uppercase tracking-wider ${
-                      selected.reviewStatus === "REJECTED"
-                        ? "text-state-error"
-                        : selected.reviewStatus === "CHANGES_REQUESTED"
-                          ? "text-state-warning"
-                          : "text-brand"
-                    }`}
-                  >
-                    Brand-visible review explanation
-                  </p>
-                  <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">
-                    {selected.reviewNote}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Keeps the creator-facing brief visible beside budget and rights without opening the edit form. */}
-          <section className="mt-5 grid gap-4 rounded-2xl border border-surface-border bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
-            <section className="space-y-3">
-              <h3 className="text-base font-bold">What creators will see</h3>
-              <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">{selected.brief}</p>
-              <details className="rounded-xl border border-surface-border bg-base">
-                <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-brand">Assets and targeting</summary>
-                <section className="space-y-3 border-t border-surface-border p-3 text-sm">
-                  <p><strong>Platforms:</strong> {selected.platforms.join(", ") || "All platforms"}</p>
-                  <p><strong>Categories:</strong> {selected.categories.join(", ") || "Any"}</p>
-                  <p><strong>Languages:</strong> {selected.languages.join(", ") || "Any"}</p>
-                  <ul className="flex flex-wrap gap-3">{selected.assetsUrl ? <li><a className="text-brand underline" href={selected.assetsUrl} target="_blank" rel="noreferrer">Open brand assets</a></li> : null}{selected.exampleVideoUrl ? <li><a className="text-brand underline" href={selected.exampleVideoUrl} target="_blank" rel="noreferrer">Open example video</a></li> : null}{selected.coverImageUrl ? <li><a className="text-brand underline" href={selected.coverImageUrl} target="_blank" rel="noreferrer">Open cover image</a></li> : null}</ul>
-                </section>
-              </details>
-            </section>
-            <ul className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-1">
-              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Total budget</small><p className="mt-1 font-mono text-xl font-bold">{formatEtb(selected.budgetSantim)}</p></li>
-              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Payout rate</small><p className="mt-1 font-mono font-semibold">{selected.cpmSantim ? formatEtb(selected.cpmSantim) + " / 1k views" : formatEtb(selected.flatFeeSantim) + " / post"}</p></li>
-              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Rights</small><p className="mt-1 font-semibold">{selected.rightsConfirmedAt ? "Confirmed" : "Needs confirmation"}</p></li>
-            </ul>
-          </section>
-
-          <div className={`mt-5 grid gap-4 ${canApproveAndLaunchInOneStep ? "lg:grid-cols-1" : "lg:grid-cols-3"}`}>
-            {/* Step 1: Review */}
-            {(() => {
-              const reviewDone = selected.reviewStatus === "APPROVED";
-              const reviewRejected = selected.reviewStatus === "REJECTED";
-              const reviewNeedsAction = selected.reviewStatus === "SUBMITTED" && selected.status === "DRAFT";
-              return (
-                <section
-                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
-                    reviewDone
-                      ? "border-state-success/30 bg-state-success/5"
-                      : reviewRejected
-                        ? "border-state-error/30 bg-state-error/5"
-                        : reviewNeedsAction
-                          ? "border-brand/40 bg-brand-dim/15"
-                          : "border-surface-border bg-base"
-                  }`}
-                  aria-labelledby="review-heading"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                            reviewDone
-                              ? "bg-state-success text-white"
-                              : reviewNeedsAction
-                                ? "bg-brand text-on-brand"
-                                : "bg-subtle text-copy-secondary"
-                          }`}
-                        >
-                          {reviewDone ? <Check className="size-3.5" aria-hidden="true" /> : "1"}
-                        </span>
-                        <h3 id="review-heading" className="text-sm font-bold text-copy-primary">Review</h3>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={
-                          reviewDone
-                            ? "border-state-success/40 bg-state-success/10 text-state-success"
-                            : reviewRejected
-                              ? "border-state-error/40 bg-state-error/10 text-state-error"
-                              : "border-surface-border text-copy-muted"
-                        }
-                      >
-                        {reviewLabel(selected.reviewStatus)}
-                      </Badge>
-                    </div>
-
-                    {reviewNeedsAction ? (
-                      <div className="mt-3 space-y-3">
-                        <Field label="Brand-visible review explanation">
-                          <Textarea className={controlClass} rows={3} maxLength={1000} value={reviewExplanation} onChange={(event) => setReviewExplanation(event.target.value)} placeholder="This explanation is shared with the brand for every decision." required />
-                        </Field>
-                        <label className="flex items-start gap-2 text-xs text-copy-secondary">
-                          <input className="mt-0.5 accent-brand" type="checkbox" checked={form.rightsConfirmed} onChange={(event) => updateForm("rightsConfirmed", event.target.checked)} />
-                          Rights and ownership have been checked.
-                        </label>
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" size="sm" onClick={() => void reviewCampaign("APPROVED")} disabled={busy || !reviewExplanation.trim()}><Check aria-hidden="true" />Approve</Button>
-                          <Button type="button" variant="outline" size="sm" onClick={() => void reviewCampaign("CHANGES_REQUESTED")} disabled={busy || !reviewExplanation.trim()}><Pencil aria-hidden="true" />Request changes</Button>
-                          <Button type="button" variant="destructive" size="sm" onClick={() => void reviewCampaign("REJECTED")} disabled={busy || !reviewExplanation.trim()}><X aria-hidden="true" />Reject</Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm text-copy-secondary">
-                        {reviewLabel(selected.reviewStatus)}
-                        {selected.reviewedAt ? ` · ${new Date(selected.reviewedAt).toLocaleDateString("en-ET")}` : ""}
-                      </p>
-                    )}
-                  </div>
-                </section>
-              );
-            })()}
-
-            {/* Step 2: Bank deposit */}
-            {!canApproveAndLaunchInOneStep && (() => {
-              const depositDone = selected.depositVerified;
-              const depositNeedsAction = !depositDone && selected.status === "DRAFT";
-              return (
-                <section
-                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
-                    depositDone
-                      ? "border-state-success/30 bg-state-success/5"
-                      : depositNeedsAction
-                        ? "border-brand/40 bg-brand-dim/15"
-                        : "border-surface-border bg-base"
-                  }`}
-                  aria-labelledby="funding-heading"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                            depositDone
-                              ? "bg-state-success text-white"
-                              : depositNeedsAction
-                                ? "bg-brand text-on-brand"
-                                : "bg-subtle text-copy-secondary"
-                          }`}
-                        >
-                          {depositDone ? <Check className="size-3.5" aria-hidden="true" /> : "2"}
-                        </span>
-                        <h3 id="funding-heading" className="text-sm font-bold text-copy-primary">Bank deposit</h3>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={
-                          depositDone
-                            ? "border-state-success/40 bg-state-success/10 text-state-success"
-                            : "border-surface-border text-copy-muted"
-                        }
-                      >
-                        {depositDone ? "Verified" : "Pending"}
-                      </Badge>
-                    </div>
-
-                    {depositDone ? (
-                      <div className="mt-3 space-y-1">
-                        <p className="text-base font-bold tabular-nums text-copy-primary">{formatEtb(selected.budgetSantim)}</p>
-                        {/* Hide internal depositRefCode in the verified summary when trusted manual transfer is enabled. */}
-                        {!trustedManualTransferEnabled ? (
-                          <p className="text-xs text-copy-secondary">
-                            Recorded against <span className="font-mono font-medium text-copy-primary">{selected.depositRefCode}</span>
-                          </p>
-                        ) : null}
-                        {/* Shows verified transfer proof audit details when available. */}
-                        {trustedManualTransferEnabled && selected.transferProof ? (
-                          <p className="text-xs text-copy-muted">
-                            {formatTransferChannelLabel(selected.transferProof.channel)} ·{" "}
-                            <span className="font-mono">{selected.transferProof.bankTransactionId}</span>
-                            {selected.transferProof.verificationMethod
-                              ? ` · ${selected.transferProof.verificationMethod}`
-                              : ""}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : depositNeedsAction ? (
-                      <div className="mt-3 space-y-3">
-                        {/* Displays brand-submitted transfer proof and 1-click bank portal verification when enabled. */}
-                        {trustedManualTransferEnabled ? (
-                          selected.transferProof ? (
-                            <div className="rounded-lg border border-surface-border bg-base p-3 space-y-2 text-xs">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-semibold text-copy-primary">
-                                  Brand transfer proof ({formatTransferChannelLabel(selected.transferProof.channel)})
-                                </span>
-                                <Badge variant="outline" className="text-[11px]">
-                                  {selected.transferProof.status}
-                                </Badge>
-                              </div>
-                              <dl className="grid gap-2 sm:grid-cols-2">
-                                <div>
-                                  <dt className="text-copy-muted">Transaction / FT ID</dt>
-                                  <dd className="font-mono font-semibold text-copy-primary">
-                                    {selected.transferProof.bankTransactionId}
-                                  </dd>
-                                </div>
-                                {selected.transferProof.senderName ? (
-                                  <div>
-                                    <dt className="text-copy-muted">Sender name</dt>
-                                    <dd className="font-semibold text-copy-primary">
-                                      {selected.transferProof.senderName}
-                                    </dd>
-                                  </div>
-                                ) : null}
-                              </dl>
-                              <div className="flex flex-wrap items-center gap-3 pt-1">
-                                {selected.transferProof.bankReceiptLookupUrl ? (
-                                  <a
-                                    href={selected.transferProof.bankReceiptLookupUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-                                  >
-                                    <ExternalLink className="size-3.5" aria-hidden="true" />
-                                    Verify on Bank Portal
-                                  </a>
-                                ) : null}
-                                {isSafeHttpUrl(selected.transferProof.receiptUrl) ? (
-                                  <a
-                                    href={selected.transferProof.receiptUrl!}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-semibold text-copy-primary hover:underline"
-                                  >
-                                    <ExternalLink className="size-3.5" aria-hidden="true" />
-                                    Open submitted receipt
-                                  </a>
-                                ) : null}
-                              </div>
-                            </div>
-                          ) : (
-                            <p className="rounded-lg border border-surface-border bg-base p-2.5 text-xs text-copy-muted">
-                              No transfer proof submitted by the brand yet.
-                            </p>
-                          )
-                        ) : null}
-
-                        {/* Hide the manual depositRefCode input when trusted manual transfer is enabled to reduce UI clutter. */}
-                        {!trustedManualTransferEnabled ? (
-                          <Field label="Campaign deposit reference">
-                            <Input className={controlClass} value={depositReference || selected.depositRefCode} onChange={(event) => setDepositReference(event.target.value)} />
-                          </Field>
-                        ) : null}
-                        <Field label="Confirmed bank amount (ETB)">
-                          <Input className={controlClass} type="number" min="0.01" step="0.01" value={depositAmountEtb || formatEtbInput(selected.budgetSantim)} onChange={(event) => setDepositAmountEtb(event.target.value)} />
-                        </Field>
-                        {trustedManualTransferEnabled ? (
-                          <Field label="Verification method">
-                            <select
-                              className={controlClass}
-                              value={verificationMethod}
-                              onChange={(event) => setVerificationMethod(event.target.value)}
-                            >
-                              {VERIFICATION_METHODS.map((method) => (
-                                <option key={method.value} value={method.value}>
-                                  {method.label}
-                                </option>
-                              ))}
-                            </select>
-                          </Field>
-                        ) : null}
-                        <label className="flex items-start gap-2 text-xs text-copy-secondary">
-                          <input className="mt-0.5 accent-brand" type="checkbox" checked={depositMatched} onChange={(event) => setDepositMatched(event.target.checked)} />
-                          I matched this transfer to the campaign reference and amount.
-                        </label>
-                        <Button type="button" variant="outline" size="sm" onClick={() => void verifyDeposit()} disabled={busy || !depositMatched}>
-                          <WalletCards aria-hidden="true" />Verify deposit
-                        </Button>
-
-                        {/* Clarification and rejection controls when a brand transfer proof is present. */}
-                        {trustedManualTransferEnabled &&
-                        selected.transferProof &&
-                        selected.transferProof.status !== "VERIFIED" ? (
-                          <div className="border-t border-surface-border pt-3 space-y-2">
-                            <Field label="Clarification / rejection note">
-                              <Input
-                                className={controlClass}
-                                placeholder="e.g. Receipt unclear or amount short by 500 ETB"
-                                value={proofReviewNote}
-                                onChange={(event) => setProofReviewNote(event.target.value)}
-                              />
-                            </Field>
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => void reviewTransferProof("NEEDS_CLARIFICATION")}
-                              >
-                                Request clarification
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => void reviewTransferProof("REJECTED")}
-                              >
-                                Reject proof
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm text-copy-muted">Deposit verification is available while the campaign is a draft.</p>
-                    )}
-                  </div>
-                </section>
-              );
-            })()}
-
-            {/* Step 3: Publishing */}
-            {!canApproveAndLaunchInOneStep && (() => {
-              const isLive = selected.status === "LIVE";
-              const readyToPublish =
-                selected.status === "DRAFT" &&
-                selected.reviewStatus === "APPROVED" &&
-                Boolean(selected.rightsConfirmedAt) &&
-                selected.depositVerified;
-              return (
-                <section
-                  className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-colors ${
-                    isLive
-                      ? "border-state-success/30 bg-state-success/5"
-                      : readyToPublish
-                        ? "border-brand/40 bg-brand-dim/15"
-                        : "border-surface-border bg-base"
-                  }`}
-                  aria-labelledby="publish-heading"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                            isLive
-                              ? "bg-state-success text-white"
-                              : readyToPublish
-                                ? "bg-brand text-on-brand"
-                                : "bg-subtle text-copy-secondary"
-                          }`}
-                        >
-                          {isLive ? <Check className="size-3.5" aria-hidden="true" /> : "3"}
-                        </span>
-                        <h3 id="publish-heading" className="text-sm font-bold text-copy-primary">Publishing</h3>
-                      </div>
-                      <Badge variant="outline" className={campaignStatusClass(selected.status)}>{selected.status}</Badge>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                      <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${selected.rightsConfirmedAt ? "bg-state-success/10 text-state-success" : "bg-subtle text-copy-muted"}`}>
-                        {selected.rightsConfirmedAt ? <Check className="size-3" aria-hidden="true" /> : null}
-                        Rights {selected.rightsConfirmedAt ? "confirmed" : "pending"}
-                      </span>
-                      <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${selected.depositVerified ? "bg-state-success/10 text-state-success" : "bg-subtle text-copy-muted"}`}>
-                        {selected.depositVerified ? <Check className="size-3" aria-hidden="true" /> : null}
-                        Deposit {selected.depositVerified ? "verified" : "pending"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    {selected.status === "DRAFT" ? (
-                      <Button type="button" className="w-full" onClick={() => void publishCampaign()} disabled={busy || !readyToPublish}>
-                        {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
-                        Publish and alert creators
-                      </Button>
-                    ) : isLive ? (
-                      <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => void closeCampaign()} disabled={busy}>
-                        {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />}
-                        Close and settle
-                      </Button>
-                    ) : null}
-                  </div>
-                </section>
-              );
-            })()}
-          </div>
-        </section>
+        <CampaignDetailWorkspace
+          campaign={selected}
+          trustedManualTransferEnabled={trustedManualTransferEnabled}
+          isStandalonePage={Boolean(campaignId)}
+          busy={busy}
+          rightsConfirmed={form.rightsConfirmed}
+          onRightsConfirmedChange={(value) => updateForm("rightsConfirmed", value)}
+          reviewExplanation={reviewExplanation}
+          onReviewExplanationChange={setReviewExplanation}
+          onReview={reviewCampaign}
+          depositReference={depositReference}
+          onDepositReferenceChange={setDepositReference}
+          depositAmountEtb={depositAmountEtb}
+          onDepositAmountEtbChange={setDepositAmountEtb}
+          depositMatched={depositMatched}
+          onDepositMatchedChange={setDepositMatched}
+          verificationMethod={verificationMethod}
+          onVerificationMethodChange={setVerificationMethod}
+          proofReviewNote={proofReviewNote}
+          onProofReviewNoteChange={setProofReviewNote}
+          onVerifyDeposit={verifyDeposit}
+          onReviewTransferProof={reviewTransferProof}
+          onPublish={publishCampaign}
+          onCloseCampaign={closeCampaign}
+          onSaveLiveSettings={saveLiveSettings}
+          onOpenEdit={() => setFormOpen(true)}
+          onClosePanel={campaignId ? undefined : () => setSelectedId(null)}
+          onCopyReport={copyReport}
+        />
       )}
 
       {!campaignId && (

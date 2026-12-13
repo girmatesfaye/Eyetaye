@@ -11,7 +11,8 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { VERIFICATION_METHODS } from "@/lib/brand/transfer-proof";
+import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
+import { buildBankReceiptLookupUrl, VERIFICATION_METHODS } from "@/lib/brand/transfer-proof";
 import { CampaignOperationError } from "@/lib/admin/campaigns";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
@@ -35,7 +36,8 @@ export const reviewBrandWalletTopUpSchema = z.object({
 
 // Lists pending top-ups with the campaign brief needed for one-pass admin review.
 export async function listAdminBrandWalletTopUps(campaignId?: string) {
-  return prisma.brandWalletTopUp.findMany({
+  const receiverAccountNumber = getBankTransferInstructions().accountNumber;
+  const rows = await prisma.brandWalletTopUp.findMany({
     where: {
       status: { in: [BrandWalletTopUpStatus.SUBMITTED, BrandWalletTopUpStatus.NEEDS_CLARIFICATION] },
       ...(campaignId ? { campaignId } : {}),
@@ -49,6 +51,7 @@ export async function listAdminBrandWalletTopUps(campaignId?: string) {
           title: true,
           brief: true,
           type: true,
+          moderationMode: true,
           budgetSantim: true,
           cpmSantim: true,
           flatFeeSantim: true,
@@ -75,6 +78,13 @@ export async function listAdminBrandWalletTopUps(campaignId?: string) {
       },
     },
   });
+  return rows.map((row) => ({
+    ...row,
+    bankReceiptLookupUrl:
+      row.channel && row.bankTransactionId
+        ? buildBankReceiptLookupUrl(row.channel, row.bankTransactionId, receiverAccountNumber)
+        : null,
+  }));
 }
 
 // Allocates a fully funded approved campaign from Brand Credit and moves it live atomically.

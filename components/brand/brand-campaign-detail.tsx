@@ -493,6 +493,7 @@ export function BrandCampaignDetail({
               <BrandWalletTopUpCard
                 campaignId={campaign.id}
                 suggestedAmountSantim={Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim)}
+                initialEnabled={trustedManualTransferEnabled}
               />
             )}
 

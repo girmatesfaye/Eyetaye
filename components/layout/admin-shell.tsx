@@ -57,7 +57,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Admin navigation" className="mt-6 space-y-1">
           {adminLinks.map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href || pathname.startsWith(`${href}/`);
+            const isActive = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}

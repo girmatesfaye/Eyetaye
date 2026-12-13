@@ -119,12 +119,24 @@ const adminCampaignInclude = {
   },
   submittedBy: { select: { id: true, email: true, telegramUsername: true, role: true } },
   _count: { select: { submissions: true } },
+  references: {
+    orderBy: { position: "asc" },
+    select: { id: true, label: true, url: true, position: true },
+  },
   ledgerEntries: {
-    where: { entryType: LedgerEntryType.BRAND_DEPOSIT },
-    select: { depositRefCode: true, amountSantim: true },
+    where: { entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] } },
+    select: { entryType: true, depositRefCode: true, amountSantim: true },
   },
   // Include the latest manual transfer proof for admin verification and audit display.
   transferProofs: {
+    orderBy: { createdAt: "desc" },
+    take: 1,
+    include: {
+      reviewedBy: { select: { id: true, email: true } },
+    },
+  },
+  // Include the latest linked wallet top-up so Brand Credit-funded campaigns show their verified bank receipt.
+  walletTopUps: {
     orderBy: { createdAt: "desc" },
     take: 1,
     include: {
@@ -135,10 +147,22 @@ const adminCampaignInclude = {
 
 type AdminCampaignRow = Prisma.CampaignGetPayload<{ include: typeof adminCampaignInclude }>;
 
-function serializeAdminCampaign({ brand, submittedBy, _count, ledgerEntries, transferProofs, ...campaign }: AdminCampaignRow) {
+function serializeAdminCampaign({ brand, submittedBy, _count, references, ledgerEntries, transferProofs, walletTopUps, ...campaign }: AdminCampaignRow) {
   const owner = brand.memberships[0]?.user ?? null;
   const latestProof = transferProofs[0] ?? null;
+  const latestTopUp = walletTopUps[0] ?? null;
   const receiverAccountNumber = getBankTransferInstructions().accountNumber;
+  const hasDirectDeposit = ledgerEntries.some(
+    (entry) =>
+      entry.entryType === LedgerEntryType.BRAND_DEPOSIT &&
+      entry.depositRefCode === campaign.depositRefCode &&
+      entry.amountSantim === campaign.budgetSantim,
+  );
+  const hasBrandCreditFunding = ledgerEntries.some(
+    (entry) =>
+      entry.entryType === LedgerEntryType.BRAND_CREDIT &&
+      entry.amountSantim === -campaign.budgetSantim,
+  );
   const submitter =
     submittedBy && submittedBy.role !== "ADMIN"
       ? {
@@ -159,9 +183,13 @@ function serializeAdminCampaign({ brand, submittedBy, _count, ledgerEntries, tra
     brand: { id: brand.id, name: brand.name, owner },
     submitter,
     submissionCount: _count.submissions,
-    depositVerified: ledgerEntries.some(
-      (entry) => entry.depositRefCode === campaign.depositRefCode && entry.amountSantim === campaign.budgetSantim,
-    ),
+    references,
+    depositVerified: hasDirectDeposit || hasBrandCreditFunding,
+    fundingSource: hasBrandCreditFunding
+      ? ("BRAND_CREDIT" as const)
+      : hasDirectDeposit
+        ? ("BANK_DEPOSIT" as const)
+        : null,
     // Serialized manual transfer proof with precomputed 1-click bank receipt lookup URL.
     transferProof: latestProof
       ? {
@@ -182,6 +210,31 @@ function serializeAdminCampaign({ brand, submittedBy, _count, ledgerEntries, tra
             latestProof.bankTransactionId,
             receiverAccountNumber,
           ),
+        }
+      : null,
+    walletTopUp: latestTopUp
+      ? {
+          id: latestTopUp.id,
+          channel: latestTopUp.channel,
+          referenceCode: latestTopUp.referenceCode,
+          bankTransactionId: latestTopUp.bankTransactionId,
+          receiptUrl: latestTopUp.receiptUrl,
+          senderName: latestTopUp.senderName,
+          amountSantim: latestTopUp.amountSantim,
+          status: latestTopUp.status,
+          adminNote: latestTopUp.adminNote,
+          verificationMethod: latestTopUp.verificationMethod,
+          reviewedByEmail: latestTopUp.reviewedBy?.email ?? null,
+          reviewedAt: latestTopUp.reviewedAt?.toISOString() ?? null,
+          createdAt: latestTopUp.createdAt.toISOString(),
+          bankReceiptLookupUrl:
+            latestTopUp.channel && latestTopUp.bankTransactionId
+              ? buildBankReceiptLookupUrl(
+                  latestTopUp.channel,
+                  latestTopUp.bankTransactionId,
+                  receiverAccountNumber,
+                )
+              : null,
         }
       : null,
   };
