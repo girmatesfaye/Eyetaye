@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 // Renders leftover-budget Brand Credit and manual refund options for closed campaigns.
 import { BrandLeftoverBudgetCard } from "@/components/brand/brand-leftover-budget-card";
 // Renders structured manual bank transfer proof submission and status tracking.
@@ -10,6 +11,7 @@ import {
   BrandTransferProofCard,
   type BrandTransferProofData,
 } from "@/components/brand/brand-transfer-proof-card";
+import { BrandWalletTopUpCard } from "@/components/brand/brand-wallet-top-up-card";
 import {
   AlertTriangle,
   BellRing,
@@ -28,10 +30,7 @@ import {
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
 import type { BankTransferInstructions } from "@/lib/brand/bank-instructions";
 import type { BrandCampaignLifecycleStage } from "@/lib/brand/campaigns-math";
-import {
-  BrandStageBadge,
-  getBrandStageMeta,
-} from "@/components/brand/campaign-status-badge";
+import { BrandStageBadge } from "@/components/brand/campaign-status-badge";
 import { Button } from "@/components/ui/button";
 import { formatEtb, cn } from "@/lib/utils";
 
@@ -102,22 +101,6 @@ export interface BrandCampaignDetailData {
   };
 }
 
-const LIFECYCLE_STEPS: { key: string; label: string }[] = [
-  { key: "DRAFT", label: "Draft" },
-  { key: "SUBMITTED", label: "In review" },
-  { key: "AWAITING_DEPOSIT", label: "Approved & funding" },
-  { key: "LIVE", label: "Live" },
-  { key: "CLOSED", label: "Settled" },
-];
-
-function getStepIndex(stage: BrandCampaignLifecycleStage): number {
-  if (stage === "DRAFT" || stage === "CHANGES_REQUESTED") return 0;
-  if (stage === "SUBMITTED" || stage === "REJECTED") return 1;
-  if (stage === "AWAITING_DEPOSIT") return 2;
-  if (stage === "LIVE" || stage === "SETTLING") return 3;
-  return 4;
-}
-
 export function BrandCampaignDetail({
   campaign,
   jamiCheckoutEnabled = false,
@@ -135,8 +118,8 @@ export function BrandCampaignDetail({
   const [startingCheckout, setStartingCheckout] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const stageMeta = getBrandStageMeta(campaign.stage);
-  const activeStepIndex = getStepIndex(campaign.stage);
+  // Keeps old campaign-specific payment instructions visible only for existing legacy transfers.
+  const showLegacyFunding = !trustedManualTransferEnabled || campaign.stage === "AWAITING_DEPOSIT" || Boolean(campaign.transferProof);
 
   async function copyText(key: string, value: string) {
     try {
@@ -193,6 +176,12 @@ export function BrandCampaignDetail({
       if (!res.ok) {
         throw new Error(data.error || "Could not submit campaign for review.");
       }
+      toast.success(
+        campaign.stage === "CHANGES_REQUESTED"
+          ? "Campaign resubmitted for review."
+          : "Campaign submitted for review.",
+        { duration: 5000 },
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Submission failed.");
@@ -277,9 +266,6 @@ export function BrandCampaignDetail({
             <h1 className="mt-1.5 max-w-3xl break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {campaign.title}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-xs leading-5 text-white/80 sm:text-sm sm:leading-6">
-              {stageMeta.description}
-            </p>
           </div>
         </div>
 
@@ -398,35 +384,11 @@ export function BrandCampaignDetail({
         </section>
       ) : null}
 
-      <section aria-label="Campaign lifecycle" className="rounded-2xl border border-surface-border bg-surface p-5">
-        <ol className="grid gap-3 sm:grid-cols-5">
-          {LIFECYCLE_STEPS.map((step, index) => {
-            const reached = index <= activeStepIndex;
-            const current = index === activeStepIndex;
-            return (
-              <li
-                key={step.key}
-                className={cn(
-                  "rounded-xl border px-3 py-2.5 text-xs font-semibold",
-                  current
-                    ? "border-brand bg-brand-dim text-brand"
-                    : reached
-                      ? "border-border-subtle bg-subtle text-copy-primary"
-                      : "border-border-subtle bg-base text-copy-muted",
-                )}
-              >
-                <span className="font-mono">{index + 1}.</span> {step.label}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={cn("grid gap-6", campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED" ? "lg:grid-cols-2" : "")}>
         <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Bank transfer & funding</h2>
-            <span
+            <h2 className="text-lg font-bold">Funding</h2>
+            {(!trustedManualTransferEnabled || showLegacyFunding) ? <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-0.5 text-xs font-semibold",
                 campaign.funding.depositVerified
@@ -437,12 +399,12 @@ export function BrandCampaignDetail({
               {campaign.funding.depositVerified ? (
                 <>
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                  Deposit verified
+                  Payment verified
                 </>
               ) : (
-                "Awaiting deposit verification"
+                "Payment not verified"
               )}
-            </span>
+            </span> : null}
           </div>
 
           {/* Hide the internal depositRefCode box when trusted manual transfer is enabled since bank remarks are unreliable. */}
@@ -476,6 +438,7 @@ export function BrandCampaignDetail({
             </div>
           ) : null}
 
+          {showLegacyFunding ? <>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-copy-muted">Bank</dt>
@@ -510,9 +473,10 @@ export function BrandCampaignDetail({
           <p className="text-xs leading-5 text-copy-muted">
             {campaign.bankInstructions.instructions}
           </p>
+          </> : null}
 
           {/* Shows structured manual transfer proof form when TRUSTED_MANUAL_TRANSFER_ENABLED is on and campaign awaits deposit. */}
-          {trustedManualTransferEnabled &&
+          {trustedManualTransferEnabled && showLegacyFunding &&
             !campaign.funding.depositVerified &&
             (campaign.stage === "AWAITING_DEPOSIT" || Boolean(campaign.transferProof)) && (
               <BrandTransferProofCard
@@ -522,8 +486,18 @@ export function BrandCampaignDetail({
               />
             )}
 
+          {/* Offers reusable Brand Credit funding while an unpublished campaign awaits its budget. */}
+          {trustedManualTransferEnabled &&
+            !campaign.funding.depositVerified &&
+            (campaign.stage === "DRAFT" || campaign.stage === "SUBMITTED") && (
+              <BrandWalletTopUpCard
+                campaignId={campaign.id}
+                suggestedAmountSantim={Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim)}
+              />
+            )}
+
           {/* Shows JamiDev online payment option only when enabled in SystemSetting and campaign awaits deposit. */}
-          {jamiCheckoutEnabled &&
+          {jamiCheckoutEnabled && showLegacyFunding &&
             campaign.stage === "AWAITING_DEPOSIT" &&
             !campaign.funding.depositVerified && (
               <div className="border-t border-border-subtle pt-4">
@@ -549,7 +523,7 @@ export function BrandCampaignDetail({
             )}
         </section>
 
-        <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">
+        {(campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED") ? <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">Performance & settlement</h2>
             <div className="flex items-center gap-2">
@@ -664,10 +638,16 @@ export function BrandCampaignDetail({
               brandRefundSantim={campaign.settlement.brandRefundSantim}
             />
           </div>
-        </section>
+        </section> : null}
       </div>
 
-      <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-6">
+      <details open={campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED"} className="group rounded-2xl border border-surface-border bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 sm:p-6">
+          <section><strong className="block text-lg">Campaign setup</strong><small className="mt-1 block text-copy-muted">More campaign settings</small></section>
+          <span className="text-sm font-semibold text-brand group-open:hidden">Show details</span>
+          <span className="hidden text-sm font-semibold text-brand group-open:inline">Hide details</span>
+        </summary>
+        <div className="space-y-6 border-t border-surface-border p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Campaign specification</h2>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -866,7 +846,8 @@ export function BrandCampaignDetail({
             </ol>
           </div>
         ) : null}
-      </section>
+        </div>
+      </details>
     </div>
   );
 }

@@ -30,15 +30,15 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 ### 2. Brand (Advertiser)
 
 1. Registers with email and password; registration creates a brand workspace with the registering user as its owner.
-2. Creates a campaign draft with the brief, assets, targeting, pricing, budget, and written copyright/ownership confirmation.
-3. Transfers the campaign budget in ETB via bank transfer using the campaign's unique deposit reference code.
-4. Tracks campaign review, funding, publishing, performance, and settlement from the authenticated brand workspace; may also share the read-only public report link.
-5. Receives the final settlement breakdown at campaign close, including verified views, creator payouts, platform fee, and unspent budget refund.
+2. Creates a campaign with the brief, assets, targeting, pricing, budget, and written copyright/ownership confirmation, then reviews a creator preview and funding summary.
+3. Uses existing Brand Credit or adds funds to the reusable wallet. New bank top-ups are verified by an admin before becoming spendable; the campaign remains saved while funding is arranged.
+4. Admins review campaign content and funding evidence together, request content changes or payment clarification as needed, and launch only when both the campaign and full budget are ready.
+5. Tracks campaign review, wallet funding, publishing, performance, and settlement from the authenticated brand workspace; may also share the read-only public report link. Unspent or canceled pre-launch campaign funds return to Brand Credit, with cash refund available by request.
 
 ### 3. Admin (Platform Operator)
 
 1. Logs into `/admin` with email, password, and TOTP 2FA.
-2. Reviews submitted brand campaigns, verifies copyright/ownership confirmation and bank deposits, records `BRAND_DEPOSIT` in the ledger, and publishes eligible campaigns `LIVE` (triggering Telegram alerts).
+2. Reviews the submitted campaign content and funding evidence together, verifies wallet top-ups or legacy campaign deposits, and publishes eligible, fully funded campaigns `LIVE` (triggering Telegram alerts).
 3. Moderates submitted clips (Approve/Reject with written reason), handles appeals, and bans fraudulent accounts.
 4. Reviews campaign-end settlement results and closes campaigns.
 5. Processes the on-demand Telebirr withdrawal queue (marks `PAID` with Telebirr ref or `FAILED` to auto-reverse) and reconciles weekly ledger exports.

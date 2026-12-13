@@ -13,6 +13,7 @@ import {
   WalletCards,
   ArrowLeftRight,
   Banknote,
+  Wallet,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -26,6 +27,7 @@ const adminLinks = [
   { href: "/admin/moderation", label: "Moderation Queue", icon: ClipboardCheck },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: WalletCards },
   { href: "/admin/brand-refunds", label: "Brand Refunds", icon: Banknote },
+  { href: "/admin/brand-wallet/top-ups", label: "Brand Funding", icon: Wallet },
   { href: "/admin/appeals", label: "Appeals", icon: Scale },
   { href: "/admin/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
   // Link to runtime system settings and feature toggles.

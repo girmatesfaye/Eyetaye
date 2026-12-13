@@ -28,7 +28,7 @@ export const SYSTEM_SETTING_DEFINITIONS = {
     allowedValues: ["0", "1"] as readonly string[],
     valueType: "boolean" as const,
     description:
-      "When 1, brands submit unique bank transaction IDs and receipt proofs for manual transfers, and admins verify or request clarification with audit tracking. When 0, the legacy manual transfer flow applies.",
+      "When 1, brands submit unique bank transaction IDs and optional receipt proofs for reusable Brand Credit top-ups, and admins verify or request clarification with audit tracking. When 0, the legacy campaign-specific manual transfer flow applies.",
   },
 } as const;
 

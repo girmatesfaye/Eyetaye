@@ -62,4 +62,4 @@
 5. Every clip submission must belong to an active OAuth-linked `social_account` owned by the submitting creator.
 6. Every brand campaign must have a recorded `rightsConfirmedAt` timestamp and verified `BRAND_DEPOSIT` before moving to `LIVE`.
 7. A brand user can access campaigns only through an active membership in the owning `Brand`; never trust a submitted `brandId` without checking membership.
-8. Brand-submitted campaigns remain `DRAFT` until an admin verifies rights and the matching bank deposit and explicitly publishes them.
+8. Brand-submitted campaigns remain unavailable to creators until an admin approves the campaign and its full funding is verified, with the rights attestation and future end-date checks satisfied. New wallet top-ups are not spendable before verification; verified campaign budgets are reserved atomically from immutable wallet transactions.

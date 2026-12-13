@@ -29,6 +29,11 @@ This spec defines the **Brand Wallet / Credit** system, **Refund vs. Re-campaign
 5. **Full Auditability (Both Dashboards)**
    - Every state transition (`UNSPENT_AVAILABLE` → `CREDITED_TO_WALLET` / `REFUND_REQUESTED` → `REFUND_PAID`) must be logged with timestamps, amounts, fee deductions, deposit method, and actor (Brand / Admin / System) and visible in **both** the Brand Dashboard and Admin Dashboard.
 
+6. **Pending External Wallet Top-Ups**
+   - Bank top-ups are separate from campaign deposits and remain unavailable until an admin verifies the unique transaction ID and amount.
+   - Verified top-ups become reusable Brand Credit through an immutable wallet transaction. A linked campaign may reserve that credit only after its campaign and funding checks pass.
+   - If a verified, funded campaign is canceled before launch, release its unused reserved funds to Brand Credit. The brand may request a cash refund through the audited manual refund workflow.
+
 ---
 
 ## User & Admin Flows

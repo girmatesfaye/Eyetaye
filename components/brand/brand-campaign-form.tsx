@@ -13,29 +13,31 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Circle,
-  Eye,
+  CircleDollarSign,
   ImageIcon,
   Link2,
   LoaderCircle,
   Music2,
+  Pencil,
   Plus,
+  Copy,
   Save,
   Scissors,
   Send,
-  ShieldCheck,
   Sparkles,
   Stamp,
   Trash2,
   Upload,
   Video,
   X,
-  Zap,
 } from "lucide-react";
-import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
+import type { CampaignType, SocialPlatform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TRANSFER_CHANNELS } from "@/lib/brand/transfer-proof";
+import type { BankTransferInstructions } from "@/lib/brand/bank-instructions";
 import { cn, formatEtb } from "@/lib/utils";
 import { parseEtbToSantim } from "@/lib/ledger/balance-math";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "@/lib/profile/options";
@@ -115,6 +117,7 @@ const STEPS = [
   { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
   { id: 1, title: "Targeting & Rules", subtitle: "Channels & targeting" },
   { id: 2, title: "Budget & Launch", subtitle: "ETB pricing & rights" },
+  { id: 3, title: "Review & fund", subtitle: "Check details and payment" },
 ] as const;
 
 function parseNonNegativeEtb(raw: string, label: string): number {
@@ -199,7 +202,6 @@ export function BrandCampaignForm({
   initial,
   mode,
   platformFeePercent = 0,
-  isFeeLocked = false,
   submitLabel = "Save & submit for review",
   adminBrands,
 }: {
@@ -217,14 +219,24 @@ export function BrandCampaignForm({
   );
   const [adminBrandId, setAdminBrandId] = useState<string>(() => adminBrands?.[0]?.id ?? "");
   const [isFeatured, setIsFeatured] = useState(false);
-  const [mountTime] = useState(() => Date.now());
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
   const [uploadingField, setUploadingField] = useState<"assets" | "cover" | null>(null);
   const isSubmittingRef = useRef(false);
   // Track Brand Credit wallet balance for all-or-nothing campaign funding.
   const [walletBalanceSantim, setWalletBalanceSantim] = useState<number>(0);
   const [useBrandCredit, setUseBrandCredit] = useState(false);
+  const [walletTopUpsEnabled, setWalletTopUpsEnabled] = useState(false);
+  const [walletSettingsLoaded, setWalletSettingsLoaded] = useState(false);
+  // Keep the linked bank request and its proof fields on the final review step.
+  const [bankInstructions, setBankInstructions] = useState<BankTransferInstructions | null>(null);
+  const [topUp, setTopUp] = useState<{ id: string; amountSantim: number; referenceCode: string; status: string } | null>(null);
+  const [transferChannel, setTransferChannel] = useState("CBE");
+  const [bankTransactionId, setBankTransactionId] = useState("");
+  const [receiptUrl, setReceiptUrl] = useState("");
+  const [completedCampaignId, setCompletedCampaignId] = useState<string | null>(null);
+  const [proofSubmitted, setProofSubmitted] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   useEffect(() => {
     if (mode !== "create" || isAdminMode) return;
@@ -236,6 +248,15 @@ export function BrandCampaignForm({
         }
       })
       .catch(() => { });
+    fetch("/api/brand/wallet/top-ups")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { enabled?: boolean; balanceSantim?: number; bankInstructions?: BankTransferInstructions } | null) => {
+        setWalletTopUpsEnabled(Boolean(json?.enabled));
+        if (typeof json?.balanceSantim === "number") setWalletBalanceSantim(json.balanceSantim);
+        setBankInstructions(json?.bankInstructions ?? null);
+        setWalletSettingsLoaded(true);
+      })
+      .catch(() => setWalletSettingsLoaded(true));
   }, [mode, isAdminMode]);
 
   async function handleBlobUpload(kind: "assets" | "cover", file: File | undefined) {
@@ -370,8 +391,8 @@ export function BrandCampaignForm({
       references: normalizedReferences,
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
-      ...(mode === "create" && !isAdminMode
-        ? { useBrandCredit: useBrandCredit && walletBalanceSantim >= budgetSantim }
+      ...(mode === "create" && !form.id && !isAdminMode
+        ? { useBrandCredit: walletTopUpsEnabled ? walletBalanceSantim >= budgetSantim : useBrandCredit && walletBalanceSantim >= budgetSantim }
         : {}),
     };
   }
@@ -401,12 +422,13 @@ export function BrandCampaignForm({
     isSubmittingRef.current = true;
     setBusyAction(shouldSubmit ? "submit" : "draft");
     try {
+      const isNewCampaign = mode === "create" && !form.id;
       const url = isAdminMode
         ? "/api/admin/campaigns"
-        : mode === "create"
+        : isNewCampaign
           ? "/api/brand/campaigns"
           : `/api/brand/campaigns/${encodeURIComponent(form.id!)}`;
-      const method = isAdminMode || mode === "create" ? "POST" : "PATCH";
+      const method = isAdminMode || isNewCampaign ? "POST" : "PATCH";
       const requestBody = isAdminMode
         ? { ...payload, brandId: adminBrandId, isFeatured }
         : payload;
@@ -425,7 +447,9 @@ export function BrandCampaignForm({
       }
 
       const campaignId = saveJson.campaign.id;
-
+      if (!isAdminMode && mode === "create" && !form.id) {
+        setForm((previous) => ({ ...previous, id: campaignId }));
+      }
       if (shouldSubmit && !isAdminMode) {
         const submitRes = await fetch(
           `/api/brand/campaigns/${encodeURIComponent(campaignId)}/submit`,
@@ -464,8 +488,10 @@ export function BrandCampaignForm({
             : mode === "create"
               ? "Campaign draft saved."
               : "Campaign draft updated.",
+          { duration: 5000 },
         );
-        router.push(`/brand/campaigns/${campaignId}`);
+        if (shouldSubmit && walletTopUpsEnabled) setCompletedCampaignId(campaignId);
+        else router.push(`/brand/campaigns/${campaignId}`);
       }
       router.refresh();
     } catch (err) {
@@ -475,10 +501,110 @@ export function BrandCampaignForm({
     }
   }
 
+  // Saves the campaign draft and creates the exact linked bank shortfall without leaving this step.
+  async function createCampaignTransferRequest() {
+    if (busyAction !== null) return;
+    const budgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
+    const amountSantim = budgetSantim - walletBalanceSantim;
+    if (amountSantim <= 0) return toast.error("Your available Brand Credit already covers this campaign.");
+    setBusyAction("submit");
+    try {
+      const payload = buildPayload();
+      if (!payload.rightsConfirmed) throw new Error("Confirm content rights before requesting payment.");
+      const campaignRes = await fetch(form.id ? `/api/brand/campaigns/${encodeURIComponent(form.id)}` : "/api/brand/campaigns", {
+        method: form.id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const campaignData = await campaignRes.json();
+      if (!campaignRes.ok || !campaignData.campaign?.id) throw new Error(campaignData.error || "Could not save campaign draft.");
+      const campaignId = campaignData.campaign.id as string;
+      setForm((previous) => ({ ...previous, id: campaignId }));
+      const response = await fetch("/api/brand/wallet/top-ups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amountSantim, campaignId }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.topUp) throw new Error(data.error || "Could not create bank transfer request.");
+      setTopUp(data.topUp);
+      setPaymentDialogOpen(true);
+      toast.success("Bank transfer details are ready. Transfer the amount, then submit your proof here.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not prepare bank transfer.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  // Sends payment proof and campaign review from the same final-step action.
+  async function submitCampaignAndPayment() {
+    if (!topUp || !form.id || busyAction !== null) return;
+    if (!proofSubmitted && bankTransactionId.trim().length < 4) return toast.error("Enter the bank transaction ID.");
+    setBusyAction("submit");
+    try {
+      if (!proofSubmitted) {
+        const proofRes = await fetch(`/api/brand/wallet/top-ups/${encodeURIComponent(topUp.id)}/proof`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel: transferChannel, bankTransactionId, receiptUrl: receiptUrl || null }),
+        });
+        const proofData = await proofRes.json();
+        if (!proofRes.ok) throw new Error(proofData.error || "Could not submit payment proof.");
+        setProofSubmitted(true);
+        setTopUp((previous) => previous ? { ...previous, status: "SUBMITTED" } : previous);
+      }
+      const campaignRes = await fetch(`/api/brand/campaigns/${encodeURIComponent(form.id)}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rightsConfirmed: form.rightsConfirmed }),
+      });
+      const campaignData = await campaignRes.json();
+      if (!campaignRes.ok) throw new Error(campaignData.error || "Payment proof was received, but campaign submission needs to be retried.");
+      setCompletedCampaignId(form.id);
+      toast.success("Campaign and payment sent to the admin for review.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not submit campaign and payment.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  // Uploads an optional bank receipt through the existing brand receipt endpoint.
+  async function uploadTransferReceipt(file?: File) {
+    if (!file) return;
+    setBusyAction("submit");
+    try {
+      const body = new FormData();
+      body.append("kind", "receipt");
+      body.append("file", file);
+      const response = await fetch("/api/brand/upload", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error || "Could not upload receipt.");
+      setReceiptUrl(data.url);
+      toast.success("Receipt attached.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not upload receipt.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  // Lets the brand copy the unique bank reference directly from the funding card.
+  async function copyTransferReference() {
+    if (!topUp) return;
+    try {
+      await navigator.clipboard.writeText(topUp.referenceCode);
+      toast.success("Bank reference copied.");
+    } catch {
+      toast.error("Could not copy the bank reference. Select and copy it manually.");
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isAdminMode) {
-      if (step === 2) {
+      if (step === 3) {
         void saveCampaign(true);
       }
       return;
@@ -490,52 +616,12 @@ export function BrandCampaignForm({
     const budgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
     const cpmSantim = parseEtbToSantim(form.cpmEtb) ?? 0;
     const flatSantim = parseEtbToSantim(form.flatFeeEtb) ?? 0;
-    const safeFeePercent = Math.max(0, Math.floor(platformFeePercent));
-    const maxCreatorPool = Math.floor(
-      (budgetSantim * 100) / (100 + safeFeePercent),
-    );
-    const maxPlatformFee = Math.max(0, budgetSantim - maxCreatorPool);
-    const estViews =
-      cpmSantim > 0 ? Math.floor((maxCreatorPool / cpmSantim) * 1000) : null;
-    const creatorPoolPct =
-      budgetSantim > 0 ? (maxCreatorPool / budgetSantim) * 100 : 100;
-    const feeBarPct = Math.max(0, 100 - creatorPoolPct);
     return {
       budgetSantim,
       cpmSantim,
       flatSantim,
-      maxCreatorPool,
-      maxPlatformFee,
-      estViews,
-      creatorPoolPct,
-      feeBarPct,
     };
-  }, [form.budgetEtb, form.cpmEtb, form.flatFeeEtb, platformFeePercent]);
-
-  const readiness = [
-    {
-      label: "Title & creative brief",
-      ready: form.title.trim().length >= 3 && form.brief.trim().length >= 10,
-      targetStep: 0 as const,
-    },
-    {
-      label: "Budget & payout rate",
-      ready:
-        estimator.budgetSantim > 0 &&
-        (estimator.cpmSantim > 0 || estimator.flatSantim > 0),
-      targetStep: 2 as const,
-    },
-    {
-      label: "Future campaign end date",
-      ready: Boolean(form.endsAt) && new Date(form.endsAt).getTime() > mountTime,
-      targetStep: 2 as const,
-    },
-    {
-      label: "Rights & ownership confirmed",
-      ready: form.rightsConfirmed,
-      targetStep: 2 as const,
-    },
-  ];
+  }, [form.budgetEtb, form.cpmEtb, form.flatFeeEtb]);
 
   const activePlatforms =
     form.platforms.length > 0
@@ -546,6 +632,9 @@ export function BrandCampaignForm({
   const SelectedTypeIcon = selectedTypeMeta.icon;
   const selectedCategories = splitList(form.categories);
   const selectedLanguages = splitList(form.languages);
+  const estimatedViews = estimator.cpmSantim > 0
+    ? Math.floor((estimator.budgetSantim * 100) / (100 + Math.max(0, platformFeePercent)) / estimator.cpmSantim * 1000)
+    : null;
   const validCoverUrl = form.coverImageUrl.trim().startsWith("https://")
     ? form.coverImageUrl.trim()
     : null;
@@ -557,7 +646,7 @@ export function BrandCampaignForm({
         aria-label="Campaign builder steps"
         className="rounded-2xl border border-surface-border bg-surface p-2"
       >
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-4">
           {STEPS.map((item) => {
             const active = step === item.id;
             const completed = step > item.id;
@@ -565,7 +654,8 @@ export function BrandCampaignForm({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setStep(item.id)}
+                onClick={() => { if (!topUp) setStep(item.id); }}
+                disabled={Boolean(topUp)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all",
@@ -718,115 +808,205 @@ export function BrandCampaignForm({
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Brand assets URL"
-                  hint="Upload a file/ZIP (up to 50 MB) or paste a Drive, Dropbox, or direct link."
-                >
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="url"
-                      value={form.assetsUrl}
-                      onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
-                      placeholder="https://drive.google.com/..."
-                      className="h-11 rounded-xl bg-base"
-                    />
-                    <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
-                      {uploadingField === "assets" ? (
-                        <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" />
-                      )}
-                      <span>{uploadingField === "assets" ? "Uploading" : "Upload"}</span>
-                      <input
-                        type="file"
-                        className="sr-only"
-                        disabled={uploadingField !== null}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          void handleBlobUpload("assets", file);
-                        }}
-                      />
-                    </label>
-                  </div>
-                </Field>
-
-                <Field
-                  label="Example video URL"
-                  hint="Optional public TikTok, Instagram, YouTube, or direct video link. Creators open it when needed."
-                >
-                  <Input
-                    type="url"
-                    value={form.exampleVideoUrl}
-                    onChange={(e) => setForm((prev) => ({ ...prev, exampleVideoUrl: e.target.value }))}
-                    placeholder="https://www.tiktok.com/@brand/video/..."
-                    className="h-11 rounded-xl bg-base"
-                  />
-                </Field>
-
-                <Field
-                  label="Cover image URL (optional)"
-                  hint="Upload PNG/JPG/WebP (up to 5 MB) or paste an HTTPS image URL."
-                >
-                  <div className="space-y-2">
+              <section className="space-y-3">
+                <header>
+                  <h3 className="text-sm font-semibold text-copy-primary">Campaign media</h3>
+                  <p className="mt-1 text-xs text-copy-muted">
+                    Share useful files and examples. These are optional and can be added later.
+                  </p>
+                </header>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Brand assets"
+                    hint="One downloadable file or shared folder, such as logos or a product kit. Max 50 MB. Use Reference materials for separate web links."
+                  >
                     <div className="flex items-center gap-2">
                       <Input
                         type="url"
-                        value={form.coverImageUrl}
-                        onChange={(e) =>
-                          setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))
-                        }
-                        placeholder="https://..."
+                        value={form.assetsUrl}
+                        onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
+                        placeholder="Paste a Drive, Dropbox, or file link"
                         className="h-11 rounded-xl bg-base"
                       />
                       <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
-                        {uploadingField === "cover" ? (
+                        {uploadingField === "assets" ? (
                           <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <Upload className="h-3.5 w-3.5" />
                         )}
-                        <span>{uploadingField === "cover" ? "Uploading" : "Upload"}</span>
+                        <span>{uploadingField === "assets" ? "Uploading…" : "Upload file"}</span>
                         <input
                           type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
                           className="sr-only"
                           disabled={uploadingField !== null}
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             e.target.value = "";
-                            void handleBlobUpload("cover", file);
+                            void handleBlobUpload("assets", file);
                           }}
                         />
                       </label>
                     </div>
-                    {form.coverImageUrl ? (
-                      <div className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={form.coverImageUrl}
-                            alt="Cover preview"
-                            className="h-9 w-14 shrink-0 rounded-lg object-cover"
+                  </Field>
+
+                  <Field
+                    label="Example video (optional)"
+                    hint="One public video showing the style creators should follow."
+                  >
+                    <Input
+                      type="url"
+                      value={form.exampleVideoUrl}
+                      onChange={(e) => setForm((prev) => ({ ...prev, exampleVideoUrl: e.target.value }))}
+                      placeholder="Paste a TikTok, Instagram, YouTube, or video link"
+                      className="h-11 rounded-xl bg-base"
+                    />
+                  </Field>
+
+                  <Field
+                    label="Cover image (optional)"
+                    hint="Image shown on the campaign card. Upload PNG, JPG, WebP, or GIF up to 5 MB, or paste a link."
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="url"
+                          value={form.coverImageUrl}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))
+                          }
+                          placeholder="Paste an image link"
+                          className="h-11 rounded-xl bg-base"
+                        />
+                        <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
+                          {uploadingField === "cover" ? (
+                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          <span>{uploadingField === "cover" ? "Uploading…" : "Upload image"}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="sr-only"
+                            disabled={uploadingField !== null}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              void handleBlobUpload("cover", file);
+                            }}
                           />
-                          <span className="truncate text-xs text-copy-secondary">
-                            Cover image ready
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: "" }))}
-                          className="rounded-lg p-1 text-copy-tertiary hover:bg-muted hover:text-copy-primary"
-                          aria-label="Remove cover image"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
+                        </label>
                       </div>
-                    ) : null}
-                  </div>
-                </Field>
-              </div>
+                      {form.coverImageUrl ? (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={form.coverImageUrl}
+                              alt="Cover preview"
+                              className="h-9 w-14 shrink-0 rounded-lg object-cover"
+                            />
+                            <span className="truncate text-xs text-copy-secondary">
+                              Cover image ready
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: "" }))}
+                            className="rounded-lg p-1 text-copy-tertiary hover:bg-muted hover:text-copy-primary"
+                            aria-label="Remove cover image"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </Field>
+                </div>
+              </section>
             </div>
+          ) : null}
+
+          {step === 3 ? (
+            <section className="space-y-6">
+              {completedCampaignId ? (
+                <section className="space-y-2 rounded-xl border border-brand/30 bg-brand-dim/20 p-4">
+                  <h2 className="text-lg font-bold text-copy-primary">Sent for admin review</h2>
+                  <p className="text-sm text-copy-secondary">Your campaign and bank payment proof are together in the review queue. The transfer amount is not available as Brand Credit until an admin verifies it.</p>
+                  <Link className="inline-flex text-sm font-semibold text-brand underline" href={`/brand/campaigns/${completedCampaignId}`}>View campaign status</Link>
+                </section>
+              ) : <>
+              <header>
+                <h2 className="text-lg font-bold text-copy-primary">Review your campaign</h2>
+                <p className="mt-1 text-sm text-copy-secondary">Check what creators and the admin will see.</p>
+              </header>
+              {/* Campaign overview is grouped into the same three review sections shown in the reference flow. */}
+              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
+                <header className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-copy-primary">Campaign details</h3>
+                  <Button type="button" variant="ghost" size="sm" disabled={Boolean(topUp)} onClick={() => setStep(0)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
+                </header>
+                <section className="flex items-center gap-4">
+                  {validCoverUrl ? <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={validCoverUrl} alt="Campaign cover" className="size-20 shrink-0 rounded-xl object-cover" />
+                  </> : <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-brand-dim text-brand"><SelectedTypeIcon className="size-9" aria-hidden="true" /></span>}
+                  <section className="min-w-0">
+                    <h4 className="truncate text-lg font-semibold text-copy-primary">{form.title || "Untitled campaign"}</h4>
+                    <ul className="mt-2 flex flex-wrap gap-2 text-xs text-copy-secondary">
+                      <li className="rounded-md bg-subtle px-2 py-1">{selectedTypeMeta.label}</li>
+                      <li className="rounded-md bg-subtle px-2 py-1">Public</li>
+                      <li className="rounded-md bg-subtle px-2 py-1">{form.moderationMode === "AUTO" ? "No application needed" : "Application required"}</li>
+                    </ul>
+                  </section>
+                </section>
+              </section>
+
+              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
+                <header className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-copy-primary">Campaign config</h3>
+                  <Button type="button" variant="ghost" size="sm" disabled={Boolean(topUp)} onClick={() => setStep(2)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
+                </header>
+                <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Total budget</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{formatEtb(estimator.budgetSantim)}</dd><dd className="text-xs text-copy-muted">Campaign funding</dd></section>
+                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">CPM</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimator.cpmSantim ? formatEtb(estimator.cpmSantim) : "—"}</dd><dd className="text-xs text-copy-muted">per 1K views</dd></section>
+                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Max per post</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{form.capPerPostEtb ? formatEtb(parseEtbToSantim(form.capPerPostEtb) ?? 0) : "No cap"}</dd><dd className="text-xs text-copy-muted">per video</dd></section>
+                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Expected views</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimatedViews === null ? "—" : `~${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(estimatedViews)}`}</dd><dd className="text-xs text-copy-muted">estimated at this CPM</dd></section>
+                </dl>
+                <dl className="grid gap-3 border-t border-border-subtle pt-3 text-sm sm:grid-cols-2">
+                  <section><dt className="text-copy-muted">Platforms <Button type="button" variant="ghost" size="sm" disabled={Boolean(topUp)} onClick={() => setStep(1)}>Edit</Button></dt><dd className="mt-1 flex flex-wrap gap-2">{activePlatforms.map((platform) => <span key={platform} className="rounded-md bg-subtle px-2 py-1">{platform}</span>)}</dd></section>
+                  <p><dt className="text-copy-muted">Dates</dt><dd className="mt-1 font-medium">Live on approval until {form.endsAt ? new Date(form.endsAt).toLocaleDateString() : "Not set"}</dd></p>
+                  <section className="sm:col-span-2"><dt className="text-copy-muted">Advanced controls</dt><dd className="mt-1 font-medium">{form.capPerCreatorEtb ? `Max ${formatEtb(parseEtbToSantim(form.capPerCreatorEtb) ?? 0)} per creator` : "No per-creator limit"}, paid from {Number(form.minViews || 0).toLocaleString("en-ET")} views{form.maxSubsPerDay ? `, ${form.maxSubsPerDay} posts a day per account` : ""}</dd></section>
+                </dl>
+              </section>
+
+              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
+                <header className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-copy-primary">Brief &amp; assets</h3>
+                  <Button type="button" variant="ghost" size="sm" disabled={Boolean(topUp)} onClick={() => setStep(0)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
+                </header>
+                <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">{form.brief || "Your campaign brief appears here."}</p>
+                <section className="grid gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
+                  <section className="rounded-xl bg-brand-dim/40 p-3">
+                    <h4 className="text-sm font-semibold text-copy-primary">Do</h4>
+                    {splitRuleLines(form.dosRules, "Do").length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLines(form.dosRules, "Do").map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No extra instructions</p>}
+                  </section>
+                  <section className="rounded-xl bg-state-error/10 p-3">
+                    <h4 className="text-sm font-semibold text-copy-primary">Don’t</h4>
+                    {splitRuleLines(form.dontsRules, "Don’t").length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLines(form.dontsRules, "Don’t").map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No restrictions added</p>}
+                  </section>
+                </section>
+                <section className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-sm">
+                  <p><span className="text-copy-muted">TikTok content: </span><span className="font-medium">Videos and slideshows</span></p>
+                  {form.assetsUrl ? <a href={form.assetsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Brand assets</a> : null}
+                  {form.exampleVideoUrl ? <a href={form.exampleVideoUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Example video</a> : null}
+                  {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">{reference.label}</a>)}
+                  {form.requiresBioLink ? <p className="basis-full"><span className="text-copy-muted">Link in bio: </span><a href={form.bioLinkUrl} target="_blank" rel="noreferrer" className="break-all font-medium text-brand underline">{form.bioLinkUrl}</a></p> : null}
+                </section>
+                <Button type="button" variant="ghost" size="sm" disabled={Boolean(topUp)} onClick={() => setStep(1)}><Pencil className="size-4" aria-hidden="true" />Edit creator rules</Button>
+              </section>
+              </>}
+            </section>
           ) : null}
 
           {step === 1 ? (
@@ -1070,7 +1250,7 @@ export function BrandCampaignForm({
                       Reference materials ({form.references.length}/{MAX_CAMPAIGN_REFERENCES})
                     </p>
                     <p className="mt-0.5 text-xs text-copy-secondary">
-                      Add up to 10 ordered HTTPS links (product pages, scripts, or inspiration). Keep your Brand assets URL and Example video URL in Step 1.
+                      Add up to 10 ordered HTTPS links creators should review, such as product pages, scripts, or inspiration. Use Campaign media for downloadable files or one example video.
                     </p>
                   </div>
                   <Button
@@ -1201,12 +1381,12 @@ export function BrandCampaignForm({
           {step === 2 ? (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">ETB budget, pricing &amp; launch</h2>
+                <h2 className="text-lg font-bold text-copy-primary">Set your budget and launch</h2>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Field label="Total budget (ETB)">
+                  <Field label="Campaign budget (ETB)">
                     <Input
                       required
                       inputMode="decimal"
@@ -1236,7 +1416,7 @@ export function BrandCampaignForm({
                 </div>
 
                 <div className="space-y-2">
-                  <Field label="CPM (ETB / 1K views)" hint="Optional if flat fee set">
+                  <Field label="Pay per 1,000 views (ETB)" hint="Optional">
                     <Input
                       inputMode="decimal"
                       value={form.cpmEtb}
@@ -1264,7 +1444,7 @@ export function BrandCampaignForm({
                   </div>
                 </div>
 
-                <Field label="Flat fee / post (ETB)" hint="Bonus or fixed rate">
+                <Field label="Fixed pay per post (ETB)" hint="Optional">
                   <Input
                     inputMode="decimal"
                     value={form.flatFeeEtb}
@@ -1275,7 +1455,7 @@ export function BrandCampaignForm({
                 </Field>
               </div>
 
-              {mode === "create" && !isAdminMode && walletBalanceSantim > 0 && (() => {
+              {mode === "create" && !isAdminMode && walletBalanceSantim > 0 && !walletTopUpsEnabled && (() => {
                 const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
                 const canPayWithCredit = currentBudgetSantim > 0 && walletBalanceSantim >= currentBudgetSantim;
                 return (
@@ -1298,18 +1478,18 @@ export function BrandCampaignForm({
                     />
                     <span>
                       <strong className="block font-semibold text-copy-primary">
-                        Pay 100% with Brand Credit (Available: {formatEtb(walletBalanceSantim)})
+                        Pay with Brand Credit ({formatEtb(walletBalanceSantim)} available)
                       </strong>
                       {canPayWithCredit
-                        ? "Your campaign will be marked deposit-verified immediately."
-                        : `Insufficient Brand Credit for this budget. Lower the budget to ${formatEtb(walletBalanceSantim)} or less, or use Bank Deposit.`}
+                        ? "Use your credit to cover this campaign budget."
+                        : `Add funds or lower the budget to ${formatEtb(walletBalanceSantim)} or less.`}
                     </span>
                   </label>
                 );
               })()}
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Cap per post (ETB)" hint="Optional">
+                <Field label="Maximum per post (ETB)" hint="Optional limit">
                   <Input
                     inputMode="decimal"
                     value={form.capPerPostEtb}
@@ -1319,7 +1499,7 @@ export function BrandCampaignForm({
                   />
                 </Field>
 
-                <Field label="Cap per creator (ETB)" hint="Optional">
+                <Field label="Maximum per creator (ETB)" hint="Optional limit">
                   <Input
                     inputMode="decimal"
                     value={form.capPerCreatorEtb}
@@ -1330,7 +1510,7 @@ export function BrandCampaignForm({
                 </Field>
 
                 <div className="space-y-2">
-                  <Field label="Campaign end date">
+                  <Field label="Campaign ends">
                     <Input
                       required
                       type="datetime-local"
@@ -1370,7 +1550,7 @@ export function BrandCampaignForm({
               )}
 
               <div className="rounded-2xl border border-surface-border bg-base p-4">
-                <h3 className="text-sm font-bold text-copy-primary">Rights &amp; ownership attestation</h3>
+                <h3 className="text-sm font-bold text-copy-primary">Confirm you can share these assets</h3>
                 <label className="mt-2.5 flex cursor-pointer items-start gap-3 text-xs leading-5 text-copy-secondary">
                   <input
                     type="checkbox"
@@ -1381,9 +1561,8 @@ export function BrandCampaignForm({
                     className="mt-0.5 size-4 rounded border-surface-border accent-brand"
                   />
                   <span>
-                    I confirm that our brand owns or holds full commercial license rights to all media,
-                    music, logos, and brand assets provided for this campaign, and authorizes Eyetaye
-                    creators to edit and publish derivative clips on social platforms.
+                    I confirm we own or have permission to use all campaign files, music, and logos,
+                    and allow creators to edit and post campaign content on social media.
                   </span>
                 </label>
               </div>
@@ -1409,7 +1588,8 @@ export function BrandCampaignForm({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2)}
+                  onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2 | 3)}
+                  disabled={Boolean(topUp)}
                   className="min-h-10 rounded-xl"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
@@ -1423,7 +1603,7 @@ export function BrandCampaignForm({
                 <Button
                   type="submit"
                   variant="outline"
-                  disabled={busyAction !== null}
+                  disabled={busyAction !== null || Boolean(topUp)}
                   className="min-h-10 rounded-xl"
                 >
                   {busyAction === "draft" ? (
@@ -1435,10 +1615,10 @@ export function BrandCampaignForm({
                 </Button>
               )}
 
-              {step < 2 ? (
+              {step < 3 ? (
                 <Button
                   type="button"
-                  onClick={() => setStep((s) => (s + 1) as 0 | 1 | 2)}
+                  onClick={() => setStep((s) => (s + 1) as 0 | 1 | 2 | 3)}
                   className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
                 >
                   Continue
@@ -1447,8 +1627,11 @@ export function BrandCampaignForm({
               ) : (
                 <Button
                   type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => void saveCampaign(true)}
+                  disabled={busyAction !== null || Boolean(mode === "create" && !isAdminMode && !walletSettingsLoaded) || Boolean(walletTopUpsEnabled && mode === "create" && walletBalanceSantim < (parseEtbToSantim(form.budgetEtb) ?? 0) && !topUp) || Boolean(walletTopUpsEnabled && topUp && !proofSubmitted && bankTransactionId.trim().length < 4) || Boolean(completedCampaignId)}
+                  onClick={() => {
+                    if (walletTopUpsEnabled && mode === "create" && topUp) void submitCampaignAndPayment();
+                    else void saveCampaign(true);
+                  }}
                   className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
                 >
                   {busyAction === "submit" ? (
@@ -1456,7 +1639,7 @@ export function BrandCampaignForm({
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}
-                  {submitLabel}
+                  {walletTopUpsEnabled && mode === "create" ? topUp ? "Submit campaign & payment" : walletBalanceSantim >= (parseEtbToSantim(form.budgetEtb) ?? 0) ? "Submit for admin review" : "Create transfer request above" : submitLabel}
                 </Button>
               )}
             </div>
@@ -1464,7 +1647,11 @@ export function BrandCampaignForm({
         </div>
 
         {/* Visual Live Card Preview + Budget Split */}
-        <aside className="space-y-4 lg:sticky lg:top-6">
+        <aside className="space-y-6 lg:sticky lg:top-6">
+          <header className="space-y-1">
+            <h2 className="text-base font-bold text-copy-primary">Creator preview</h2>
+            <p className="text-sm text-copy-secondary">Updates as you edit. It becomes public after the campaign and payment are approved.</p>
+          </header>
           <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface">
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand">
               {validCoverUrl ? (
@@ -1493,7 +1680,7 @@ export function BrandCampaignForm({
               </div>
             </div>
 
-            <div className="space-y-3.5 p-5">
+            <div className="space-y-4 p-6">
               <div>
                 <h3 className="line-clamp-2 text-base font-bold text-copy-primary">
                   {form.title.trim() || "Your campaign title"}
@@ -1551,85 +1738,84 @@ export function BrandCampaignForm({
             </div>
           </div>
 
-          {/* Visual Settlement Split */}
-          <div className="space-y-3 rounded-2xl border border-surface-border bg-surface p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-copy-primary">ETB Settlement Split</h3>
-              {estimator.estViews !== null && (
-                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-brand">
-                  <Eye className="size-3.5" aria-hidden="true" />
-                  ~{estimator.estViews.toLocaleString("en-ET")}
-                </span>
+          {/* Compact funding card mirrors the creator preview and budget layout from the reference screen. */}
+          {walletTopUpsEnabled && mode === "create" && !isAdminMode ? (
+            <section className="space-y-4 rounded-2xl border border-surface-border bg-surface p-5">
+              <header className="flex items-start justify-between gap-3">
+                <section>
+                  <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
+                  <p className="mt-1 text-xs text-copy-muted">One payment for this campaign</p>
+                </section>
+                <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">{formatEtb(estimator.budgetSantim)}</p>
+              </header>
+              <dl className="space-y-2 border-t border-border-subtle pt-3 text-sm">
+                <p className="flex items-center justify-between gap-3"><dt className="text-copy-muted">Brand Credit</dt><dd className="font-mono font-semibold">− {formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))}</dd></p>
+                <p className="flex items-center justify-between gap-3"><dt className="text-copy-muted">Pay by bank</dt><dd className="font-mono font-semibold">{formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))}</dd></p>
+              </dl>
+              {walletBalanceSantim >= estimator.budgetSantim ? (
+                <p className="flex items-start gap-2 rounded-xl bg-brand-dim px-3 py-3 text-sm font-medium text-brand"><CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Budget covered by Brand Credit. Submit the campaign for admin review.</p>
+              ) : topUp ? (
+                <section className="space-y-4 rounded-xl border border-brand/25 bg-brand-dim/20 p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-copy-primary"><CircleDollarSign className="size-4 text-brand" aria-hidden="true" />Transfer request ready</p>
+                  <p className="text-sm text-copy-secondary">Send exactly <strong className="font-mono text-copy-primary">{formatEtb(topUp.amountSantim)}</strong>, then add your transaction ID in transfer details.</p>
+                  <section className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
+                    <p className="min-w-0"><span className="block text-xs text-copy-muted">Bank reference</span><strong className="break-all font-mono text-sm text-copy-primary">{topUp.referenceCode}</strong></p>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void copyTransferReference()} aria-label="Copy bank reference"><Copy className="size-4" aria-hidden="true" />Copy</Button>
+                  </section>
+                  <p className="text-xs text-copy-muted">Include this reference in your bank transfer remark. The campaign goes live after admin approval.</p>
+                  {proofSubmitted ? <p className="flex items-center gap-2 text-xs font-semibold text-brand"><CheckCircle2 className="size-4" aria-hidden="true" />Payment details added</p> : null}
+                  <Button type="button" variant="outline" onClick={() => setPaymentDialogOpen(true)} className="w-full rounded-xl">
+                    {proofSubmitted ? "View transfer details" : bankTransactionId.trim().length >= 4 ? "Edit transfer details" : "Enter transfer details"}
+                  </Button>
+                </section>
+              ) : (
+                <Button type="button" disabled={busyAction !== null} onClick={() => void createCampaignTransferRequest()} className="w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover">
+                  {busyAction === "submit" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
+                  Create bank reference
+                </Button>
               )}
-            </div>
+              <p className="text-xs text-copy-muted">Your campaign and payment go to the admin together. Funds are not available until verified.</p>
+            </section>
+          ) : null}
 
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-subtle">
-              <div className="flex h-full w-full">
-                <div
-                  className="h-full bg-brand"
-                  style={{ width: `${estimator.creatorPoolPct}%` }}
-                />
-                {estimator.feeBarPct > 0 ? (
-                  <div
-                    className="h-full bg-amber-500/70"
-                    style={{ width: `${estimator.feeBarPct}%` }}
-                  />
-                ) : null}
-              </div>
-            </div>
-
-            <dl className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <dt className="flex items-center gap-1.5 text-copy-muted">
-                  <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
-                  Creator payout pool
-                </dt>
-                <dd className="font-mono font-semibold tabular-nums text-copy-primary">
-                  {formatEtb(estimator.maxCreatorPool)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="flex items-center gap-1.5 text-copy-muted">
-                  <span className="size-2 rounded-full bg-amber-500/70" aria-hidden="true" />
-                  {platformFeePercent}% platform fee (on creator payouts)
-                </dt>
-                <dd className="font-mono font-semibold tabular-nums text-copy-secondary">
-                  {formatEtb(estimator.maxPlatformFee)}
-                </dd>
-              </div>
-            </dl>
-            <p className="text-[11px] text-copy-muted">
-              {isFeeLocked
-                ? `Locked service fee: ${platformFeePercent}% of settled creator payouts.`
-                : `Current fee: ${platformFeePercent}% (locked when submitted).`}
-            </p>
-          </div>
-
-          <div className="space-y-2.5 rounded-2xl border border-surface-border bg-surface p-5">
-            <h3 className="text-sm font-bold text-copy-primary">Launch readiness</h3>
-            <ul className="space-y-2">
-              {readiness.map((item) => (
-                <li key={item.label}>
-                  <button
-                    type="button"
-                    onClick={() => setStep(item.targetStep)}
-                    className="flex w-full items-center gap-2 text-left text-xs hover:text-brand"
-                  >
-                    {item.ready ? (
-                      <CheckCircle2 className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                    ) : (
-                      <Circle className="size-4 shrink-0 text-copy-muted" aria-hidden="true" />
-                    )}
-                    <span className={item.ready ? "font-medium text-copy-primary" : "text-copy-muted"}>
-                      {item.label}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
         </aside>
       </div>
+      {/* Keeps bank instructions and proof entry out of the campaign summary until the brand opens them. */}
+      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Bank transfer details</DialogTitle>
+            <DialogDescription>Transfer the amount below and include the reference in your bank remark.</DialogDescription>
+          </DialogHeader>
+          {topUp && bankInstructions ? <section className="space-y-3 rounded-xl bg-subtle p-4 text-sm">
+            <p>Transfer <strong className="font-mono">{formatEtb(topUp.amountSantim)}</strong> · Reference <strong className="font-mono">{topUp.referenceCode}</strong></p>
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <p><dt className="text-copy-muted">Bank</dt><dd className="font-semibold">{bankInstructions.bankName}</dd></p>
+              <p><dt className="text-copy-muted">Account</dt><dd className="font-mono font-semibold">{bankInstructions.accountNumber}</dd></p>
+              <p><dt className="text-copy-muted">Name</dt><dd className="font-semibold">{bankInstructions.accountName}</dd></p>
+              <p><dt className="text-copy-muted">Branch</dt><dd className="font-semibold">{bankInstructions.branch}</dd></p>
+            </dl>
+          </section> : null}
+          {!proofSubmitted ? <section className="space-y-4">
+            <label className="block space-y-1.5 text-sm font-semibold">Paid with
+              <select className="h-10 w-full rounded-xl border border-surface-border bg-base px-3" value={transferChannel} onChange={(event) => setTransferChannel(event.target.value)}>{TRANSFER_CHANNELS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
+            </label>
+            <label className="block space-y-1.5 text-sm font-semibold">Bank transaction ID
+              <Input required minLength={4} maxLength={80} value={bankTransactionId} onChange={(event) => setBankTransactionId(event.target.value)} placeholder="Transaction or FT reference" />
+            </label>
+            <section className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-surface-border bg-base px-3 text-sm font-medium text-copy-primary hover:bg-subtle">
+                <Upload className="size-4" aria-hidden="true" />{receiptUrl ? "Replace receipt" : "Add receipt (optional)"}
+                <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={busyAction !== null} onChange={(event) => { void uploadTransferReceipt(event.target.files?.[0]); event.target.value = ""; }} />
+              </label>
+              {receiptUrl ? <p className="text-xs text-copy-muted">Receipt attached</p> : null}
+            </section>
+          </section> : <p className="rounded-lg bg-brand-dim p-3 text-sm text-brand">Payment details are ready to submit with your campaign.</p>}
+          <Button type="button" disabled={!proofSubmitted && bankTransactionId.trim().length < 4} onClick={() => setPaymentDialogOpen(false)} className="w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover">
+            {proofSubmitted ? "Done" : "Save transfer details"}
+          </Button>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

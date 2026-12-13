@@ -615,9 +615,28 @@ export async function updateBrandCampaign(
       budgetSantim: true,
       cpmSantim: true,
       flatFeeSantim: true,
+      minViews: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
+      maxSubsPerDay: true,
       endsAt: true,
       requiresBioLink: true,
       bioLinkUrl: true,
+      ledgerEntries: {
+        where: { entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] } },
+        select: { id: true },
+        take: 1,
+      },
+      transferProofs: {
+        where: { status: { in: [ManualTransferProofStatus.SUBMITTED, ManualTransferProofStatus.NEEDS_CLARIFICATION] } },
+        select: { id: true },
+        take: 1,
+      },
+      walletTopUps: {
+        where: { status: { in: ["SUBMITTED", "NEEDS_CLARIFICATION"] } },
+        select: { id: true },
+        take: 1,
+      },
     },
   });
 
@@ -636,6 +655,17 @@ export async function updateBrandCampaign(
   const nextCpm = input.cpmSantim !== undefined ? input.cpmSantim : existing.cpmSantim;
   const nextFlatFee = input.flatFeeSantim ?? existing.flatFeeSantim;
   const nextEndsAt = input.endsAt ?? existing.endsAt;
+
+  // Prevent changing campaign price terms after a payment proof or wallet allocation exists.
+  const fundingInReview = existing.ledgerEntries.length > 0 || existing.transferProofs.length > 0 || existing.walletTopUps.length > 0;
+  const financialTermsChanged = nextBudget !== existing.budgetSantim || nextCpm !== existing.cpmSantim || nextFlatFee !== existing.flatFeeSantim ||
+    (input.minViews !== undefined && input.minViews !== existing.minViews) ||
+    (input.capPerPostSantim !== undefined && input.capPerPostSantim !== existing.capPerPostSantim) ||
+    (input.capPerCreatorSantim !== undefined && input.capPerCreatorSantim !== existing.capPerCreatorSantim) ||
+    (input.maxSubsPerDay !== undefined && input.maxSubsPerDay !== existing.maxSubsPerDay);
+  if (fundingInReview && financialTermsChanged) {
+    throw new BrandOperationError("Campaign budget and payout terms are locked while funding is being reviewed.", 409);
+  }
 
   validatePricingAndSchedule({
     budgetSantim: nextBudget,
@@ -920,7 +950,7 @@ export async function submitBrandTransferProof(
           transferProofs: {
             orderBy: { createdAt: "desc" },
             take: 1,
-            select: { id: true, status: true },
+            select: { id: true, status: true, bankTransactionId: true },
           },
         },
       });
@@ -942,18 +972,25 @@ export async function submitBrandTransferProof(
         throw new BrandOperationError("This campaign deposit is already verified.", 409);
       }
 
-      const duplicate = await transaction.manualTransferProof.findUnique({
-        where: { bankTransactionId: normalizedTxId },
-        select: { id: true, campaignId: true },
-      });
-      if (duplicate && duplicate.campaignId !== campaign.id) {
+      const latestProof = campaign.transferProofs[0] ?? null;
+      // Claim bank IDs across wallet top-ups and legacy campaign proofs.
+      const [claim, duplicate, duplicateTopUp] = await Promise.all([
+        transaction.bankTransactionClaim.findUnique({ where: { bankTransactionId: normalizedTxId } }),
+        transaction.manualTransferProof.findUnique({
+          where: { bankTransactionId: normalizedTxId },
+          select: { id: true, campaignId: true },
+        }),
+        transaction.brandWalletTopUp.findUnique({ where: { bankTransactionId: normalizedTxId }, select: { id: true } }),
+      ]);
+      if ((claim && latestProof?.bankTransactionId !== normalizedTxId) || duplicateTopUp) {
         throw new BrandOperationError(
-          "This bank transaction ID has already been submitted for another campaign.",
+          "This bank transaction ID has already been submitted.",
           409,
         );
       }
-
-      const latestProof = campaign.transferProofs[0] ?? null;
+      if (duplicate && duplicate.campaignId !== campaign.id) {
+        throw new BrandOperationError("This bank transaction ID has already been submitted for another campaign.", 409);
+      }
       if (latestProof && latestProof.status === ManualTransferProofStatus.VERIFIED) {
         throw new BrandOperationError("This transfer proof has already been verified.", 409);
       }
@@ -984,6 +1021,10 @@ export async function submitBrandTransferProof(
             ...data,
           },
         });
+
+      if (!claim) {
+        await transaction.bankTransactionClaim.create({ data: { bankTransactionId: normalizedTxId } });
+      }
 
       return {
         id: saved.id,

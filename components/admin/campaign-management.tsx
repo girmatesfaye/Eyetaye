@@ -46,6 +46,7 @@ type Campaign = {
   title: string;
   brief: string;
   assetsUrl: string | null;
+  exampleVideoUrl: string | null;
   coverImageUrl: string | null;
   type: CampaignType;
   status: CampaignStatus;
@@ -428,12 +429,15 @@ export function CampaignManagement({
     setError("");
     setNotice("");
     try {
-      await requestJson(`/api/admin/campaigns/${selected.id}/review`, "POST", {
+      const reviewResult = await requestJson(`/api/admin/campaigns/${selected.id}/review`, "POST", {
         status,
         explanation: reviewExplanation,
         rightsConfirmed: form.rightsConfirmed,
       });
-      const successMessage = `Campaign marked ${reviewLabel(status)}.`;
+      const published = (reviewResult as { campaign?: { status?: string } }).campaign?.status === "LIVE";
+      const successMessage = published
+        ? "Campaign approved and published. Creator alerts are queued."
+        : `Campaign marked ${reviewLabel(status)}.`;
       setNotice(successMessage);
       toast.success(successMessage);
       setReviewExplanation("");
@@ -469,7 +473,14 @@ export function CampaignManagement({
             }
           : {}),
       });
-      const successMessage = "Bank deposit verified and recorded in the ledger.";
+      let published = false;
+      if (selected.reviewStatus === "APPROVED") {
+        await requestJson(`/api/admin/campaigns/${selected.id}/publish`, "POST");
+        published = true;
+      }
+      const successMessage = published
+        ? "Payment verified and campaign published. Creator alerts are queued."
+        : "Bank deposit verified and recorded in the ledger.";
       setNotice(successMessage);
       toast.success(successMessage);
       await loadCampaigns();
@@ -539,6 +550,13 @@ export function CampaignManagement({
   const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
   const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
   const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
+  // Collapses verified funding into the campaign approval decision for the new manual transfer flow.
+  const canApproveAndLaunchInOneStep = Boolean(
+    trustedManualTransferEnabled &&
+    selected?.status === "DRAFT" &&
+    selected.reviewStatus === "SUBMITTED" &&
+    selected.depositVerified,
+  );
 
   const filteredCampaigns = campaigns.filter((campaign) => {
     if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
@@ -912,7 +930,29 @@ export function CampaignManagement({
             </div>
           )}
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-3">
+          {/* Keeps the creator-facing brief visible beside budget and rights without opening the edit form. */}
+          <section className="mt-5 grid gap-4 rounded-2xl border border-surface-border bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+            <section className="space-y-3">
+              <h3 className="text-base font-bold">What creators will see</h3>
+              <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">{selected.brief}</p>
+              <details className="rounded-xl border border-surface-border bg-base">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-brand">Assets and targeting</summary>
+                <section className="space-y-3 border-t border-surface-border p-3 text-sm">
+                  <p><strong>Platforms:</strong> {selected.platforms.join(", ") || "All platforms"}</p>
+                  <p><strong>Categories:</strong> {selected.categories.join(", ") || "Any"}</p>
+                  <p><strong>Languages:</strong> {selected.languages.join(", ") || "Any"}</p>
+                  <ul className="flex flex-wrap gap-3">{selected.assetsUrl ? <li><a className="text-brand underline" href={selected.assetsUrl} target="_blank" rel="noreferrer">Open brand assets</a></li> : null}{selected.exampleVideoUrl ? <li><a className="text-brand underline" href={selected.exampleVideoUrl} target="_blank" rel="noreferrer">Open example video</a></li> : null}{selected.coverImageUrl ? <li><a className="text-brand underline" href={selected.coverImageUrl} target="_blank" rel="noreferrer">Open cover image</a></li> : null}</ul>
+                </section>
+              </details>
+            </section>
+            <ul className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-1">
+              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Total budget</small><p className="mt-1 font-mono text-xl font-bold">{formatEtb(selected.budgetSantim)}</p></li>
+              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Payout rate</small><p className="mt-1 font-mono font-semibold">{selected.cpmSantim ? formatEtb(selected.cpmSantim) + " / 1k views" : formatEtb(selected.flatFeeSantim) + " / post"}</p></li>
+              <li className="rounded-xl bg-base p-3"><small className="text-copy-muted">Rights</small><p className="mt-1 font-semibold">{selected.rightsConfirmedAt ? "Confirmed" : "Needs confirmation"}</p></li>
+            </ul>
+          </section>
+
+          <div className={`mt-5 grid gap-4 ${canApproveAndLaunchInOneStep ? "lg:grid-cols-1" : "lg:grid-cols-3"}`}>
             {/* Step 1: Review */}
             {(() => {
               const reviewDone = selected.reviewStatus === "APPROVED";
@@ -988,7 +1028,7 @@ export function CampaignManagement({
             })()}
 
             {/* Step 2: Bank deposit */}
-            {(() => {
+            {!canApproveAndLaunchInOneStep && (() => {
               const depositDone = selected.depositVerified;
               const depositNeedsAction = !depositDone && selected.status === "DRAFT";
               return (
@@ -1189,7 +1229,7 @@ export function CampaignManagement({
             })()}
 
             {/* Step 3: Publishing */}
-            {(() => {
+            {!canApproveAndLaunchInOneStep && (() => {
               const isLive = selected.status === "LIVE";
               const readyToPublish =
                 selected.status === "DRAFT" &&

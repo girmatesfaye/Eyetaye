@@ -110,3 +110,11 @@ Whenever a new feature idea is proposed, follow these steps so the existing app 
   - Share-bonus UI appears on eligible clips.
   - Share-bonus API accepts and tracks qualified shares.
   - Settlement / bonus logic credits the additional earning cleanly via `LedgerEntry`.
+
+## 9. Trusted Manual Transfers & Reusable Brand Credit
+
+- `TRUSTED_MANUAL_TRANSFER_ENABLED` defaults to `"0"`.
+- When `"1"`, brands can submit unique bank transaction IDs and optional receipt proofs for reusable Brand Credit top-ups. Pending top-ups do not increase the spendable wallet balance.
+- Admins verify the bank payment and can review linked campaign content in the same queue. Verified funds become Brand Credit; a campaign launches only after content approval, rights confirmation, a future end date, and full budget allocation.
+- When `"0"`, new wallet top-up requests and submissions are disabled and the legacy campaign-specific transfer flow remains available.
+- Turning the setting off does not block admins from completing review of top-ups already submitted.

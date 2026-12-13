@@ -9,6 +9,7 @@ import { BrandWalletActivity } from "@/components/brand/brand-wallet-activity";
 import { BrandWalletWithdrawalForm } from "@/components/brand/brand-wallet-withdrawal-form";
 import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
+import { BrandWalletTopUpCard } from "@/components/brand/brand-wallet-top-up-card";
 
 export const instant = false;
 
@@ -95,6 +96,9 @@ export default async function BrandWalletPage() {
       </section>
 
       <BrandWalletWithdrawalForm availableSantim={balanceSantim} />
+
+      {/* Enables reusable bank top-ups when the trusted-transfer setting is active. */}
+      <BrandWalletTopUpCard />
 
       <BrandWalletActivity
         transactions={transactions.map((tx) => ({

@@ -1,5 +1,8 @@
 # Progress Tracker
 
+- **Brand wallet top-ups and one-pass campaign review (implemented):** Added additive Prisma models for auditable bank top-ups and global transaction ID claims, brand create/proof APIs, admin review/launch APIs, and an initial wallet top-up card. Added a final campaign review step that prepares a linked top-up request and an admin queue that presents payment proof beside campaign content. Added Feature Spec 22 and updated the wallet, campaign, admin, architecture, and setting docs. The two additive migrations are applied to the configured database; staging end-to-end verification remains.
+- **Inline campaign funding (implemented):** Review & Fund now auto-applies available Brand Credit, creates a linked bank request for only the shortfall, accepts bank transaction details and an optional receipt on the same step, and confirms campaign/payment submission in place. Staging end-to-end verification remains.
+
 Update this file whenever the current phase, active feature, or implementation state changes.
 
 ## Current Phase
