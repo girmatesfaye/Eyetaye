@@ -291,7 +291,8 @@ function SubmissionCard({
 }
 
 export function ModerationQueue() {
-  const [statusFilter, setStatusFilter] = useState<"PENDING_REVIEW" | "APPROVED">("PENDING_REVIEW");
+  // Default to approved clips so admins can post-moderate auto-approved submissions before settlement.
+  const [statusFilter, setStatusFilter] = useState<"PENDING_REVIEW" | "APPROVED">("APPROVED");
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
