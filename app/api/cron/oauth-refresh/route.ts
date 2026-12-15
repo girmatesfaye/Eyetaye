@@ -3,7 +3,6 @@ import { verifyCronAuth } from "@/lib/cron/auth";
 import { prisma } from "@/lib/prisma";
 import { runOAuthTokenRefresh } from "@/worker/jobs/oauth-refresh";
 
-export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const authError = verifyCronAuth(request);

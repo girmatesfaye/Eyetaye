@@ -3,7 +3,6 @@ import { verifyCronAuth } from "@/lib/cron/auth";
 import { prisma } from "@/lib/prisma";
 import { runSettleCampaign } from "@/worker/jobs/settlement";
 
-export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const authError = verifyCronAuth(request);
