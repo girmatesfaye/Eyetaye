@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
+import { verifyCronAuth } from "@/lib/cron/auth";
 import { runLiveSubmissionViewsSync } from "@/worker/jobs/live-views";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = request.headers.get("authorization");
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  const authError = verifyCronAuth(request);
+  if (authError) return authError;
 
   const updated = await runLiveSubmissionViewsSync();
   return NextResponse.json({ ok: true, updated });
 }
-
