@@ -189,19 +189,22 @@ export function BrandOverviewDashboard({
     <div className="space-y-8">
       <header className="flex flex-col gap-6 border-b border-surface-border pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-copy-primary">
+          <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">
+            Brand Workspace
+          </p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
             {brandName}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
-            Live database analytics across your campaigns: verified creator views, platform reach, and ETB budget utilization.
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-copy-secondary">
+            Live analytics across your campaigns: verified creator views, platform reach, and ETB budget utilization.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-4 rounded-2xl border border-surface-border bg-surface px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-surface-border bg-surface px-4 py-3">
             <svg
               viewBox="0 0 96 96"
-              className="size-16 shrink-0 -rotate-90"
+              className="size-12 shrink-0 -rotate-90"
               role="img"
               aria-label={`Budget utilization ${utilizationPct}%`}
             >
@@ -225,11 +228,13 @@ export function BrandOverviewDashboard({
               />
             </svg>
             <div>
-              <p className="text-xs font-medium text-copy-muted">Budget utilized</p>
-              <p className="font-mono text-xl font-bold tabular-nums text-copy-primary">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+                Budget utilized
+              </p>
+              <p className="font-mono text-lg font-bold tabular-nums text-copy-primary">
                 {utilizationPct}%
               </p>
-              <p className="font-mono text-xs text-copy-secondary tabular-nums">
+              <p className="font-mono text-[11px] text-copy-secondary tabular-nums">
                 {formatEtb(totals.spent)} / {formatEtb(fundingBase)}
               </p>
             </div>
@@ -237,7 +242,7 @@ export function BrandOverviewDashboard({
 
           <Button
             asChild
-            className="min-h-10 shrink-0 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+            className="h-10 shrink-0 rounded-xl bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-hover"
           >
             <Link href="/brand/campaigns/new">
               <Plus className="size-4" aria-hidden="true" />
@@ -246,6 +251,59 @@ export function BrandOverviewDashboard({
           </Button>
         </div>
       </header>
+
+      <section
+        aria-label="Key metrics"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-surface-border bg-border-subtle lg:grid-cols-4"
+      >
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Verified views
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {totals.views.toLocaleString("en-ET")}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary">
+            Across {campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Total spent
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {formatEtb(totals.spent)}
+          </p>
+          <p className="mt-1 font-mono text-xs text-copy-secondary tabular-nums">
+            of {formatEtb(fundingBase)} funded
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Live &amp; settling
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {campaigns.filter((c) => c.stage === "LIVE" || c.stage === "SETTLING").length}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary">
+            {campaigns.filter((c) => c.stage === "AWAITING_DEPOSIT" || c.stage === "SUBMITTED").length} awaiting review/deposit
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Active platforms
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {platformStats.length}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary">
+            {topClips.length} top performing clips
+          </p>
+        </div>
+      </section>
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-surface-border bg-surface p-6">

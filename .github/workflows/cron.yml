@@ -1,0 +1,33 @@
+name: Background Cron Jobs
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # live-views
+    - cron: "*/15 * * * *" # settlement
+    - cron: "0 * * * *"    # oauth-refresh & brand-refunds
+  workflow_dispatch:
+
+jobs:
+  trigger-crons:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger live-views
+        if: github.event.schedule == '*/10 * * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.APP_URL || 'https://klipet-girmas-projects-d11418f4.vercel.app' }}/api/cron/live-views"
+
+      - name: Trigger settlement
+        if: github.event.schedule == '*/15 * * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.APP_URL || 'https://klipet-girmas-projects-d11418f4.vercel.app' }}/api/cron/settlement"
+
+      - name: Trigger oauth-refresh & brand-refunds
+        if: github.event.schedule == '0 * * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.APP_URL || 'https://klipet-girmas-projects-d11418f4.vercel.app' }}/api/cron/oauth-refresh"
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.APP_URL || 'https://klipet-girmas-projects-d11418f4.vercel.app' }}/api/cron/brand-refunds"
+

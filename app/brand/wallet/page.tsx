@@ -43,12 +43,12 @@ export default async function BrandWalletPage() {
   const pendingRefundTotalSantim = pendingRefunds.reduce((sum, r) => sum + r.netSantim, 0);
 
   return (
-    <article className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <article className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-6">
         <section>
-          <p className="text-xs font-bold uppercase tracking-widest text-brand">Brand workspace</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">Brand workspace</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">Wallet</h1>
-          <p className="mt-1 max-w-xl text-sm leading-6 text-copy-secondary">
+          <p className="mt-1.5 max-w-xl text-sm leading-6 text-copy-secondary">
             Your campaign credit, bank transfers, and payout history in one place.
           </p>
         </section>

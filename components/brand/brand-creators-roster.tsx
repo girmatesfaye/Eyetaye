@@ -109,34 +109,34 @@ export function BrandCreatorsRoster({
     <div className="space-y-6">
       <section
         aria-label="Creator roster summary"
-        className="grid gap-3 sm:grid-cols-3"
+        className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-surface-border bg-border-subtle sm:grid-cols-3"
       >
-        <div className="rounded-2xl border border-surface-border bg-surface p-4">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-copy-muted">
+        <div className="bg-surface p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
             <span>Unique creators</span>
-            <Users className="size-4 text-brand" aria-hidden="true" />
+            <Users className="size-3.5 text-brand" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
             {formatNumber(data.summary.uniqueCreators)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-surface-border bg-surface p-4">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-copy-muted">
+        <div className="bg-surface p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
             <span>Total submissions</span>
-            <Film className="size-4 text-brand" aria-hidden="true" />
+            <Film className="size-3.5 text-brand" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
             {formatNumber(data.summary.totalSubmissions)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-surface-border bg-surface p-4">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-copy-muted">
+        <div className="bg-surface p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
             <span>Verified views</span>
-            <Eye className="size-4 text-brand" aria-hidden="true" />
+            <Eye className="size-3.5 text-brand" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
             {formatNumber(data.summary.verifiedViews)}
           </p>
         </div>

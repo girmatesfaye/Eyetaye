@@ -1,21 +1,3 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
-      "path": "/api/cron/live-views",
-      "schedule": "*/10 * * * *"
-    },
-    {
-      "path": "/api/cron/settlement",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/cron/oauth-refresh",
-      "schedule": "0 * * * *"
-    },
-    {
-      "path": "/api/cron/brand-refunds",
-      "schedule": "0 * * * *"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }
