@@ -426,6 +426,28 @@ export function BrandCampaignForm({
         setForm((previous) => ({ ...previous, id: campaignId }));
       }
       if (shouldSubmit && !isAdminMode) {
+        if (!payload.useBrandCredit) {
+          const checkoutRes = await fetch(
+            `/api/brand/campaigns/${encodeURIComponent(campaignId)}/checkout`,
+            { method: "POST" },
+          );
+          const checkoutJson = (await checkoutRes.json().catch(() => ({}))) as {
+            error?: string;
+            checkoutUrl?: string;
+          };
+          if (checkoutRes.ok && checkoutJson.checkoutUrl) {
+            window.location.assign(checkoutJson.checkoutUrl);
+            return;
+          }
+          toast.error(
+            checkoutJson.error ||
+              "Campaign saved as draft. Complete JamiDev payment on the campaign page to submit for review.",
+          );
+          router.push(`/brand/campaigns/${campaignId}`);
+          router.refresh();
+          return;
+        }
+
         const submitRes = await fetch(
           `/api/brand/campaigns/${encodeURIComponent(campaignId)}/submit`,
           {
@@ -1486,7 +1508,11 @@ export function BrandCampaignForm({
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}
-                  {submitLabel}
+                  {mode === "create" &&
+                  !isAdminMode &&
+                  !(useBrandCredit && walletBalanceSantim >= estimator.budgetSantim)
+                    ? "Pay & submit for review"
+                    : submitLabel}
                 </Button>
               )}
             </div>
@@ -1608,7 +1634,7 @@ export function BrandCampaignForm({
                 </p>
               ) : (
                 <p className="text-xs leading-5 text-copy-muted">
-                  1. Submit campaign for review. 2. Once approved, pay via JamiDev checkout on the campaign page to go live.
+                  1. Pay the exact campaign budget via JamiDev checkout (any excess is credited to your Brand Wallet). 2. Once paid, your campaign is submitted for admin review automatically.
                 </p>
               )}
             </section>

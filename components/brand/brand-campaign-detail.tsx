@@ -464,13 +464,17 @@ export function BrandCampaignDetail({
           </p>
 
           {jamiCheckoutEnabled &&
-        campaign.stage === "AWAITING_DEPOSIT" &&
+        (campaign.stage === "DRAFT" || campaign.stage === "AWAITING_DEPOSIT") &&
         !campaign.funding.depositVerified && (
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-dim/30 p-5">
             <div>
-              <p className="text-sm font-bold text-copy-primary">Ready to launch — payment required</p>
+              <p className="text-sm font-bold text-copy-primary">
+                {campaign.stage === "DRAFT"
+                  ? "Fund campaign to submit for review"
+                  : "Ready to launch — payment required"}
+              </p>
               <p className="mt-0.5 text-xs text-copy-secondary">
-                Complete your {formatEtb(campaign.funding.budgetSantim)} campaign payment via JamiDev checkout to go live.
+                Pay the exact {formatEtb(campaign.funding.budgetSantim)} campaign budget via JamiDev checkout. Any excess is credited to your Brand Wallet.
               </p>
             </div>
             <Button

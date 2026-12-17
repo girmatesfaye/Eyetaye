@@ -1,8 +1,15 @@
 // JamiDev webhook receiver for idempotent BRAND_DEPOSIT recording and automatic campaign publishing.
-import { CampaignReviewStatus, CampaignStatus, LedgerEntryType } from "@prisma/client";
+import {
+  BrandWalletTxType,
+  CampaignReviewStatus,
+  CampaignStatus,
+  LedgerEntryType,
+} from "@prisma/client";
 import { NextResponse } from "next/server";
+import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
 import { isJamiLiveToken, verifyJamiWebhookSignature } from "@/lib/payments/jami";
 import { prisma } from "@/lib/prisma";
+import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { enqueueTelegramCampaignBroadcast } from "@/lib/telegram/enqueue";
 
 interface JamiWebhookEvent {
@@ -83,6 +90,7 @@ export async function POST(request: Request) {
         brandId: true,
         status: true,
         reviewStatus: true,
+        platformFeePercent: true,
         rightsConfirmedAt: true,
         budgetSantim: true,
         depositRefCode: true,
@@ -95,7 +103,7 @@ export async function POST(request: Request) {
 
     if (
       typeof data?.amount === "number" &&
-      data.amount !== campaign.budgetSantim
+      data.amount < campaign.budgetSantim
     ) {
       return {
         duplicate: false,
@@ -103,6 +111,10 @@ export async function POST(request: Request) {
         publishedCampaignId: null as string | null,
       };
     }
+
+    const paidSantim =
+      typeof data?.amount === "number" ? data.amount : campaign.budgetSantim;
+    const excessSantim = Math.max(0, paidSantim - campaign.budgetSantim);
 
     const existingByRef = await tx.ledgerEntry.findUnique({
       where: { depositRefCode: campaign.depositRefCode },
@@ -125,6 +137,58 @@ export async function POST(request: Request) {
         note: `JamiDev checkout order ${orderId}`,
       },
     });
+
+    // If the brand paid more than the campaign budget, credit the excess to Brand Wallet.
+    if (excessSantim > 0) {
+      await tx.brandWalletTransaction.create({
+        data: {
+          brandId: campaign.brandId,
+          campaignId: campaign.id,
+          type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN,
+          amountSantim: excessSantim,
+          fundingMethod: "JAMI",
+          note: `Excess JamiDev payment from order ${orderId} credited to Brand Wallet`,
+        },
+      });
+      await tx.ledgerEntry.create({
+        data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
+          campaignId: campaign.id,
+          entryType: LedgerEntryType.BRAND_CREDIT,
+          amountSantim: excessSantim,
+          note: `Excess JamiDev payment from order ${orderId} credited to Brand Wallet`,
+        },
+      });
+    }
+
+    if (
+      campaign.status === CampaignStatus.DRAFT &&
+      campaign.reviewStatus === CampaignReviewStatus.DRAFT &&
+      campaign.rightsConfirmedAt
+    ) {
+      const liveFeePercent = await getBrandServiceFeePercent();
+      const feeDecision = resolveCampaignFeeOnLockEvent(
+        {
+          status: campaign.status,
+          reviewStatus: campaign.reviewStatus,
+          hasExistingFunding: true,
+          currentFeePercent: campaign.platformFeePercent,
+        },
+        liveFeePercent,
+      );
+      await tx.campaign.update({
+        where: { id: campaign.id },
+        data: {
+          reviewStatus: CampaignReviewStatus.SUBMITTED,
+          reviewNote: null,
+          ...(feeDecision.didLockNow
+            ? { platformFeePercent: feeDecision.platformFeePercent }
+            : {}),
+        },
+      });
+      return { duplicate: false, publishedCampaignId: null as string | null };
+    }
 
     if (
       campaign.status === CampaignStatus.DRAFT &&

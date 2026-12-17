@@ -1,4 +1,4 @@
-// Brand API endpoint to create a JamiDev checkout session for an approved, unfunded campaign.
+// Brand API endpoint to create a JamiDev checkout session for an unfunded draft campaign.
 import { CampaignReviewStatus, CampaignStatus, LedgerEntryType } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireBrandApi } from "@/lib/brand/http";
@@ -6,7 +6,7 @@ import { createJamiCheckoutSession } from "@/lib/payments/jami";
 import { prisma } from "@/lib/prisma";
 import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
 
-// Creates a JamiDev hosted checkout URL when JAMI_BRAND_CHECKOUT_ENABLED is "1" and the campaign is approved.
+// Creates a JamiDev hosted checkout URL when JAMI_BRAND_CHECKOUT_ENABLED is "1" and rights are confirmed.
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -56,12 +56,9 @@ export async function POST(
     );
   }
 
-  if (
-    campaign.reviewStatus !== CampaignReviewStatus.APPROVED ||
-    !campaign.rightsConfirmedAt
-  ) {
+  if (!campaign.rightsConfirmedAt) {
     return NextResponse.json(
-      { error: "Admin rights approval is required before paying online." },
+      { error: "Confirm content rights and ownership before paying online." },
       { status: 400 },
     );
   }
