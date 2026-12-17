@@ -1,10 +1,6 @@
-export const MIN_WITHDRAWAL_SANTIM = 20_000; // 200 ETB
-
 export interface CreatorWalletBalance {
   availableSantim: number;
   totalEarnedSantim: number;
-  totalPaidSantim: number;
-  pendingWithdrawalSantim: number;
 }
 
 export interface LedgerSumRow {
@@ -12,51 +8,24 @@ export interface LedgerSumRow {
   amountSantim: number;
 }
 
-export interface WithdrawalSumRow {
-  status: string;
-  amountSantim: number;
-}
-
 /**
- * Computes creator wallet balances from aggregated ledger and withdrawal rows
+ * Computes creator wallet balances from aggregated ledger rows
  * using integer santim arithmetic.
- *
- * `availableSantim = SUM(CREATOR_EARNING + PAYOUT_REVERSAL - abs(PAYOUT_DEBIT))`
  */
 export function computeCreatorWalletBalance(
   ledgerRows: readonly LedgerSumRow[],
-  withdrawalRows: readonly WithdrawalSumRow[],
 ): CreatorWalletBalance {
   let totalEarnedSantim = 0;
-  let reversalSantim = 0;
-  let payoutDebitAbsSantim = 0;
 
   for (const row of ledgerRows) {
     if (row.entryType === "CREATOR_EARNING") {
       totalEarnedSantim += row.amountSantim;
-    } else if (row.entryType === "PAYOUT_REVERSAL") {
-      reversalSantim += row.amountSantim;
-    } else if (row.entryType === "PAYOUT_DEBIT") {
-      payoutDebitAbsSantim += Math.abs(row.amountSantim);
-    }
-  }
-
-  let totalPaidSantim = 0;
-  let pendingWithdrawalSantim = 0;
-
-  for (const row of withdrawalRows) {
-    if (row.status === "PAID") {
-      totalPaidSantim += row.amountSantim;
-    } else if (row.status === "PENDING") {
-      pendingWithdrawalSantim += row.amountSantim;
     }
   }
 
   return {
-    availableSantim: totalEarnedSantim + reversalSantim - payoutDebitAbsSantim,
+    availableSantim: totalEarnedSantim,
     totalEarnedSantim,
-    totalPaidSantim,
-    pendingWithdrawalSantim,
   };
 }
 

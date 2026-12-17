@@ -2,7 +2,6 @@ import { z } from "zod";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "./options";
 
 export const profileUpdateSchema = z.object({
-  telebirrPhone: z.string().trim().max(64).nullable().optional(),
   languages: z.array(z.enum(CONTENT_LANGUAGES)).max(CONTENT_LANGUAGES.length).optional(),
   categories: z.array(z.enum(CREATOR_CATEGORIES)).max(CREATOR_CATEGORIES.length).optional(),
   alertsEnabled: z.boolean().optional(),

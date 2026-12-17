@@ -41,7 +41,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="Eyetaye">
       <EyetayeIcon className="size-10" />
-      <span className={cn("min-w-0 max-w-28 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", compact ? "max-w-0 opacity-0" : "max-w-28 opacity-100")}>
+      <span className={cn("min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-opacity duration-150 ease-out motion-reduce:transition-none", compact ? "w-0 opacity-0" : "max-w-28 opacity-100")}>
         <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">Eyetaye</span>
       </span>
     </Link>
@@ -60,7 +60,7 @@ function CreatorLinks({ mobile = false, collapsed = false, onNavigate }: { mobil
         aria-current={active ? "page" : undefined}
         title={collapsed ? label : undefined}
         className={cn(
-          "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-300",
+          "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ease-out",
           collapsed && "mx-auto w-11 justify-center px-0",
           active ? "bg-brand-dim text-brand" : "text-copy-secondary",
           "hover:bg-subtle hover:text-copy-primary",
@@ -68,7 +68,7 @@ function CreatorLinks({ mobile = false, collapsed = false, onNavigate }: { mobil
         )}
       >
         <Icon className="size-5 shrink-0" aria-hidden="true" />
-        <span className={cn("max-w-32 truncate overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", collapsed ? "max-w-0 opacity-0" : "max-w-32 opacity-100", mobile && "max-w-32 opacity-100")}>{label}</span>
+        <span className={cn("truncate overflow-hidden whitespace-nowrap transition-opacity duration-150 ease-out motion-reduce:transition-none", collapsed ? "w-0 opacity-0" : "max-w-32 opacity-100", mobile && "max-w-32 opacity-100")}>{label}</span>
       </Link>
     );
   });
@@ -107,14 +107,14 @@ function SecondaryMenu() {
 export function CreatorShell({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   return (
-    <div data-creator-shell className="min-h-screen bg-base text-copy-primary">
+    <div data-creator-shell className="min-h-dvh bg-base text-copy-primary">
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-surface-border bg-surface/95 px-4 backdrop-blur md:hidden">
         <BrandMark />
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <Sheet>
             <SheetTrigger asChild>
-              <Button type="button" variant="outline" size="icon" className="h-10 w-10 border-surface-border bg-surface" aria-label="Open menu" title="Open menu">
+              <Button type="button" variant="outline" size="icon" className="size-10 border-surface-border bg-surface" aria-label="Open menu" title="Open menu">
                 <Menu aria-hidden="true" />
               </Button>
             </SheetTrigger>
@@ -133,12 +133,12 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-surface-border bg-surface px-3 py-6 transition-[width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:flex", sidebarCollapsed ? "w-[4.5rem]" : "w-60")}>
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-surface-border bg-surface px-3 py-6 md:flex", sidebarCollapsed ? "w-[4.5rem]" : "w-60")}>
         <div className={cn("mb-4 flex", sidebarCollapsed ? "justify-center" : "justify-end")}>
           <button type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid size-9 place-items-center rounded-lg text-copy-muted transition-colors hover:bg-subtle hover:text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <span className="relative grid size-5 place-items-center" aria-hidden="true">
               <PanelLeft className="size-5" />
-              <ChevronLeft className={cn("absolute right-0 size-3 bg-surface transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed && "rotate-180")} />
+              <ChevronLeft className={cn("absolute right-0 size-3 bg-surface transition-transform duration-150 ease-out motion-reduce:transition-none", sidebarCollapsed && "rotate-180")} />
             </span>
           </button>
         </div>
@@ -169,7 +169,7 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className={cn("mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 pb-24 pt-6 transition-[margin] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 md:min-h-screen md:px-10 md:pb-10 md:pt-10", sidebarCollapsed ? "md:ml-[4.5rem]" : "md:ml-60")}>
+      <main className={cn("mx-auto min-h-[calc(100dvh-4rem)] max-w-6xl px-4 pb-24 pt-6 sm:px-6 md:min-h-dvh md:px-10 md:pb-10 md:pt-10", sidebarCollapsed ? "md:ml-[4.5rem]" : "md:ml-60")}>
         <TelegramConnectBanner />
         {children}
       </main>

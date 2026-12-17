@@ -5,8 +5,6 @@ import {
   CampaignReviewStatus,
   CampaignStatus,
   LedgerEntryType,
-  // Enum for tracking brand-submitted manual transfer proof statuses.
-  ManualTransferProofStatus,
   Prisma,
 } from "@prisma/client";
 import { z } from "zod";
@@ -16,18 +14,12 @@ import {
   resolveCampaignFeeOnLockEvent,
 } from "@/lib/campaigns/fee-lock";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
-import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
 import {
   campaignReferencesArraySchema,
   optionalBioLinkUrlSchema,
   resolveBioLinkPatch,
   resolveBioLinkState,
 } from "@/lib/campaigns/references";
-// Helpers for normalizing bank transaction IDs and validating supported Ethiopian transfer channels.
-import {
-  normalizeBankTransactionId,
-  TRANSFER_CHANNELS,
-} from "@/lib/brand/transfer-proof";
 import {
   canBrandEditCampaign,
   canBrandSubmitCampaign,
@@ -48,20 +40,6 @@ const optionalCoverUrlSchema = z
   .union([z.url({ protocol: /^https$/ }), z.literal("")])
   .nullable()
   .optional();
-
-// Validation schema for brand-submitted manual bank transfer proof details.
-export const submitBrandTransferProofSchema = z
-  .object({
-    channel: z.enum(TRANSFER_CHANNELS.map((item) => item.value) as [string, ...string[]]),
-    bankTransactionId: z
-      .string()
-      .trim()
-      .min(4, "Enter a valid bank transaction or FT reference ID.")
-      .max(80, "Transaction ID must be 80 characters or fewer."),
-    receiptUrl: optionalUrlSchema,
-    senderName: z.string().trim().max(120).nullable().optional(),
-  })
-  .strict();
 
 const brandCampaignFieldsSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters.").max(120),
@@ -495,25 +473,6 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
           depositRefCode: true,
         },
       },
-      // Fetch the most recent manual transfer proof submitted for this campaign.
-      transferProofs: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: {
-          id: true,
-          channel: true,
-          bankTransactionId: true,
-          receiptUrl: true,
-          senderName: true,
-          amountSantim: true,
-          status: true,
-          adminNote: true,
-          verificationMethod: true,
-          reviewedAt: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      },
     },
   });
 
@@ -521,8 +480,7 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     throw new BrandOperationError("Campaign not found.", 404);
   }
 
-  const { submissions, ledgerEntries, transferProofs, ...rest } = campaign;
-  const latestTransferProof = transferProofs[0] ?? null;
+  const { submissions, ledgerEntries, ...rest } = campaign;
   const financials = computeBrandCampaignFinancials(
     campaign.budgetSantim,
     campaign.depositRefCode,
@@ -551,30 +509,12 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     canEdit: canBrandEditCampaign(campaign.status, campaign.reviewStatus),
     canSubmit: canBrandSubmitCampaign(campaign.status, campaign.reviewStatus),
     publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
-    bankInstructions: getBankTransferInstructions(),
     funding: {
       depositRefCode: campaign.depositRefCode,
       budgetSantim: campaign.budgetSantim,
       verifiedFundingSantim: financials.verifiedFundingSantim,
       depositVerified: financials.depositVerified,
     },
-    // Latest manual transfer proof status and details for brand visibility.
-    transferProof: latestTransferProof
-      ? {
-        id: latestTransferProof.id,
-        channel: latestTransferProof.channel,
-        bankTransactionId: latestTransferProof.bankTransactionId,
-        receiptUrl: latestTransferProof.receiptUrl,
-        senderName: latestTransferProof.senderName,
-        amountSantim: latestTransferProof.amountSantim,
-        status: latestTransferProof.status,
-        adminNote: latestTransferProof.adminNote,
-        verificationMethod: latestTransferProof.verificationMethod,
-        reviewedAt: latestTransferProof.reviewedAt?.toISOString() ?? null,
-        createdAt: latestTransferProof.createdAt.toISOString(),
-        updatedAt: latestTransferProof.updatedAt.toISOString(),
-      }
-      : null,
     performance: {
       totalSubmissions: metrics.totalSubmissions,
       approvedSubmissions: metrics.approvedSubmissions,
@@ -627,16 +567,6 @@ export async function updateBrandCampaign(
         select: { id: true },
         take: 1,
       },
-      transferProofs: {
-        where: { status: { in: [ManualTransferProofStatus.SUBMITTED, ManualTransferProofStatus.NEEDS_CLARIFICATION] } },
-        select: { id: true },
-        take: 1,
-      },
-      walletTopUps: {
-        where: { status: { in: ["SUBMITTED", "NEEDS_CLARIFICATION"] } },
-        select: { id: true },
-        take: 1,
-      },
     },
   });
 
@@ -656,8 +586,8 @@ export async function updateBrandCampaign(
   const nextFlatFee = input.flatFeeSantim ?? existing.flatFeeSantim;
   const nextEndsAt = input.endsAt ?? existing.endsAt;
 
-  // Prevent changing campaign price terms after a payment proof or wallet allocation exists.
-  const fundingInReview = existing.ledgerEntries.length > 0 || existing.transferProofs.length > 0 || existing.walletTopUps.length > 0;
+  // Prevent changing campaign price terms after funding exists.
+  const fundingInReview = existing.ledgerEntries.length > 0;
   const financialTermsChanged = nextBudget !== existing.budgetSantim || nextCpm !== existing.cpmSantim || nextFlatFee !== existing.flatFeeSantim ||
     (input.minViews !== undefined && input.minViews !== existing.minViews) ||
     (input.capPerPostSantim !== undefined && input.capPerPostSantim !== existing.capPerPostSantim) ||
@@ -823,19 +753,6 @@ export async function submitBrandCampaign(
         select: { id: true },
         take: 1,
       },
-      transferProofs: {
-        where: {
-          status: {
-            in: [
-              ManualTransferProofStatus.SUBMITTED,
-              ManualTransferProofStatus.NEEDS_CLARIFICATION,
-              ManualTransferProofStatus.VERIFIED,
-            ],
-          },
-        },
-        select: { id: true },
-        take: 1,
-      },
     },
   });
 
@@ -875,10 +792,10 @@ export async function submitBrandCampaign(
     );
   }
 
-  // Require campaign funding or an active manual transfer proof before submitting for admin review.
-  if (existing.ledgerEntries.length === 0 && existing.transferProofs.length === 0) {
+  // Require campaign funding before submitting for admin review.
+  if (existing.ledgerEntries.length === 0) {
     throw new BrandOperationError(
-      "Fund this campaign or upload a manual transfer proof before submitting for review.",
+      "Fund this campaign before submitting for review.",
       400,
     );
   }
@@ -922,155 +839,5 @@ export async function submitBrandCampaign(
     ...updated,
     stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
   };
-}
-
-// Records or updates a brand's manual bank transfer proof with unique transaction ID enforcement.
-export async function submitBrandTransferProof(
-  userId: string,
-  campaignId: string,
-  input: z.infer<typeof submitBrandTransferProofSchema>,
-) {
-  const brandIds = await getAuthorizedBrandIds(userId);
-  if (brandIds.length === 0) {
-    throw new BrandOperationError("Campaign not found.", 404);
-  }
-
-  const normalizedTxId = normalizeBankTransactionId(input.bankTransactionId);
-  if (normalizedTxId.length < 4) {
-    throw new BrandOperationError("Enter a valid bank transaction or FT reference ID.", 400);
-  }
-
-  const normalizedReceiptUrl =
-    input.receiptUrl && input.receiptUrl.trim() ? input.receiptUrl.trim() : null;
-  const normalizedSenderName =
-    input.senderName && input.senderName.trim() ? input.senderName.trim() : null;
-
-  try {
-    return await prisma.$transaction(async (transaction) => {
-      const campaign = await transaction.campaign.findFirst({
-        where: {
-          id: campaignId,
-          brandId: { in: brandIds },
-        },
-        select: {
-          id: true,
-          brandId: true,
-          status: true,
-          budgetSantim: true,
-          depositRefCode: true,
-          ledgerEntries: {
-            where: {
-              entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
-            },
-            select: {
-              entryType: true,
-              amountSantim: true,
-              depositRefCode: true,
-            },
-          },
-          transferProofs: {
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            select: { id: true, status: true, bankTransactionId: true },
-          },
-        },
-      });
-
-      if (!campaign) {
-        throw new BrandOperationError("Campaign not found.", 404);
-      }
-      if (campaign.status !== CampaignStatus.DRAFT) {
-        throw new BrandOperationError("Transfer proofs can only be submitted for draft campaigns.", 409);
-      }
-
-      const financials = computeBrandCampaignFinancials(
-        campaign.budgetSantim,
-        campaign.depositRefCode,
-        campaign.ledgerEntries,
-        campaign.status,
-      );
-      if (financials.depositVerified) {
-        throw new BrandOperationError("This campaign deposit is already verified.", 409);
-      }
-
-      const latestProof = campaign.transferProofs[0] ?? null;
-      // Claim bank IDs across wallet top-ups and legacy campaign proofs.
-      const [claim, duplicate, duplicateTopUp] = await Promise.all([
-        transaction.bankTransactionClaim.findUnique({ where: { bankTransactionId: normalizedTxId } }),
-        transaction.manualTransferProof.findUnique({
-          where: { bankTransactionId: normalizedTxId },
-          select: { id: true, campaignId: true },
-        }),
-        transaction.brandWalletTopUp.findUnique({ where: { bankTransactionId: normalizedTxId }, select: { id: true } }),
-      ]);
-      if ((claim && latestProof?.bankTransactionId !== normalizedTxId) || duplicateTopUp) {
-        throw new BrandOperationError(
-          "This bank transaction ID has already been submitted.",
-          409,
-        );
-      }
-      if (duplicate && duplicate.campaignId !== campaign.id) {
-        throw new BrandOperationError("This bank transaction ID has already been submitted for another campaign.", 409);
-      }
-      if (latestProof && latestProof.status === ManualTransferProofStatus.VERIFIED) {
-        throw new BrandOperationError("This transfer proof has already been verified.", 409);
-      }
-
-      const data = {
-        channel: input.channel,
-        bankTransactionId: normalizedTxId,
-        receiptUrl: normalizedReceiptUrl,
-        senderName: normalizedSenderName,
-        amountSantim: campaign.budgetSantim,
-        status: ManualTransferProofStatus.SUBMITTED,
-        submittedById: userId,
-        adminNote: null,
-        verificationMethod: null,
-        reviewedById: null,
-        reviewedAt: null,
-      };
-
-      const saved = latestProof
-        ? await transaction.manualTransferProof.update({
-          where: { id: latestProof.id },
-          data,
-        })
-        : await transaction.manualTransferProof.create({
-          data: {
-            campaignId: campaign.id,
-            brandId: campaign.brandId,
-            ...data,
-          },
-        });
-
-      if (!claim) {
-        await transaction.bankTransactionClaim.create({ data: { bankTransactionId: normalizedTxId } });
-      }
-
-      return {
-        id: saved.id,
-        channel: saved.channel,
-        bankTransactionId: saved.bankTransactionId,
-        receiptUrl: saved.receiptUrl,
-        senderName: saved.senderName,
-        amountSantim: saved.amountSantim,
-        status: saved.status,
-        adminNote: saved.adminNote,
-        verificationMethod: saved.verificationMethod,
-        reviewedAt: saved.reviewedAt?.toISOString() ?? null,
-        createdAt: saved.createdAt.toISOString(),
-        updatedAt: saved.updatedAt.toISOString(),
-      };
-    });
-  } catch (error) {
-    if (error instanceof BrandOperationError) throw error;
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new BrandOperationError(
-        "This bank transaction ID has already been submitted for another campaign.",
-        409,
-      );
-    }
-    throw error;
-  }
 }
 

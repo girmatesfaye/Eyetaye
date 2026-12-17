@@ -160,6 +160,12 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
 
   const settlement = computeCampaignSettlement(campaign, settlementInputs);
 
+  const fundingMethod = campaign.walletTransactions.length > 0
+    ? "CREDIT"
+    : campaign.ledgerEntries[0]?.jamiSessionId
+      ? "JAMI"
+      : "BANK";
+
   const committed = await prisma.$transaction(async (tx) => {
     const settledAt = new Date();
     const lockResult = await tx.campaign.updateMany({
@@ -171,6 +177,9 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
         status: "CLOSED",
         spentSantim: settlement.totalSpentSantim,
         closedAt: settledAt,
+        ...(settlement.brandRefundSantim > 0
+          ? { leftoverResolution: "CREDITED_TO_WALLET" as const }
+          : {}),
       },
     });
 
@@ -241,6 +250,27 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
           note: "Unspent campaign budget returned to brand at close.",
         },
       });
+      await tx.brandWalletTransaction.create({
+        data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
+          campaignId: campaign.id,
+          type: "CREDIT_FROM_CAMPAIGN",
+          amountSantim: settlement.brandRefundSantim,
+          fundingMethod,
+          note: `Leftover budget auto-credited to Brand Credit from "${campaign.title}"`,
+        },
+      });
+      await tx.ledgerEntry.create({
+        data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
+          campaignId: campaign.id,
+          entryType: "BRAND_CREDIT",
+          amountSantim: settlement.brandRefundSantim,
+          note: `Brand Credit auto-issued from ${fundingMethod}-funded campaign leftover.`,
+        },
+      });
     }
 
     return true;
@@ -271,11 +301,6 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
   }
 
   if (settlement.brandRefundSantim > 0) {
-    const fundingMethod = campaign.walletTransactions.length > 0
-      ? "CREDIT"
-      : campaign.ledgerEntries[0]?.jamiSessionId
-        ? "JAMI"
-        : "BANK";
     await Promise.allSettled([
       notifyBrandLeftoverAvailable({
         brandId: campaign.brandId,

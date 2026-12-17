@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   BellRing,
+  Check,
   CheckCircle2,
   ExternalLink,
   ImageIcon,
@@ -100,6 +101,19 @@ export function BrandCampaignDetail({
   // Tracks loading state while creating a JamiDev online checkout session.
   const [startingCheckout, setStartingCheckout] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  async function copyText(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((current) => (current === key ? null : current));
+      }, 2000);
+    } catch {
+      toast.error("Unable to copy to clipboard.");
+    }
+  }
 
   // Starts a JamiDev hosted checkout session and redirects the brand to pay online.
   async function handleOnlineCheckout() {

@@ -11,7 +11,6 @@ export async function getCreatorProfile(userId: string) {
       id: true,
       email: true,
       passwordHash: true,
-      telebirrPhone: true,
       languages: true,
       categories: true,
       alertsEnabled: true,
@@ -35,7 +34,6 @@ export async function getCreatorProfile(userId: string) {
     id: user.id,
     email: user.email,
     emailRegistered: user.email !== null && user.passwordHash !== null,
-    telebirrPhone: user.telebirrPhone,
     languages: user.languages,
     categories: user.categories,
     alertsEnabled: user.alertsEnabled,
@@ -60,7 +58,6 @@ export async function updateCreatorProfile(
     where: { id: userId },
     data,
     select: {
-      telebirrPhone: true,
       languages: true,
       categories: true,
       alertsEnabled: true,

@@ -6,25 +6,17 @@ import {
   CampaignStatus,
   BrandWalletTxType,
   LedgerEntryType,
-  // Enum for manual transfer proof review states.
-  ManualTransferProofStatus,
   Prisma,
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
-// Helpers for bank receipt portal links and verification method validation.
-import { getBankTransferInstructions } from "@/lib/brand/bank-instructions";
 import {
   campaignReferencesArraySchema,
   optionalBioLinkUrlSchema,
   resolveBioLinkPatch,
   resolveBioLinkState,
 } from "@/lib/campaigns/references";
-import {
-  buildBankReceiptLookupUrl,
-  VERIFICATION_METHODS,
-} from "@/lib/brand/transfer-proof";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
@@ -83,22 +75,6 @@ export const reviewCampaignSchema = z.object({
   }
 });
 
-export const verifyDepositSchema = z.object({
-  depositRefCode: z.string().trim().min(4).max(40),
-  amountSantim: z.number().int().positive(),
-  // Optional verification method and proof ID when confirming a brand-submitted transfer proof.
-  verificationMethod: z
-    .enum(VERIFICATION_METHODS.map((item) => item.value) as [string, ...string[]])
-    .optional(),
-  proofId: z.string().min(1).optional(),
-}).strict();
-
-// Validation schema for admin clarification requests or rejections on a submitted transfer proof.
-export const reviewTransferProofSchema = z.object({
-  action: z.enum(["NEEDS_CLARIFICATION", "REJECTED"]),
-  adminNote: z.string().trim().min(3, "Please provide a clear reason for the brand.").max(500),
-}).strict();
-
 export class CampaignOperationError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -127,31 +103,12 @@ const adminCampaignInclude = {
     where: { entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] } },
     select: { entryType: true, depositRefCode: true, amountSantim: true },
   },
-  // Include the latest manual transfer proof for admin verification and audit display.
-  transferProofs: {
-    orderBy: { createdAt: "desc" },
-    take: 1,
-    include: {
-      reviewedBy: { select: { id: true, email: true } },
-    },
-  },
-  // Include the latest linked wallet top-up so Brand Credit-funded campaigns show their verified bank receipt.
-  walletTopUps: {
-    orderBy: { createdAt: "desc" },
-    take: 1,
-    include: {
-      reviewedBy: { select: { id: true, email: true } },
-    },
-  },
 } satisfies Prisma.CampaignInclude;
 
 type AdminCampaignRow = Prisma.CampaignGetPayload<{ include: typeof adminCampaignInclude }>;
 
-function serializeAdminCampaign({ brand, submittedBy, _count, references, ledgerEntries, transferProofs, walletTopUps, ...campaign }: AdminCampaignRow) {
+function serializeAdminCampaign({ brand, submittedBy, _count, references, ledgerEntries, ...campaign }: AdminCampaignRow) {
   const owner = brand.memberships[0]?.user ?? null;
-  const latestProof = transferProofs[0] ?? null;
-  const latestTopUp = walletTopUps[0] ?? null;
-  const receiverAccountNumber = getBankTransferInstructions().accountNumber;
   const hasDirectDeposit = ledgerEntries.some(
     (entry) =>
       entry.entryType === LedgerEntryType.BRAND_DEPOSIT &&
@@ -190,53 +147,6 @@ function serializeAdminCampaign({ brand, submittedBy, _count, references, ledger
       : hasDirectDeposit
         ? ("BANK_DEPOSIT" as const)
         : null,
-    // Serialized manual transfer proof with precomputed 1-click bank receipt lookup URL.
-    transferProof: latestProof
-      ? {
-          id: latestProof.id,
-          channel: latestProof.channel,
-          bankTransactionId: latestProof.bankTransactionId,
-          receiptUrl: latestProof.receiptUrl,
-          senderName: latestProof.senderName,
-          amountSantim: latestProof.amountSantim,
-          status: latestProof.status,
-          adminNote: latestProof.adminNote,
-          verificationMethod: latestProof.verificationMethod,
-          reviewedByEmail: latestProof.reviewedBy?.email ?? null,
-          reviewedAt: latestProof.reviewedAt?.toISOString() ?? null,
-          createdAt: latestProof.createdAt.toISOString(),
-          bankReceiptLookupUrl: buildBankReceiptLookupUrl(
-            latestProof.channel,
-            latestProof.bankTransactionId,
-            receiverAccountNumber,
-          ),
-        }
-      : null,
-    walletTopUp: latestTopUp
-      ? {
-          id: latestTopUp.id,
-          channel: latestTopUp.channel,
-          referenceCode: latestTopUp.referenceCode,
-          bankTransactionId: latestTopUp.bankTransactionId,
-          receiptUrl: latestTopUp.receiptUrl,
-          senderName: latestTopUp.senderName,
-          amountSantim: latestTopUp.amountSantim,
-          status: latestTopUp.status,
-          adminNote: latestTopUp.adminNote,
-          verificationMethod: latestTopUp.verificationMethod,
-          reviewedByEmail: latestTopUp.reviewedBy?.email ?? null,
-          reviewedAt: latestTopUp.reviewedAt?.toISOString() ?? null,
-          createdAt: latestTopUp.createdAt.toISOString(),
-          bankReceiptLookupUrl:
-            latestTopUp.channel && latestTopUp.bankTransactionId
-              ? buildBankReceiptLookupUrl(
-                  latestTopUp.channel,
-                  latestTopUp.bankTransactionId,
-                  receiverAccountNumber,
-                )
-              : null,
-        }
-      : null,
   };
 }
 
@@ -505,111 +415,6 @@ export async function reviewAdminCampaign(
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-export async function verifyAdminDeposit(
-  id: string,
-  input: z.infer<typeof verifyDepositSchema>,
-  adminId: string,
-) {
-  const liveFeePercent = await getBrandServiceFeePercent();
-  try {
-    return await prisma.$transaction(async (transaction) => {
-      const campaign = await transaction.campaign.findUnique({ where: { id } });
-      if (!campaign) throw new CampaignOperationError("Campaign not found.", 404);
-      if (campaign.status !== CampaignStatus.DRAFT) {
-        throw new CampaignOperationError("Deposits can only be verified for draft campaigns.", 409);
-      }
-      if (input.depositRefCode !== campaign.depositRefCode || input.amountSantim !== campaign.budgetSantim) {
-        throw new CampaignOperationError("The deposit reference and amount must match this campaign.", 400);
-      }
-
-      const existing = await transaction.ledgerEntry.findUnique({
-        where: { depositRefCode: input.depositRefCode },
-      });
-      if (existing) {
-        if (existing.campaignId === id && existing.amountSantim === input.amountSantim && existing.entryType === LedgerEntryType.BRAND_DEPOSIT) {
-          return { entry: existing, alreadyVerified: true };
-        }
-        throw new CampaignOperationError("This deposit reference has already been used.", 409);
-      }
-
-      const priorFunding = await transaction.ledgerEntry.findFirst({
-        where: {
-          campaignId: id,
-          entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
-        },
-        select: { id: true },
-      });
-
-      const feeDecision = resolveCampaignFeeOnLockEvent(
-        {
-          status: campaign.status,
-          reviewStatus: campaign.reviewStatus,
-          hasExistingFunding: Boolean(priorFunding),
-          currentFeePercent: campaign.platformFeePercent,
-        },
-        liveFeePercent,
-      );
-
-      if (feeDecision.didLockNow) {
-        await transaction.campaign.update({
-          where: { id },
-          data: { platformFeePercent: feeDecision.platformFeePercent },
-        });
-      }
-
-      // Mark any matching manual transfer proof as verified and attach its transaction ID to the ledger note.
-      const targetProof = input.proofId
-        ? await transaction.manualTransferProof.findFirst({
-            where: { id: input.proofId, campaignId: id },
-          })
-        : await transaction.manualTransferProof.findFirst({
-            where: {
-              campaignId: id,
-              status: { in: [ManualTransferProofStatus.SUBMITTED, ManualTransferProofStatus.NEEDS_CLARIFICATION] },
-            },
-            orderBy: { createdAt: "desc" },
-          });
-
-      const method = input.verificationMethod ?? "MANUAL_CHECK";
-      if (targetProof) {
-        await transaction.manualTransferProof.update({
-          where: { id: targetProof.id },
-          data: {
-            status: ManualTransferProofStatus.VERIFIED,
-            verificationMethod: method,
-            reviewedById: adminId,
-            reviewedAt: new Date(),
-            adminNote: null,
-          },
-        });
-      }
-
-      const note = targetProof
-        ? `Bank deposit verified by admin (${method}) for ${targetProof.channel} tx ${targetProof.bankTransactionId}.`
-        : "Bank deposit verified by an administrator.";
-
-      const entry = await transaction.ledgerEntry.create({
-        data: {
-          brandId: campaign.brandId,
-          actorId: adminId,
-          campaignId: id,
-          entryType: LedgerEntryType.BRAND_DEPOSIT,
-          amountSantim: input.amountSantim,
-          depositRefCode: input.depositRefCode,
-          note,
-        },
-      });
-      return { entry, alreadyVerified: false };
-    });
-  } catch (error) {
-    if (error instanceof CampaignOperationError) throw error;
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new CampaignOperationError("This deposit reference has already been used.", 409);
-    }
-    throw error;
-  }
-}
-
 export async function publishAdminCampaign(id: string) {
   const liveFeePercent = await getBrandServiceFeePercent();
   const campaign = await prisma.$transaction(async (transaction) => {
@@ -732,56 +537,5 @@ export async function closeAdminCampaign(id: string) {
       throw new CampaignOperationError("Campaign state changed. Reload and try again.", 409);
     }
     return { ...current, status: CampaignStatus.SETTLING };
-  });
-}
-
-// Updates the latest manual transfer proof status to NEEDS_CLARIFICATION or REJECTED with an admin note.
-export async function reviewAdminTransferProof(
-  campaignId: string,
-  input: z.infer<typeof reviewTransferProofSchema>,
-  adminId: string,
-) {
-  return prisma.$transaction(async (transaction) => {
-    const campaign = await transaction.campaign.findUnique({
-      where: { id: campaignId },
-      select: { id: true, status: true },
-    });
-    if (!campaign) throw new CampaignOperationError("Campaign not found.", 404);
-    if (campaign.status !== CampaignStatus.DRAFT) {
-      throw new CampaignOperationError("Transfer proofs can only be reviewed for draft campaigns.", 409);
-    }
-
-    const latestProof = await transaction.manualTransferProof.findFirst({
-      where: { campaignId },
-      orderBy: { createdAt: "desc" },
-    });
-    if (!latestProof) {
-      throw new CampaignOperationError("No transfer proof has been submitted for this campaign.", 404);
-    }
-    if (latestProof.status === ManualTransferProofStatus.VERIFIED) {
-      throw new CampaignOperationError("This transfer proof is already verified.", 409);
-    }
-
-    const nextStatus =
-      input.action === "REJECTED"
-        ? ManualTransferProofStatus.REJECTED
-        : ManualTransferProofStatus.NEEDS_CLARIFICATION;
-
-    const updated = await transaction.manualTransferProof.update({
-      where: { id: latestProof.id },
-      data: {
-        status: nextStatus,
-        adminNote: input.adminNote,
-        reviewedById: adminId,
-        reviewedAt: new Date(),
-      },
-    });
-
-    return {
-      id: updated.id,
-      status: updated.status,
-      adminNote: updated.adminNote,
-      reviewedAt: updated.reviewedAt?.toISOString() ?? null,
-    };
   });
 }

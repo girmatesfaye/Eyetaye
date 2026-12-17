@@ -1,4 +1,4 @@
-// Server-side creator wallet snapshot aggregating ledger balances, withdrawals, and live pending clip estimates.
+// Server-side creator wallet snapshot aggregating ledger earnings and live pending clip estimates.
 import "server-only";
 
 import { estimateSubmissionEarningsSantim } from "@/lib/campaigns/live-stats-math";
@@ -10,23 +10,11 @@ import {
 
 export interface WalletLedgerItem {
   id: string;
-  entryType: "CREATOR_EARNING" | "PAYOUT_DEBIT" | "PAYOUT_REVERSAL";
+  entryType: "CREATOR_EARNING";
   amountSantim: number;
   note: string | null;
   createdAt: string;
   campaign: { id: string; title: string } | null;
-  withdrawal: { id: string; status: string; providerRef: string | null } | null;
-}
-
-export interface WalletWithdrawalItem {
-  id: string;
-  amountSantim: number;
-  telebirrPhone: string;
-  status: "PENDING" | "PAID" | "FAILED";
-  providerRef: string | null;
-  failureReason: string | null;
-  createdAt: string;
-  processedAt: string | null;
 }
 
 export interface CreatorWalletSnapshot {
@@ -34,12 +22,10 @@ export interface CreatorWalletSnapshot {
   estimatedPendingSantim: number;
   activeApprovedClipsCount: number;
   profile: {
-    telebirrPhone: string | null;
     isBanned: boolean;
     publicHandle: string | null;
   };
   ledgerEntries: WalletLedgerItem[];
-  withdrawals: WalletWithdrawalItem[];
 }
 
 function formatPublicHandle(
@@ -56,12 +42,11 @@ function formatPublicHandle(
 export async function getCreatorWalletSnapshot(
   userId: string,
 ): Promise<CreatorWalletSnapshot | null> {
-  const [user, balances, ledgerEntries, withdrawals, activeSubmissions] = await Promise.all([
+  const [user, balances, ledgerEntries, activeSubmissions] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
-        telebirrPhone: true,
         isBanned: true,
         telegramUsername: true,
         socialAccounts: {
@@ -76,9 +61,7 @@ export async function getCreatorWalletSnapshot(
     prisma.ledgerEntry.findMany({
       where: {
         userId,
-        entryType: {
-          in: ["CREATOR_EARNING", "PAYOUT_DEBIT", "PAYOUT_REVERSAL"],
-        },
+        entryType: "CREATOR_EARNING",
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -89,22 +72,6 @@ export async function getCreatorWalletSnapshot(
         note: true,
         createdAt: true,
         campaign: { select: { id: true, title: true } },
-        withdrawal: { select: { id: true, status: true, providerRef: true } },
-      },
-    }),
-    prisma.withdrawalRequest.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: {
-        id: true,
-        amountSantim: true,
-        telebirrPhone: true,
-        status: true,
-        providerRef: true,
-        failureReason: true,
-        createdAt: true,
-        processedAt: true,
       },
     }),
     prisma.submission.findMany({
@@ -147,7 +114,6 @@ export async function getCreatorWalletSnapshot(
     estimatedPendingSantim,
     activeApprovedClipsCount: activeSubmissions.length,
     profile: {
-      telebirrPhone: user.telebirrPhone,
       isBanned: user.isBanned,
       publicHandle: formatPublicHandle(
         user.telegramUsername,
@@ -161,17 +127,6 @@ export async function getCreatorWalletSnapshot(
       note: entry.note,
       createdAt: entry.createdAt.toISOString(),
       campaign: entry.campaign,
-      withdrawal: entry.withdrawal,
-    })),
-    withdrawals: withdrawals.map((w) => ({
-      id: w.id,
-      amountSantim: w.amountSantim,
-      telebirrPhone: w.telebirrPhone,
-      status: w.status as WalletWithdrawalItem["status"],
-      providerRef: w.providerRef,
-      failureReason: w.failureReason,
-      createdAt: w.createdAt.toISOString(),
-      processedAt: w.processedAt ? w.processedAt.toISOString() : null,
     })),
   };
 }

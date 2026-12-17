@@ -1,12 +1,9 @@
 export const LEDGER_ENTRY_TYPES = [
   "BRAND_DEPOSIT",
   "BRAND_CREDIT",
-  "BRAND_WITHDRAWAL",
   "CREATOR_EARNING",
   "PLATFORM_FEE",
   "BRAND_REFUND",
-  "PAYOUT_DEBIT",
-  "PAYOUT_REVERSAL",
 ] as const;
 
 export type LedgerEntryTypeValue = (typeof LEDGER_ENTRY_TYPES)[number];
@@ -17,12 +14,10 @@ export interface ReconciliationEntryInput {
   entryType: string;
   amountSantim: number;
   brandId?: string | null;
-  brandRefundRequestId?: string | null;
   actorId?: string | null;
   campaignId: string | null;
   userId: string | null;
   submissionId: string | null;
-  withdrawalId: string | null;
   depositRefCode: string | null;
   note: string | null;
 }
@@ -37,10 +32,9 @@ export interface ReconciliationSummary {
   byType: LedgerTypeSummary[];
   totalCount: number;
   netLedgerSumSantim: number;
-  netBankBrandFlowSantim: number;
-  netTelebirrPayoutSantim: number;
+  brandDepositSantim: number;
   platformFeeSantim: number;
-  creatorLiabilitySantim: number;
+  creatorEarningSantim: number;
 }
 
 /**
@@ -84,20 +78,16 @@ export function summarizeLedgerEntries(
   }));
 
   const brandDeposit = totals.get("BRAND_DEPOSIT") ?? 0;
-  const brandWithdrawal = totals.get("BRAND_WITHDRAWAL") ?? 0;
   const creatorEarning = totals.get("CREATOR_EARNING") ?? 0;
   const platformFee = totals.get("PLATFORM_FEE") ?? 0;
-  const payoutDebit = totals.get("PAYOUT_DEBIT") ?? 0;
-  const payoutReversal = totals.get("PAYOUT_REVERSAL") ?? 0;
 
   return {
     byType,
     totalCount: entries.length,
     netLedgerSumSantim,
-    netBankBrandFlowSantim: brandDeposit + brandWithdrawal,
-    netTelebirrPayoutSantim: -(payoutDebit + payoutReversal),
+    brandDepositSantim: brandDeposit,
     platformFeeSantim: platformFee,
-    creatorLiabilitySantim: creatorEarning + payoutDebit + payoutReversal,
+    creatorEarningSantim: creatorEarning,
   };
 }
 
@@ -188,7 +178,7 @@ export function buildReconciliationCsv(params: {
   }
   lines.push("");
 
-  lines.push(csvRow(["Net Bank & Telebirr Totals"]));
+  lines.push(csvRow(["Ledger Totals"]));
   lines.push(csvRow(["metric", "amount_santim", "amount_etb"]));
   lines.push(
     csvRow([
@@ -199,16 +189,9 @@ export function buildReconciliationCsv(params: {
   );
   lines.push(
     csvRow([
-      "Net Brand Bank Flow (BRAND_DEPOSIT + BRAND_WITHDRAWAL)",
-      summary.netBankBrandFlowSantim,
-      formatSantimAsDecimalEtb(summary.netBankBrandFlowSantim),
-    ]),
-  );
-  lines.push(
-    csvRow([
-      "Net Telebirr Payouts Out (-(PAYOUT_DEBIT + PAYOUT_REVERSAL))",
-      summary.netTelebirrPayoutSantim,
-      formatSantimAsDecimalEtb(summary.netTelebirrPayoutSantim),
+      "Brand Deposits (BRAND_DEPOSIT)",
+      summary.brandDepositSantim,
+      formatSantimAsDecimalEtb(summary.brandDepositSantim),
     ]),
   );
   lines.push(
@@ -220,9 +203,9 @@ export function buildReconciliationCsv(params: {
   );
   lines.push(
     csvRow([
-      "Unwithdrawn Creator Liability (CREATOR_EARNING + PAYOUT_DEBIT + PAYOUT_REVERSAL)",
-      summary.creatorLiabilitySantim,
-      formatSantimAsDecimalEtb(summary.creatorLiabilitySantim),
+      "Creator Earnings (CREATOR_EARNING)",
+      summary.creatorEarningSantim,
+      formatSantimAsDecimalEtb(summary.creatorEarningSantim),
     ]),
   );
   lines.push("");
@@ -237,11 +220,9 @@ export function buildReconciliationCsv(params: {
       "amount_etb",
       "campaign_id",
       "brand_id",
-      "brand_refund_request_id",
       "actor_id",
       "user_id",
       "submission_id",
-      "withdrawal_id",
       "deposit_ref_code",
       "note",
     ]),
@@ -261,11 +242,9 @@ export function buildReconciliationCsv(params: {
         formatSantimAsDecimalEtb(entry.amountSantim),
         entry.campaignId,
         entry.brandId,
-        entry.brandRefundRequestId,
         entry.actorId,
         entry.userId,
         entry.submissionId,
-        entry.withdrawalId,
         entry.depositRefCode,
         entry.note,
       ]),

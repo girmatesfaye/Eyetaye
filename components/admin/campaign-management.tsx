@@ -205,8 +205,6 @@ export function CampaignManagement({
         setCampaigns([response.campaign]);
         setSelectedId(response.campaign.id);
         setForm(formFromCampaign(response.campaign));
-        setDepositReference(response.campaign.depositRefCode);
-        setDepositAmountEtb(formatEtbInput(response.campaign.budgetSantim));
         setError("");
         return;
       }
@@ -237,8 +235,6 @@ export function CampaignManagement({
           setCampaigns([result.campaign]);
           setSelectedId(result.campaign.id);
           setForm(formFromCampaign(result.campaign));
-          setDepositReference(result.campaign.depositRefCode);
-          setDepositAmountEtb(formatEtbInput(result.campaign.budgetSantim));
         } else {
           const result = rawResult as { campaigns?: Campaign[]; brands?: BrandOption[] };
           setCampaigns(result.campaigns ?? []);

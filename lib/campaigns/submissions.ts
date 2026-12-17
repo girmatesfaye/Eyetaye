@@ -86,7 +86,7 @@ export async function runSubmissionPreflight(input: {
   const [user, campaign, accounts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: input.userId },
-      select: { isBanned: true, telebirrPhone: true, role: true },
+      select: { isBanned: true, role: true },
     }),
     prisma.campaign.findUnique({
       where: { id: input.campaignId },
@@ -123,15 +123,13 @@ export async function runSubmissionPreflight(input: {
     : undefined;
 
   let eligibilityPassed = false;
-  let eligibilityDetail = "Link a matching social account and add your Telebirr number to submit.";
+  let eligibilityDetail = "Link a matching social account to submit.";
   let stats: Awaited<ReturnType<(typeof socialStatsClients)[SocialPlatform]["fetchPostStats"]>> | null = null;
 
   if (!user || user.role !== "CREATOR") {
     eligibilityDetail = "Creator account required.";
   } else if (user.isBanned) {
     eligibilityDetail = "This creator account is banned from submitting clips.";
-  } else if (!user.telebirrPhone) {
-    eligibilityDetail = "Add a Telebirr phone number in your profile first.";
   } else if (!parsed) {
     eligibilityDetail = "Enter a valid post URL to verify social account ownership.";
   } else if (!matchingAccount) {
@@ -226,7 +224,7 @@ export async function createClipSubmission(input: {
   const [user, account, campaign] = await Promise.all([
     prisma.user.findUnique({
       where: { id: input.userId },
-      select: { isBanned: true, telebirrPhone: true, role: true },
+      select: { isBanned: true, role: true },
     }),
     prisma.socialAccount.findFirst({
       where: {
@@ -244,7 +242,6 @@ export async function createClipSubmission(input: {
 
   if (!user || user.role !== "CREATOR") throw new SubmissionError("Creator access required.", 403);
   if (user.isBanned) throw new SubmissionError("This creator account cannot submit clips.", 403);
-  if (!user.telebirrPhone) throw new SubmissionError("Add a Telebirr phone number to your profile before submitting.", 403);
   if (!account) throw new SubmissionError("Connect and select an active account for this platform.", 403);
   if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= new Date()) {
     throw new SubmissionError("This campaign is no longer accepting submissions.", 409);
@@ -282,7 +279,7 @@ export async function createClipSubmission(input: {
   try {
     const created = await prisma.$transaction(async (transaction) => {
       const [currentUser, currentAccount, campaign, duplicate] = await Promise.all([
-        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telebirrPhone: true, telegramChatId: true } }),
+        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telegramChatId: true } }),
         transaction.socialAccount.findFirst({ where: { id: account.id, userId: input.userId, platform, isActive: true }, select: { id: true } }),
         transaction.campaign.findUnique({
           where: { id: input.campaignId },
@@ -293,7 +290,6 @@ export async function createClipSubmission(input: {
 
       if (!currentUser || currentUser.role !== "CREATOR") throw new SubmissionError("Creator access required.", 403);
       if (currentUser.isBanned) throw new SubmissionError("This creator account cannot submit clips.", 403);
-      if (!currentUser.telebirrPhone) throw new SubmissionError("Add a Telebirr phone number to your profile before submitting.", 403);
       if (!currentAccount) throw new SubmissionError("Connect and select an active account for this platform.", 403);
       if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= now) {
         throw new SubmissionError("This campaign is no longer accepting submissions.", 409);

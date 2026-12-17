@@ -99,7 +99,7 @@
   --landing-band-card: var(--brand-slate);
   --landing-band-card-border: rgba(242, 232, 207, 0.16);
   --landing-rail-bg: var(--brand-slate);
-  --radius: 0.75rem;
+  --radius: 0.3rem;
 }
 
 .dark {
@@ -145,7 +145,12 @@
     @apply font-sans;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-heading);
   }
 }

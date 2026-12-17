@@ -66,43 +66,15 @@ enum SubmissionStatus {
 enum LedgerEntryType {
   BRAND_DEPOSIT
   BRAND_CREDIT
-  BRAND_WITHDRAWAL
   CREATOR_EARNING
   PLATFORM_FEE
   BRAND_REFUND
-  PAYOUT_DEBIT
-  PAYOUT_REVERSAL
-}
-
-enum WithdrawalStatus {
-  PENDING
-  PAID
-  FAILED
-}
-
-enum BrandRefundStatus {
-  PENDING
-  PAID
-  CANCELLED
 }
 
 enum BrandWalletTxType {
-  BANK_TOP_UP
   CREDIT_FROM_CAMPAIGN
   DEBIT_TO_CAMPAIGN
-  DEBIT_REFUND_PAYOUT
   AUTO_CREDIT_14D
-  CREDIT_REFUND_REVERSAL
-}
-
-// Statuses for an externally funded Brand Credit top-up.
-enum BrandWalletTopUpStatus {
-  AWAITING_TRANSFER
-  SUBMITTED
-  NEEDS_CLARIFICATION
-  VERIFIED
-  REJECTED
-  CANCELLED
 }
 
 enum BrandLeftoverResolution {
@@ -123,14 +95,6 @@ enum AppealStatus {
   OVERRULED
 }
 
-// Tracks the lifecycle state of a brand-submitted manual bank transfer proof.
-enum ManualTransferProofStatus {
-  SUBMITTED
-  NEEDS_CLARIFICATION
-  VERIFIED
-  REJECTED
-}
-
 model User {
   id                      String                   @id @default(cuid())
   email                   String?                  @unique
@@ -141,7 +105,6 @@ model User {
   onboardingCompletedAt   DateTime?
   telegramChatId          String?                  @unique
   telegramUsername        String?
-  telebirrPhone           String?
   role                    UserRole                 @default(CREATOR)
   languages               String[]                 @default([])
   categories              String[]                 @default([])
@@ -160,10 +123,6 @@ model User {
   socialAccounts          SocialAccount[]
   submissions             Submission[]
   ledgerEntries           LedgerEntry[]
-  withdrawalRequests      WithdrawalRequest[]      @relation("WithdrawalRequester")
-  processedWithdrawals    WithdrawalRequest[]      @relation("WithdrawalProcessor")
-  requestedBrandRefunds   BrandRefundRequest[]     @relation("BrandRefundRequester")
-  processedBrandRefunds   BrandRefundRequest[]     @relation("BrandRefundProcessor")
   telegramDeliveries      TelegramDelivery[]
   appeals                 Appeal[]                 @relation("AppealUser")
   resolvedAppeals         Appeal[]                 @relation("AppealResolver")
@@ -172,11 +131,6 @@ model User {
   submittedCampaigns      Campaign[]               @relation("CampaignSubmitter")
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
-  // Relations for manual transfer proofs submitted by brand users and reviewed by admins.
-  submittedTransferProofs ManualTransferProof[]    @relation("TransferProofSubmitter")
-  reviewedTransferProofs  ManualTransferProof[]    @relation("TransferProofReviewer")
-  requestedBrandTopUps    BrandWalletTopUp[]       @relation("BrandWalletTopUpRequester")
-  reviewedBrandTopUps     BrandWalletTopUp[]       @relation("BrandWalletTopUpReviewer")
 
   @@index([referredByUserId])
 }
@@ -195,10 +149,6 @@ model Brand {
   campaigns          Campaign[]
   ledgerEntries      LedgerEntry[]
   walletTransactions BrandWalletTransaction[]
-  refundRequests     BrandRefundRequest[]
-  // Manual bank transfer proofs submitted under this brand workspace.
-  transferProofs     ManualTransferProof[]
-  walletTopUps       BrandWalletTopUp[]
 }
 
 model BrandMembership {
@@ -282,11 +232,7 @@ model Campaign {
   submissions         Submission[]
   ledgerEntries       LedgerEntry[]
   walletTransactions  BrandWalletTransaction[]
-  refundRequests      BrandRefundRequest[]
   telegramDeliveries  TelegramDelivery[]
-  // Manual bank transfer proofs submitted to fund this campaign.
-  transferProofs      ManualTransferProof[]
-  walletTopUps        BrandWalletTopUp[]
   references          CampaignReference[]
 
   @@index([brandId, status])
@@ -339,81 +285,29 @@ model Submission {
 }
 
 model LedgerEntry {
-  id                   String              @id @default(cuid())
-  brandId              String?
-  brandRefundRequestId String?
-  actorId              String?
-  campaignId           String?
-  userId               String?
-  submissionId         String?
-  withdrawalId         String?
-  depositRefCode       String?             @unique
+  id             String          @id @default(cuid())
+  brandId        String?
+  actorId        String?
+  campaignId     String?
+  userId         String?
+  submissionId   String?
+  depositRefCode String?         @unique
   // JamiDev checkout session and unique order IDs for idempotent webhook settlement.
-  jamiSessionId        String?
-  jamiOrderId          String?             @unique
-  entryType            LedgerEntryType
-  amountSantim         Int
-  note                 String?
-  createdAt            DateTime            @default(now())
-  brand                Brand?              @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  brandRefundRequest   BrandRefundRequest? @relation(fields: [brandRefundRequestId], references: [id], onDelete: Restrict)
-  campaign             Campaign?           @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  user                 User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
-  submission           Submission?         @relation(fields: [submissionId], references: [id], onDelete: Restrict)
-  withdrawal           WithdrawalRequest?  @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  jamiSessionId  String?
+  jamiOrderId    String?         @unique
+  entryType      LedgerEntryType
+  amountSantim   Int
+  note           String?
+  createdAt      DateTime        @default(now())
+  brand          Brand?          @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  campaign       Campaign?       @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submission     Submission?     @relation(fields: [submissionId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([brandId])
-  @@index([brandRefundRequestId])
   @@index([campaignId])
   @@index([entryType])
-}
-
-// Stores brand-submitted manual transfer proofs with unique bank transaction IDs for trusted admin verification.
-model ManualTransferProof {
-  id                 String                    @id @default(cuid())
-  campaignId         String
-  brandId            String
-  submittedById      String?
-  channel            String
-  bankTransactionId  String                    @unique
-  receiptUrl         String?
-  senderName         String?
-  amountSantim       Int
-  status             ManualTransferProofStatus @default(SUBMITTED)
-  adminNote          String?
-  verificationMethod String?
-  reviewedById       String?
-  reviewedAt         DateTime?
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
-  campaign           Campaign                  @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  brand              Brand                     @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  submittedBy        User?                     @relation("TransferProofSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
-  reviewedBy         User?                     @relation("TransferProofReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-
-  @@index([campaignId, createdAt])
-  @@index([brandId])
-  @@index([status])
-}
-
-model WithdrawalRequest {
-  id            String           @id @default(cuid())
-  userId        String
-  amountSantim  Int
-  telebirrPhone String
-  status        WithdrawalStatus @default(PENDING)
-  providerRef   String?
-  failureReason String?
-  processedById String?
-  createdAt     DateTime         @default(now())
-  processedAt   DateTime?
-  user          User             @relation("WithdrawalRequester", fields: [userId], references: [id], onDelete: Restrict)
-  processedBy   User?            @relation("WithdrawalProcessor", fields: [processedById], references: [id], onDelete: Restrict)
-  ledgerEntries LedgerEntry[]
-
-  @@index([userId, status])
-  @@index([processedById])
 }
 
 model TelegramDelivery {
@@ -506,7 +400,7 @@ model ReferralReward {
   @@index([referrerUserId])
 }
 
-// Tracks immutable brand credit wallet transactions for leftover campaign budgets, rollovers, and cashouts.
+// Tracks immutable brand credit wallet transactions for leftover campaign budgets and rollovers.
 model BrandWalletTransaction {
   id            String            @id @default(cuid())
   brandId       String
@@ -516,80 +410,10 @@ model BrandWalletTransaction {
   fundingMethod String?
   note          String?
   actorId       String?
-  topUpId       String?           @unique
   createdAt     DateTime          @default(now())
   brand         Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
   campaign      Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  topUp         BrandWalletTopUp? @relation(fields: [topUpId], references: [id], onDelete: Restrict)
 
   @@index([brandId, createdAt])
   @@index([campaignId])
-}
-
-// Stores pending bank top-ups separately from spendable immutable wallet transactions.
-model BrandWalletTopUp {
-  id                 String                 @id @default(cuid())
-  brandId            String
-  campaignId         String?
-  requestedById      String
-  amountSantim       Int
-  referenceCode      String                 @unique
-  bankTransactionId  String?                @unique
-  channel            String?
-  receiptUrl         String?
-  senderName         String?
-  status             BrandWalletTopUpStatus @default(AWAITING_TRANSFER)
-  adminNote          String?
-  verificationMethod String?
-  reviewedById       String?
-  reviewedAt         DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
-  brand              Brand                  @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  campaign           Campaign?              @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  requestedBy        User                   @relation("BrandWalletTopUpRequester", fields: [requestedById], references: [id], onDelete: Restrict)
-  reviewedBy         User?                  @relation("BrandWalletTopUpReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
-  walletTransaction  BrandWalletTransaction?
-
-  @@index([brandId, status, createdAt])
-  @@index([campaignId, status])
-}
-
-// Globally claims bank transaction IDs across top-ups and legacy campaign proofs.
-model BankTransactionClaim {
-  bankTransactionId String   @id
-  createdAt          DateTime @default(now())
-}
-
-// Tracks brand cash refund requests from ended campaigns with Jami 7% fee deduction and admin manual payout audit.
-model BrandRefundRequest {
-  id                String            @id @default(cuid())
-  brandId           String
-  campaignId        String?
-  fundingMethod     String
-  grossSantim       Int
-  feeSantim         Int
-  netSantim         Int
-  bankName          String
-  accountNumber     String
-  accountHolderName String
-  status            BrandRefundStatus @default(PENDING)
-  adminNote         String?
-  providerRef       String?
-  requestedById     String?
-  processedById     String?
-  processedAt       DateTime?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-  ledgerEntries     LedgerEntry[]
-  brand             Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  campaign          Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  requestedBy       User?             @relation("BrandRefundRequester", fields: [requestedById], references: [id], onDelete: Restrict)
-  processedBy       User?             @relation("BrandRefundProcessor", fields: [processedById], references: [id], onDelete: Restrict)
-
-  @@index([status, createdAt])
-  @@index([brandId, createdAt])
-  @@index([campaignId])
-  @@index([requestedById])
-  @@index([processedById])
 }

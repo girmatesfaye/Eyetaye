@@ -682,16 +682,9 @@ export function BrandCampaignForm({
               </div>
 
               <section className="space-y-3">
-                <header>
-                  <h3 className="text-sm font-semibold text-copy-primary">Campaign media</h3>
-                  <p className="mt-1 text-xs text-copy-muted">
-                    Share useful files and examples. These are optional and can be added later.
-                  </p>
-                </header>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Brand assets"
-                    hint="One downloadable file or shared folder, such as logos or a product kit. Max 50 MB. Use Reference materials for separate web links."
                   >
                     <div className="flex items-center gap-2">
                       <Input
@@ -724,7 +717,6 @@ export function BrandCampaignForm({
 
                   <Field
                     label="Example video (optional)"
-                    hint="One public video showing the style creators should follow."
                   >
                     <Input
                       type="url"
@@ -737,7 +729,6 @@ export function BrandCampaignForm({
 
                   <Field
                     label="Cover image (optional)"
-                    hint="Image shown on the campaign card. Upload PNG, JPG, WebP, or GIF up to 5 MB, or paste a link."
                   >
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
@@ -989,7 +980,7 @@ export function BrandCampaignForm({
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Do" hint="One clear instruction per line. Up to 10 rules, 200 characters each.">
+                <Field label="Do" >
                   <Textarea
                     rows={4}
                     maxLength={2200}
@@ -999,7 +990,7 @@ export function BrandCampaignForm({
                     className="rounded-xl bg-base"
                   />
                 </Field>
-                <Field label="Don't" hint="List anything creators must avoid.">
+                <Field label="Don't" >
                   <Textarea
                     rows={4}
                     maxLength={2200}
@@ -1082,9 +1073,7 @@ export function BrandCampaignForm({
                     <span className="font-semibold text-copy-primary">
                       Ask creators to add a link in bio
                     </span>
-                    <p className="text-xs text-copy-muted">
-                      Creators will be asked to place your HTTPS URL in their profile bio during the campaign (checked during manual review).
-                    </p>
+
                   </div>
                 </label>
 
@@ -1113,9 +1102,6 @@ export function BrandCampaignForm({
                     <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-copy-muted">
                       <Link2 className="size-3.5 text-brand" aria-hidden="true" />
                       Reference materials ({form.references.length}/{MAX_CAMPAIGN_REFERENCES})
-                    </p>
-                    <p className="mt-0.5 text-xs text-copy-secondary">
-                      Add up to 10 ordered HTTPS links creators should review, such as product pages, scripts, or inspiration. Use Campaign media for downloadable files or one example video.
                     </p>
                   </div>
                   <Button
@@ -1511,7 +1497,6 @@ export function BrandCampaignForm({
         <aside className="space-y-6 lg:sticky lg:top-6">
           <header className="space-y-1">
             <h2 className="text-base font-bold text-copy-primary">Creator preview</h2>
-            <p className="text-sm text-copy-secondary">Updates as you edit. It becomes public after the campaign and payment are approved.</p>
           </header>
           <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface">
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand">
