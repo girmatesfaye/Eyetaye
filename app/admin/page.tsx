@@ -42,9 +42,6 @@ async function AdminOverviewContent() {
     closedCampaigns,
     pendingModerations,
     openAppeals,
-    pendingWithdrawals,
-    pendingBrandRefunds,
-    unclaimedBrandLeftovers,
     recentSubmissions,
     recentLedger,
   ] = await Promise.all([
@@ -55,42 +52,6 @@ async function AdminOverviewContent() {
     prisma.campaign.count({ where: { status: "CLOSED" } }),
     prisma.submission.count({ where: { status: "PENDING_REVIEW" } }),
     prisma.appeal.count({ where: { status: "OPEN" } }),
-    prisma.withdrawalRequest.aggregate({
-      where: { status: "PENDING" },
-      _count: { _all: true },
-      _sum: { amountSantim: true },
-    }),
-    prisma.brandRefundRequest.aggregate({
-      where: { status: "PENDING" },
-      _count: { _all: true },
-      _sum: { netSantim: true },
-    }),
-    prisma.campaign.findMany({
-      where: {
-        status: "CLOSED",
-        refundRequests: { none: { status: { in: ["PENDING", "PAID"] } } },
-        walletTransactions: {
-          none: { type: { in: ["CREDIT_FROM_CAMPAIGN", "AUTO_CREDIT_14D"] } },
-        },
-        ledgerEntries: { some: { entryType: "BRAND_REFUND" } },
-      },
-      orderBy: { closedAt: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        title: true,
-        closedAt: true,
-        brand: { select: { name: true } },
-        ledgerEntries: {
-          where: { entryType: { in: ["BRAND_REFUND", "BRAND_DEPOSIT"] } },
-          select: { entryType: true, amountSantim: true, jamiSessionId: true },
-        },
-        walletTransactions: {
-          where: { type: "DEBIT_TO_CAMPAIGN" },
-          select: { id: true },
-        },
-      },
-    }),
     prisma.submission.findMany({
       where: { submittedAt: { gte: thirtyDaysAgo } },
       select: { submittedAt: true, status: true },
@@ -148,32 +109,6 @@ async function AdminOverviewContent() {
         pendingCampaignReviews,
         pendingModerations,
         openAppeals,
-        pendingWithdrawalCount: pendingWithdrawals._count._all,
-        pendingWithdrawalSantim: pendingWithdrawals._sum.amountSantim ?? 0,
-        pendingBrandRefundCount: pendingBrandRefunds._count._all,
-        pendingBrandRefundSantim: pendingBrandRefunds._sum.netSantim ?? 0,
-        unclaimedBrandLeftovers: unclaimedBrandLeftovers
-          .map((campaign) => {
-            const amountSantim = Math.abs(
-              campaign.ledgerEntries
-                .filter((entry) => entry.entryType === "BRAND_REFUND")
-                .reduce((sum, entry) => sum + entry.amountSantim, 0),
-            );
-            const deposit = campaign.ledgerEntries.find((entry) => entry.entryType === "BRAND_DEPOSIT");
-            return {
-              id: campaign.id,
-              title: campaign.title,
-              brandName: campaign.brand.name,
-              amountSantim,
-              fundingMethod: campaign.walletTransactions.length > 0
-                ? "CREDIT"
-                : deposit?.jamiSessionId
-                  ? "JAMI"
-                  : "BANK",
-              closedAt: campaign.closedAt?.toISOString() ?? null,
-            };
-          })
-          .filter((campaign) => campaign.amountSantim > 0),
         lifecycle: {
           draft: draftCampaigns,
           live: liveCampaigns,

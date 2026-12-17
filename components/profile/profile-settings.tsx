@@ -9,7 +9,6 @@ import {
   Check,
   ExternalLink,
   LoaderCircle,
-  Phone,
   Save,
   Send,
   ShieldCheck,
@@ -17,7 +16,6 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { CreatorLeaderboard } from "@/components/profile/creator-leaderboard";
 import type { CreatorLeaderboardSummary } from "@/lib/profile/leaderboard-math";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "@/lib/profile/options";
@@ -34,7 +32,6 @@ type CreatorProfile = {
   id: string;
   email: string | null;
   emailRegistered: boolean;
-  telebirrPhone: string | null;
   languages: string[];
   categories: string[];
   alertsEnabled: boolean;
@@ -164,7 +161,6 @@ export function ProfileSettings({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          telebirrPhone: profile.telebirrPhone ?? "",
           languages: profile.languages,
           categories: profile.categories,
           alertsEnabled: profile.alertsEnabled,
@@ -254,16 +250,6 @@ export function ProfileSettings({
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
                 Creator profile
               </span>
-              {profile.telebirrPhone ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-on-brand">
-                  <Check className="size-3" aria-hidden="true" />
-                  Telebirr ready
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-3 py-1 text-xs font-semibold text-amber-100">
-                  Add Telebirr to withdraw
-                </span>
-              )}
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-on-brand">
                 {activeSocials.length}/3 socials linked
               </span>
@@ -274,8 +260,8 @@ export function ProfileSettings({
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-white/80">
               {profile.email && profile.email !== displayIdentity
-                ? `${profile.email} · Manage payouts, linked channels, and campaign matching.`
-                : "Manage your Telebirr payout number, linked social channels, and campaign matching."}
+                ? `${profile.email} · Manage linked channels, alerts, and campaign matching.`
+                : "Manage your linked social channels, alerts, and campaign matching."}
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -470,58 +456,24 @@ export function ProfileSettings({
             </div>
           </section>
 
-          {/* Payout & Telegram Row */}
-          <div className="grid gap-6 sm:grid-cols-2">
-            <section
-              id="telebirr"
-              aria-labelledby="payout-heading"
-              className="rounded-2xl border border-border-subtle bg-surface p-6"
-            >
+          {/* Telegram Alerts */}
+          <section
+            aria-labelledby="telegram-heading"
+            className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-6"
+          >
+            <div>
               <div className="flex items-center gap-2">
-                <Phone className="size-4 text-brand" aria-hidden="true" />
-                <h2 id="payout-heading" className="text-base font-bold text-copy-primary">
-                  Telebirr payout number
+                <Send className="size-4 text-brand" aria-hidden="true" />
+                <h2 id="telegram-heading" className="text-base font-bold text-copy-primary">
+                  Telegram alerts
                 </h2>
               </div>
               <p className="mt-1.5 text-xs text-copy-secondary">
-                Used for creator withdrawals and shown only to payout admins.
+                {profile.telegram.connected
+                  ? `Connected${profile.telegram.username ? ` as @${profile.telegram.username}` : ""}. Receive instant clip review and campaign updates.`
+                  : "Connect Telegram for instant campaign drops and clip approvals."}
               </p>
-              <label htmlFor="telebirr-phone" className="mt-4 block text-xs font-semibold text-copy-primary">
-                Mobile number
-              </label>
-              <Input
-                id="telebirr-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="+251912345678 or 0912345678"
-                value={profile.telebirrPhone ?? ""}
-                onChange={(event) => updateProfile("telebirrPhone", event.target.value)}
-                className="mt-1.5 h-11 border-surface-border bg-base"
-                aria-describedby="telebirr-help"
-              />
-              {/* <p id="telebirr-help" className="mt-2 text-[11px] text-copy-muted">
-                Ethiopian numbers starting with 09, 07, +2519, or +2517.
-              </p> */}
-            </section>
-
-            <section
-              aria-labelledby="telegram-heading"
-              className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-6"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <Send className="size-4 text-brand" aria-hidden="true" />
-                  <h2 id="telegram-heading" className="text-base font-bold text-copy-primary">
-                    Telegram alerts
-                  </h2>
-                </div>
-                <p className="mt-1.5 text-xs text-copy-secondary">
-                  {profile.telegram.connected
-                    ? `Connected${profile.telegram.username ? ` as @${profile.telegram.username}` : ""}. Receive instant clip review and payout updates.`
-                    : "Connect Telegram for instant campaign drops, clip approvals, and payout receipts."}
-                </p>
-              </div>
+            </div>
 
               <div className="mt-5">
                 {profile.telegram.connected ? (
@@ -546,7 +498,6 @@ export function ProfileSettings({
                 )}
               </div>
             </section>
-          </div>
 
           {/* Campaign Matching Preferences */}
           <section
@@ -638,7 +589,7 @@ export function ProfileSettings({
 
           <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-copy-muted">
-              Changes to your Telebirr number and matching preferences take effect immediately after saving.
+              Changes to your matching preferences take effect immediately after saving.
             </p>
             <Button
               type="submit"

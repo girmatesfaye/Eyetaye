@@ -79,8 +79,8 @@ const questions = [
     answer: "Eyetaye checks performance through supported social platform APIs. Screenshot-based view claims are not used for payouts.",
   },
   {
-    question: "How do withdrawals work?",
-    answer: "Available earnings can be requested for Telebirr withdrawal once your balance reaches 200 ETB.",
+    question: "How does campaign settlement work?",
+    answer: "Approved clip earnings are calculated from verified views and recorded in your Wallet when a campaign closes.",
   },
 ];
 
@@ -178,7 +178,7 @@ export function LandingPage() {
           <h2>Your effort deserves a clear count.</h2>
           <p>Campaigns show their requirements and earning terms up front. Eyetaye verifies eligible views through supported platform data, then settles approved earnings when a campaign closes.</p>
           <div className={styles.trustFacts}>
-            <div><strong>200 ETB</strong><span>minimum available balance for a Telebirr withdrawal request</span></div>
+            <div><strong>ETB ledger</strong><span>settled earnings recorded clearly when campaigns close</span></div>
             <div><strong>No screenshots</strong><span>view claims are checked against supported platform APIs</span></div>
           </div>
         </div>

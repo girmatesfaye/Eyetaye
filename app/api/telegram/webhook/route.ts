@@ -126,34 +126,16 @@ export async function POST(request: Request) {
   }
 
   if (command === "/earnings") {
-    const [creatorEarnings, payoutDebits, payoutReversals, paidWithdrawals] = await Promise.all([
-      prisma.ledgerEntry.aggregate({
-        where: { userId: user.id, entryType: "CREATOR_EARNING" },
-        _sum: { amountSantim: true },
-      }),
-      prisma.ledgerEntry.aggregate({
-        where: { userId: user.id, entryType: "PAYOUT_DEBIT" },
-        _sum: { amountSantim: true },
-      }),
-      prisma.ledgerEntry.aggregate({
-        where: { userId: user.id, entryType: "PAYOUT_REVERSAL" },
-        _sum: { amountSantim: true },
-      }),
-      prisma.withdrawalRequest.aggregate({
-        where: { userId: user.id, status: "PAID" },
-        _sum: { amountSantim: true },
-      }),
-    ]);
+    const creatorEarnings = await prisma.ledgerEntry.aggregate({
+      where: { userId: user.id, entryType: "CREATOR_EARNING" },
+      _sum: { amountSantim: true },
+    });
 
-    const available =
-      (creatorEarnings._sum.amountSantim ?? 0) +
-      (payoutDebits._sum.amountSantim ?? 0) +
-      (payoutReversals._sum.amountSantim ?? 0);
-    const totalPaid = paidWithdrawals._sum.amountSantim ?? 0;
+    const totalEarned = Math.max(0, creatorEarnings._sum.amountSantim ?? 0);
 
     await sendTelegramMessage(
       chatId,
-      `Available Balance: ${formatEtb(Math.max(0, available))}\nTotal Paid: ${formatEtb(totalPaid)}`,
+      `Total Earnings: ${formatEtb(totalEarned)}`,
       [
         { text: "Open Wallet", url: `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/wallet` },
         { text: "Clip Status", callback_data: "/status" },
@@ -214,7 +196,7 @@ export async function POST(request: Request) {
   if (command === "/help") {
     await sendTelegramMessage(
       chatId,
-      "<b>Eyetaye Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check available balance & payouts\n/status — View your recent clip statuses\n/alerts — Toggle campaign alerts on/off\n/stop — Pause campaign alerts",
+      "<b>Eyetaye Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check your total earnings\n/status — View your recent clip statuses\n/alerts — Toggle campaign alerts on/off\n/stop — Pause campaign alerts",
       getQuickActionButtons(),
     );
     return NextResponse.json({ ok: true });

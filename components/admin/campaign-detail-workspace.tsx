@@ -17,19 +17,23 @@ import {
   Pencil,
   Send,
   Sparkles,
-  WalletCards,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  formatTransferChannelLabel,
-  isSafeHttpUrl,
-  VERIFICATION_METHODS,
-} from "@/lib/brand/transfer-proof";
-import { cn, formatEtb, formatEtbInput } from "@/lib/utils";
+import { cn, formatEtb } from "@/lib/utils";
+
+function isSafeHttpUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
 
 export type AdminCampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
 export type AdminReviewStatus = "DRAFT" | "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
@@ -118,9 +122,7 @@ export type AdminCampaignDetail = {
   submitter: AdminPerson | null;
   submissionCount: number;
   depositVerified: boolean;
-  fundingSource?: "BRAND_CREDIT" | "BANK_DEPOSIT" | null;
-  transferProof?: AdminTransferProof | null;
-  walletTopUp?: AdminWalletTopUpAudit | null;
+  fundingSource?: "BRAND_CREDIT" | "JAMI_CHECKOUT" | null;
 };
 
 const PLATFORM_LABELS: Record<AdminSocialPlatform, string> = {
@@ -159,12 +161,6 @@ function formatPayoutSummary(campaign: AdminCampaignDetail) {
   return parts.length > 0 ? parts.join(" + ") : formatEtb(0);
 }
 
-function formatVerificationMethod(method: string | null | undefined) {
-  if (!method) return null;
-  const match = VERIFICATION_METHODS.find((item) => item.value === method);
-  return match ? match.label : method.replaceAll("_", " ");
-}
-
 function getStageSummary(campaign: AdminCampaignDetail) {
   if (campaign.status === "LIVE") {
     return { label: "Live", tone: "bg-state-success text-white border-transparent" };
@@ -201,7 +197,6 @@ function FieldLabel({ label, children }: { label: string; children: ReactNode })
 
 export function CampaignDetailWorkspace({
   campaign,
-  trustedManualTransferEnabled,
   isStandalonePage,
   busy,
   rightsConfirmed,
@@ -209,18 +204,6 @@ export function CampaignDetailWorkspace({
   reviewExplanation,
   onReviewExplanationChange,
   onReview,
-  depositReference,
-  onDepositReferenceChange,
-  depositAmountEtb,
-  onDepositAmountEtbChange,
-  depositMatched,
-  onDepositMatchedChange,
-  verificationMethod,
-  onVerificationMethodChange,
-  proofReviewNote,
-  onProofReviewNoteChange,
-  onVerifyDeposit,
-  onReviewTransferProof,
   onPublish,
   onCloseCampaign,
   onSaveLiveSettings,
@@ -229,7 +212,6 @@ export function CampaignDetailWorkspace({
   onCopyReport,
 }: {
   campaign: AdminCampaignDetail;
-  trustedManualTransferEnabled: boolean;
   isStandalonePage: boolean;
   busy: boolean;
   rightsConfirmed: boolean;
@@ -237,18 +219,6 @@ export function CampaignDetailWorkspace({
   reviewExplanation: string;
   onReviewExplanationChange: (value: string) => void;
   onReview: (status: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED") => Promise<void>;
-  depositReference: string;
-  onDepositReferenceChange: (value: string) => void;
-  depositAmountEtb: string;
-  onDepositAmountEtbChange: (value: string) => void;
-  depositMatched: boolean;
-  onDepositMatchedChange: (value: boolean) => void;
-  verificationMethod: string;
-  onVerificationMethodChange: (value: string) => void;
-  proofReviewNote: string;
-  onProofReviewNoteChange: (value: string) => void;
-  onVerifyDeposit: () => Promise<void>;
-  onReviewTransferProof: (action: "NEEDS_CLARIFICATION" | "REJECTED") => Promise<void>;
   onPublish: () => Promise<void>;
   onCloseCampaign: () => Promise<void>;
   onSaveLiveSettings: (input: { endsAt: string; isFeatured: boolean }) => Promise<void>;
@@ -256,7 +226,6 @@ export function CampaignDetailWorkspace({
   onClosePanel?: () => void;
   onCopyReport: (token: string) => Promise<void>;
 }) {
-  const [copiedTx, setCopiedTx] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [draftEndsAt, setDraftEndsAt] = useState<string | null>(null);
   const [draftFeatured, setDraftFeatured] = useState<boolean | null>(null);
@@ -296,7 +265,7 @@ export function CampaignDetailWorkspace({
   const reviewNeedsAction = campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED";
   const depositNeedsAction = campaign.status === "DRAFT" && !campaign.depositVerified;
   const canApproveAndLaunchInOneStep = Boolean(
-    trustedManualTransferEnabled && reviewNeedsAction && campaign.depositVerified,
+    reviewNeedsAction && campaign.depositVerified,
   );
   const readyToPublish =
     campaign.status === "DRAFT" &&
@@ -307,21 +276,9 @@ export function CampaignDetailWorkspace({
   const dosRules = campaign.dosRules ?? [];
   const dontsRules = campaign.dontsRules ?? [];
   const references = campaign.references ?? [];
-  const activeProof = campaign.transferProof;
-  const walletTopUp = campaign.walletTopUp;
   const hasAnyResources = Boolean(
     campaign.assetsUrl || campaign.exampleVideoUrl || coverUrl || references.length > 0,
   );
-
-  async function copyTransactionId(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedTx(true);
-      window.setTimeout(() => setCopiedTx(false), 1800);
-    } catch {
-      // Clipboard unavailable
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -506,9 +463,7 @@ export function CampaignDetailWorkspace({
             <p className="truncate text-xs text-copy-muted tabular-nums">
               {campaign.depositVerified
                 ? `${formatEtb(campaign.budgetSantim)} verified`
-                : activeProof?.status === "NEEDS_CLARIFICATION"
-                  ? "Clarification requested"
-                  : "Pending verification"}
+                : "Awaiting JamiDev checkout"}
             </p>
           </div>
         </div>
@@ -974,189 +929,6 @@ export function CampaignDetailWorkspace({
             </section>
           )}
 
-          {depositNeedsAction && (
-            <section className="rounded-2xl border border-brand/40 bg-surface p-5 space-y-4">
-              <div>
-                <h2 className="text-base font-bold text-copy-primary">Verify payment</h2>
-                <p className="mt-1 text-xs text-copy-muted">
-                  Confirm the bank transfer matches {formatEtb(campaign.budgetSantim)}.
-                </p>
-              </div>
-
-              {trustedManualTransferEnabled ? (
-                activeProof ? (
-                  <div className="space-y-3 rounded-xl border border-border-subtle bg-base p-3.5 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-copy-primary">
-                        {formatTransferChannelLabel(activeProof.channel)}
-                      </span>
-                      <Badge variant="outline" className="text-[11px]">
-                        {activeProof.status.replaceAll("_", " ")}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-copy-muted">Transaction ID</p>
-                        <p className="mt-0.5 font-semibold text-copy-primary tabular-nums">
-                          {activeProof.bankTransactionId}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void copyTransactionId(activeProof.bankTransactionId)}
-                      >
-                        {copiedTx ? <Check className="size-3.5" /> : <Clipboard className="size-3.5" />}
-                        {copiedTx ? "Copied" : "Copy"}
-                      </Button>
-                    </div>
-
-                    {activeProof.senderName && (
-                      <div>
-                        <p className="text-copy-muted">Sender name</p>
-                        <p className="mt-0.5 font-semibold text-copy-primary">
-                          {activeProof.senderName}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {activeProof.bankReceiptLookupUrl && (
-                        <Button asChild type="button" variant="outline" size="sm">
-                          <a
-                            href={activeProof.bankReceiptLookupUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <ExternalLink className="size-3.5" aria-hidden="true" />
-                            Verify on bank portal
-                          </a>
-                        </Button>
-                      )}
-                      {isSafeHttpUrl(activeProof.receiptUrl) && (
-                        <Button asChild type="button" variant="outline" size="sm">
-                          <a
-                            href={activeProof.receiptUrl!}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <ExternalLink className="size-3.5" aria-hidden="true" />
-                            Open receipt
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="rounded-xl border border-border-subtle bg-base p-3 text-xs text-copy-muted">
-                    No bank transfer proof submitted by the brand yet.
-                  </p>
-                )
-              ) : (
-                <FieldLabel label="Campaign deposit reference">
-                  <Input
-                    className="mt-1"
-                    value={depositReference || campaign.depositRefCode}
-                    onChange={(event) => onDepositReferenceChange(event.target.value)}
-                  />
-                </FieldLabel>
-              )}
-
-              <FieldLabel label="Confirmed bank amount (ETB)">
-                <Input
-                  className="mt-1"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={depositAmountEtb || formatEtbInput(campaign.budgetSantim)}
-                  onChange={(event) => onDepositAmountEtbChange(event.target.value)}
-                />
-              </FieldLabel>
-
-              {trustedManualTransferEnabled && (
-                <FieldLabel label="Verification method">
-                  <select
-                    className={selectClass}
-                    value={verificationMethod}
-                    onChange={(event) => onVerificationMethodChange(event.target.value)}
-                  >
-                    {VERIFICATION_METHODS.map((method) => (
-                      <option key={method.value} value={method.value}>
-                        {method.label}
-                      </option>
-                    ))}
-                  </select>
-                </FieldLabel>
-              )}
-
-              <label className="flex cursor-pointer items-start gap-2 text-xs text-copy-secondary">
-                <input
-                  className="mt-0.5 size-4 accent-brand"
-                  type="checkbox"
-                  checked={depositMatched}
-                  onChange={(event) => onDepositMatchedChange(event.target.checked)}
-                />
-                Transfer amount and details are confirmed.
-              </label>
-
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => void onVerifyDeposit()}
-                disabled={busy || !depositMatched}
-              >
-                {busy ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <WalletCards className="size-4" aria-hidden="true" />
-                )}
-                {reviewApproved ? "Verify payment & publish" : "Verify payment"}
-              </Button>
-
-              {trustedManualTransferEnabled &&
-                activeProof &&
-                activeProof.status !== "VERIFIED" && (
-                  <details className="border-t border-border-subtle pt-3">
-                    <summary className="cursor-pointer text-xs font-semibold text-copy-secondary hover:text-copy-primary">
-                      Issue with this transfer proof?
-                    </summary>
-                    <div className="mt-3 space-y-2.5">
-                      <FieldLabel label="Reason for brand">
-                        <Input
-                          className="mt-1"
-                          placeholder="e.g. Receipt unclear or amount short by 500 ETB"
-                          value={proofReviewNote}
-                          onChange={(event) => onProofReviewNoteChange(event.target.value)}
-                        />
-                      </FieldLabel>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void onReviewTransferProof("NEEDS_CLARIFICATION")}
-                        >
-                          Request clarification
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void onReviewTransferProof("REJECTED")}
-                        >
-                          Reject proof
-                        </Button>
-                      </div>
-                    </div>
-                  </details>
-                )}
-            </section>
-          )}
-
           {readyToPublish && (
             <section className="rounded-2xl border border-brand/40 bg-surface p-5 space-y-4">
               <div>
@@ -1297,80 +1069,10 @@ export function CampaignDetailWorkspace({
                   <span className="font-semibold text-copy-primary">
                     {campaign.fundingSource === "BRAND_CREDIT"
                       ? "Funded via Brand Credit"
-                      : "Bank deposit verified"}
+                      : "Funded via JamiDev checkout"}
                   </span>
                   <CheckCircle2 className="size-4 text-state-success" aria-hidden="true" />
                 </div>
-
-                {walletTopUp && (
-                  <div className="space-y-1 text-copy-secondary">
-                    <p>
-                      {walletTopUp.channel
-                        ? formatTransferChannelLabel(walletTopUp.channel)
-                        : "Bank transfer"}
-                      {walletTopUp.bankTransactionId ? ` · ${walletTopUp.bankTransactionId}` : ""}
-                    </p>
-                    {formatVerificationMethod(walletTopUp.verificationMethod) && (
-                      <p className="text-copy-muted">
-                        Verified via {formatVerificationMethod(walletTopUp.verificationMethod)}
-                        {walletTopUp.reviewedByEmail ? ` (${walletTopUp.reviewedByEmail})` : ""}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-3 pt-1">
-                      {walletTopUp.bankReceiptLookupUrl && (
-                        <a
-                          href={walletTopUp.bankReceiptLookupUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-brand hover:underline dark:text-brand-soft"
-                        >
-                          <ExternalLink className="size-3.5" aria-hidden="true" />
-                          Bank portal
-                        </a>
-                      )}
-                      {isSafeHttpUrl(walletTopUp.receiptUrl) && (
-                        <a
-                          href={walletTopUp.receiptUrl!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-brand hover:underline dark:text-brand-soft"
-                        >
-                          <ExternalLink className="size-3.5" aria-hidden="true" />
-                          View receipt
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {!walletTopUp && activeProof && (
-                  <div className="space-y-1 text-copy-secondary">
-                    <p>
-                      {formatTransferChannelLabel(activeProof.channel)} ·{" "}
-                      {activeProof.bankTransactionId}
-                    </p>
-                    {formatVerificationMethod(activeProof.verificationMethod) && (
-                      <p className="text-copy-muted">
-                        Verified via {formatVerificationMethod(activeProof.verificationMethod)}
-                      </p>
-                    )}
-                    {isSafeHttpUrl(activeProof.receiptUrl) && (
-                      <a
-                        href={activeProof.receiptUrl!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 pt-1 font-semibold text-brand hover:underline dark:text-brand-soft"
-                      >
-                        <ExternalLink className="size-3.5" aria-hidden="true" />
-                        View receipt
-                      </a>
-                    )}
-                  </div>
-                )}
-
-                {!walletTopUp && !activeProof && !trustedManualTransferEnabled && (
-                  <p className="text-copy-muted">Reference {campaign.depositRefCode}</p>
-                )}
               </div>
             )}
           </section>

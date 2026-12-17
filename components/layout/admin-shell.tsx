@@ -10,10 +10,7 @@ import {
   PanelLeft,
   Scale,
   Settings,
-  WalletCards,
   ArrowLeftRight,
-  Banknote,
-  Wallet,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -25,9 +22,6 @@ const adminLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/campaigns", label: "Campaigns", icon: FileStack },
   { href: "/admin/moderation", label: "Moderation Queue", icon: ClipboardCheck },
-  { href: "/admin/withdrawals", label: "Withdrawals", icon: WalletCards },
-  { href: "/admin/brand-refunds", label: "Brand Refunds", icon: Banknote },
-  { href: "/admin/brand-wallet/top-ups", label: "Brand Funding", icon: Wallet },
   { href: "/admin/appeals", label: "Appeals", icon: Scale },
   { href: "/admin/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
   // Link to runtime system settings and feature toggles.
@@ -38,19 +32,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   return (
-    <div className="min-h-screen bg-base text-copy-primary">
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-surface-border bg-surface px-3 py-6 transition-[width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:flex", sidebarCollapsed ? "w-[4.5rem]" : "w-60")}>
+    <div className="min-h-dvh bg-base text-copy-primary">
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-surface-border bg-surface px-3 py-6 md:flex", sidebarCollapsed ? "w-[4.5rem]" : "w-60")}>
         <div className={cn("mb-4 flex", sidebarCollapsed ? "justify-center" : "justify-end")}>
           <button type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid size-9 place-items-center rounded-lg text-copy-muted transition-colors hover:bg-subtle hover:text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <span className="relative grid size-5 place-items-center" aria-hidden="true">
               <PanelLeft className="size-5" />
-              <ChevronLeft className={cn("absolute right-0 size-3 bg-surface transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed && "rotate-180")} />
+              <ChevronLeft className={cn("absolute right-0 size-3 bg-surface transition-transform duration-150 ease-out motion-reduce:transition-none", sidebarCollapsed && "rotate-180")} />
             </span>
           </button>
         </div>
         <Link href="/admin" className={cn("flex items-center gap-3 overflow-hidden", sidebarCollapsed && "justify-center")} aria-label="Eyetaye admin workspace">
           <EyetayeIcon className="size-10" />
-          <span className={cn("min-w-0 max-w-40 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}>
+          <span className={cn("min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-opacity duration-150 ease-out motion-reduce:transition-none", sidebarCollapsed ? "w-0 opacity-0" : "max-w-40 opacity-100")}>
             <span className="block truncate font-[var(--font-heading)] text-lg font-bold">Eyetaye</span>
             <span className="block text-xs text-copy-muted">Admin workspace</span>
           </span>
@@ -65,14 +59,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 aria-current={isActive ? "page" : undefined}
                 title={sidebarCollapsed ? label : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-[background-color,color,padding] duration-200",
+                  "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ease-out",
                   sidebarCollapsed && "mx-auto w-11 justify-center px-0",
                   isActive ? "bg-brand-dim text-brand" : "text-copy-secondary",
                   "hover:bg-subtle hover:text-copy-primary",
                 )}
               >
                 <Icon className="size-5 shrink-0" aria-hidden="true" />
-                <span className={cn("max-w-40 truncate whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sidebarCollapsed ? "max-w-0 opacity-0" : "max-w-40 opacity-100")}>{label}</span>
+                <span className={cn("truncate whitespace-nowrap transition-opacity duration-150 ease-out motion-reduce:transition-none", sidebarCollapsed ? "w-0 opacity-0" : "max-w-40 opacity-100")}>{label}</span>
               </Link>
             );
           })}

@@ -56,12 +56,10 @@ function platformLabel(platform: SocialPlatform) {
 export function ClipSubmissionDialog({
   campaignId,
   accounts,
-  hasTelebirrPhone,
   canSubmit,
 }: {
   campaignId: string;
   accounts: LinkedAccount[];
-  hasTelebirrPhone: boolean;
   canSubmit: boolean;
 }) {
   const router = useRouter();
@@ -77,7 +75,7 @@ export function ClipSubmissionDialog({
   const selectedAccount = matchingAccounts.find((account) => account.id === selectedAccountId) ?? matchingAccounts[0];
   const canSend =
     canSubmit &&
-    Boolean(postUrl && detectedPlatform && selectedAccount && hasTelebirrPhone) &&
+    Boolean(postUrl && detectedPlatform && selectedAccount) &&
     Boolean(preflight?.ready) &&
     !isChecking &&
     !isSubmitting;
@@ -175,30 +173,23 @@ export function ClipSubmissionDialog({
           <li className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-copy-secondary">
               {accounts.length > 0 ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> : <AlertCircle className="size-4 text-warning" aria-hidden="true" />}
-              1. Link a social account
+              Link a social account
             </span>
             {accounts.length > 0 ? <span className="text-copy-muted">Connected</span> : <Link className="font-semibold text-brand hover:underline" href="/profile#social-accounts">Connect in profile</Link>}
           </li>
-          <li className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-copy-secondary">
-              {hasTelebirrPhone ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> : <AlertCircle className="size-4 text-warning" aria-hidden="true" />}
-              2. Add Telebirr payout number
-            </span>
-            {hasTelebirrPhone ? <span className="text-copy-muted">Added</span> : <Link className="font-semibold text-brand hover:underline" href="/profile#telebirr">Add in profile</Link>}
-          </li>
         </ul>
 
-        {(accounts.length === 0 || !hasTelebirrPhone) && (
+        {accounts.length === 0 && (
           <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs leading-relaxed text-copy-primary">
-            <p className="font-semibold">Complete the setup steps above before submitting.</p>
+            <p className="font-semibold">Link a social account before submitting.</p>
             <p className="mt-1 text-copy-secondary">
-              We verify post ownership via your linked account and settle earnings directly to your Telebirr number.
+              We verify post ownership via your linked TikTok, Instagram, or YouTube account.
             </p>
             <Link
-              href="/profile"
+              href="/profile#social-accounts"
               className="mt-2.5 inline-flex min-h-9 items-center rounded-lg bg-brand px-3 text-xs font-bold text-on-brand hover:bg-brand-hover"
             >
-              Finish creator setup
+              Connect social account
             </Link>
           </div>
         )}

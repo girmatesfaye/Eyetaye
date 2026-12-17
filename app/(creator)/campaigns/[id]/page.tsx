@@ -134,7 +134,6 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
       select: {
         id: true,
         telegramUsername: true,
-        telebirrPhone: true,
         socialAccounts: {
           where: { isActive: true },
           select: { id: true, platform: true, handle: true },
@@ -160,7 +159,6 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
     ? campaign.platforms
     : ["TIKTOK", "INSTAGRAM", "YOUTUBE"];
   const hasLinkedAccounts = (creator?.socialAccounts.length ?? 0) > 0;
-  const hasTelebirr = Boolean(creator?.telebirrPhone);
   const formattedEndDate = campaign.endsAt.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -590,25 +588,12 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
                   </p>
                 </div>
               </div>
-            ) : !hasTelebirr ? (
-              <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs leading-relaxed text-copy-primary">
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-                  <p className="text-copy-secondary">
-                    Add your Telebirr payout number before submitting a clip.{" "}
-                    <Link href="/profile#telebirr" className="font-bold text-brand hover:underline">
-                      Add now
-                    </Link>
-                  </p>
-                </div>
-              </div>
             ) : null}
 
             {isCreator ? (
               <ClipSubmissionDialog
                 campaignId={campaign.id}
                 accounts={creator?.socialAccounts ?? []}
-                hasTelebirrPhone={hasTelebirr}
                 canSubmit={isActive}
               />
             ) : (

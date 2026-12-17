@@ -26,25 +26,6 @@ export function notifyCampaignSettled(chatId: string | null | undefined, campaig
   return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your Eyetaye wallet.`);
 }
 
-export function notifyPayoutSent(
-  chatId: string | null | undefined,
-  amountEtb: string,
-  providerRef: string,
-): Promise<boolean> {
-  return notify(chatId, `Your Telebirr payout of ${amountEtb} was sent.\nProvider reference: ${providerRef}`);
-}
-
-export function notifyPayoutFailed(
-  chatId: string | null | undefined,
-  amountEtb: string,
-  failureReason: string,
-): Promise<boolean> {
-  return notify(
-    chatId,
-    `Your Telebirr payout of ${amountEtb} could not be completed and has been reversed to your Eyetaye wallet.\nReason: ${failureReason}`,
-  );
-}
-
 export function notifyAppealResolved(
   chatId: string | null | undefined,
   campaignTitle: string,
@@ -182,8 +163,8 @@ export async function notifyBrandLeftoverAvailable(params: {
   const title = escapeTelegramHtml(params.campaignTitle);
   const amount = formatSantimAsDecimalEtb(params.amountSantim);
   const action = params.autoCredited
-    ? "was automatically added to your Brand Credit wallet after 14 days"
-    : "is available to keep as Brand Credit or request as a bank refund";
+    ? "was automatically added to your Brand Credit wallet"
+    : "is available to add to your Brand Credit wallet";
   const message = `<b>Campaign funds available</b>\n${title}: ${amount} ETB ${action}.`;
   const path = `/brand/campaigns/${encodeURIComponent(params.campaignId)}`;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
@@ -207,65 +188,4 @@ export function notifyAdminCampaignLeftover(params: {
   return notifyAdmins(
     `<b>Campaign leftover</b>\n${escapeTelegramHtml(params.campaignTitle)}: ${formatSantimAsDecimalEtb(params.amountSantim)} ETB (${escapeTelegramHtml(params.fundingMethod)}), ${action}.`,
   );
-}
-
-export function notifyAdminBrandRefundRequested(params: {
-  brandName: string;
-  campaignTitle: string | null;
-  fundingMethod: string;
-  grossSantim: number;
-  feeSantim: number;
-  netSantim: number;
-}): Promise<void> {
-  const source = params.campaignTitle ?? "Brand Wallet withdrawal";
-  return notifyAdmins(
-    `<b>Brand refund requested</b>\n${escapeTelegramHtml(params.brandName)} · ${escapeTelegramHtml(source)}\nMethod: ${escapeTelegramHtml(params.fundingMethod)} · Gross: ${formatSantimAsDecimalEtb(params.grossSantim)} ETB · Fee: ${formatSantimAsDecimalEtb(params.feeSantim)} ETB · Pay: ${formatSantimAsDecimalEtb(params.netSantim)} ETB.`,
-  );
-}
-
-export async function notifyBrandRefundPaid(params: {
-  brandId: string;
-  netSantim: number;
-  providerRef: string;
-}): Promise<void> {
-  const amount = formatSantimAsDecimalEtb(params.netSantim);
-  const reference = escapeTelegramHtml(params.providerRef);
-  const message = `<b>Brand refund paid</b>\nYour manual bank refund of ${amount} ETB has been sent. Reference: ${reference}.`;
-  const html = `<p>Your manual bank refund of ${amount} ETB has been sent.</p><p>Bank reference: ${reference}</p>`;
-  await notifyBrandContacts({
-    brandId: params.brandId,
-    subject: "Your Eyetaye business refund has been paid",
-    message,
-    html,
-  });
-}
-
-export async function notifyBrandRefundRequested(params: {
-  brandId: string;
-  netSantim: number;
-}): Promise<void> {
-  const amount = formatSantimAsDecimalEtb(params.netSantim);
-  const message = `<b>Refund request received</b>\nYour request for ${amount} ETB is in the manual bank payout queue.`;
-  await notifyBrandContacts({
-    brandId: params.brandId,
-    subject: "Eyetaye received your business refund request",
-    message,
-    html: `<p>Your request for ${amount} ETB is in the manual bank payout queue.</p>`,
-  });
-}
-
-export async function notifyBrandRefundCancelled(params: {
-  brandId: string;
-  amountSantim: number;
-  adminNote: string;
-}): Promise<void> {
-  const amount = formatSantimAsDecimalEtb(params.amountSantim);
-  const note = escapeTelegramHtml(params.adminNote);
-  const message = `<b>Brand refund request cancelled</b>\nYour ${amount} ETB request was cancelled. ${note}`;
-  await notifyBrandContacts({
-    brandId: params.brandId,
-    subject: "Eyetaye business refund request update",
-    message,
-    html: `<p>Your ${amount} ETB bank refund request was cancelled.</p><p>${note}</p>`,
-  });
 }

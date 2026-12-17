@@ -176,27 +176,19 @@ function reviewLabel(status: ReviewStatus) {
 
 export function CampaignManagement({
   campaignId,
-  trustedManualTransferEnabled = false,
 }: {
   campaignId?: string;
-  trustedManualTransferEnabled?: boolean;
 } = {}) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(campaignId ?? null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "NEEDS_REVIEW" | "PENDING_DEPOSIT" | "LIVE" | "CLOSED">("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "NEEDS_REVIEW" | "LIVE" | "CLOSED">("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<CampaignForm>(emptyForm());
   const [reviewExplanation, setReviewExplanation] = useState("");
-  const [depositReference, setDepositReference] = useState("");
-  const [depositAmountEtb, setDepositAmountEtb] = useState("");
-  const [depositMatched, setDepositMatched] = useState(false);
-  // Tracks selected verification method and clarification/rejection feedback for manual transfer proofs.
-  const [verificationMethod, setVerificationMethod] = useState<string>("BANK_RECEIPT_PORTAL");
-  const [proofReviewNote, setProofReviewNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -332,39 +324,6 @@ export function CampaignManagement({
     }
   }
 
-  // Requests clarification or rejects a brand-submitted manual transfer proof with an explanation.
-  async function reviewTransferProof(action: "NEEDS_CLARIFICATION" | "REJECTED") {
-    if (!selected) return;
-    if (proofReviewNote.trim().length < 3) {
-      toast.error("Please enter a short explanation for the brand.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await requestJson(`/api/admin/campaigns/${selected.id}/transfer-proof/review`, "POST", {
-        action,
-        adminNote: proofReviewNote.trim(),
-      });
-      const successMessage =
-        action === "REJECTED"
-          ? "Transfer proof rejected."
-          : "Clarification requested from the brand.";
-      setNotice(successMessage);
-      toast.success(successMessage);
-      setProofReviewNote("");
-      await loadCampaigns();
-    } catch (reviewError) {
-      const message =
-        reviewError instanceof Error ? reviewError.message : "Unable to review transfer proof.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function reviewCampaign(status: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED") {
     if (!selected) return;
     setBusy(true);
@@ -386,48 +345,6 @@ export function CampaignManagement({
       await loadCampaigns();
     } catch (reviewError) {
       const message = reviewError instanceof Error ? reviewError.message : "Unable to review the campaign.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyDeposit() {
-    if (!selected) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const amountSantim = parseEtb(depositAmountEtb, "Deposit amount");
-      if (!amountSantim) throw new Error("Deposit amount must be greater than zero.");
-      await requestJson(`/api/admin/campaigns/${selected.id}/verify-deposit`, "POST", {
-        // Send internal depositRefCode silently when trusted manual transfer hides it from the UI.
-        depositRefCode: trustedManualTransferEnabled
-          ? selected.depositRefCode
-          : depositReference,
-        amountSantim,
-        // Attach verification method and proof ID when trusted manual transfer is enabled.
-        ...(trustedManualTransferEnabled
-          ? {
-              verificationMethod,
-              ...(selected.transferProof ? { proofId: selected.transferProof.id } : {}),
-            }
-          : {}),
-      });
-      let published = false;
-      if (selected.reviewStatus === "APPROVED") {
-        await requestJson(`/api/admin/campaigns/${selected.id}/publish`, "POST");
-        published = true;
-      }
-      const successMessage = published
-        ? "Payment verified and campaign published. Creator alerts are queued."
-        : "Bank deposit verified and recorded in the ledger.";
-      setNotice(successMessage);
-      toast.success(successMessage);
-      await loadCampaigns();
-    } catch (depositError) {
-      const message = depositError instanceof Error ? depositError.message : "Unable to verify the deposit.";
       setError(message);
       toast.error(message);
     } finally {
@@ -509,15 +426,11 @@ export function CampaignManagement({
   }
 
   const needsReviewCount = campaigns.filter((c) => c.status === "DRAFT" && c.reviewStatus === "SUBMITTED").length;
-  const pendingDepositCount = campaigns.filter((c) => c.status === "DRAFT" && !c.depositVerified).length;
   const liveCount = campaigns.filter((c) => c.status === "LIVE").length;
   const closedCount = campaigns.filter((c) => c.status === "CLOSED" || c.status === "SETTLING").length;
 
   const filteredCampaigns = campaigns.filter((campaign) => {
     if (statusFilter === "NEEDS_REVIEW" && !(campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED")) {
-      return false;
-    }
-    if (statusFilter === "PENDING_DEPOSIT" && !(campaign.status === "DRAFT" && !campaign.depositVerified)) {
       return false;
     }
     if (statusFilter === "LIVE" && campaign.status !== "LIVE") {
@@ -629,21 +542,6 @@ export function CampaignManagement({
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Needs review</p>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-state-warning">{needsReviewCount}</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter("PENDING_DEPOSIT");
-            setCurrentPage(1);
-          }}
-          className={`rounded-xl border p-4 text-left transition-colors ${
-            statusFilter === "PENDING_DEPOSIT"
-              ? "border-brand/50 bg-brand-dim/20"
-              : "border-surface-border bg-card hover:bg-subtle/50"
-          }`}
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Pending deposit</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-primary">{pendingDepositCount}</p>
         </button>
         <button
           type="button"
@@ -819,7 +717,6 @@ export function CampaignManagement({
       {selected && !formOpen && (
         <CampaignDetailWorkspace
           campaign={selected}
-          trustedManualTransferEnabled={trustedManualTransferEnabled}
           isStandalonePage={Boolean(campaignId)}
           busy={busy}
           rightsConfirmed={form.rightsConfirmed}
@@ -827,18 +724,6 @@ export function CampaignManagement({
           reviewExplanation={reviewExplanation}
           onReviewExplanationChange={setReviewExplanation}
           onReview={reviewCampaign}
-          depositReference={depositReference}
-          onDepositReferenceChange={setDepositReference}
-          depositAmountEtb={depositAmountEtb}
-          onDepositAmountEtbChange={setDepositAmountEtb}
-          depositMatched={depositMatched}
-          onDepositMatchedChange={setDepositMatched}
-          verificationMethod={verificationMethod}
-          onVerificationMethodChange={setVerificationMethod}
-          proofReviewNote={proofReviewNote}
-          onProofReviewNoteChange={setProofReviewNote}
-          onVerifyDeposit={verifyDeposit}
-          onReviewTransferProof={reviewTransferProof}
           onPublish={publishCampaign}
           onCloseCampaign={closeCampaign}
           onSaveLiveSettings={saveLiveSettings}
@@ -891,7 +776,6 @@ export function CampaignManagement({
             {([
               { id: "ALL", label: "All", count: campaigns.length },
               { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
-              { id: "PENDING_DEPOSIT", label: "Pending deposit", count: pendingDepositCount },
               { id: "LIVE", label: "Live", count: liveCount },
               { id: "CLOSED", label: "Closed", count: closedCount },
             ] as const).map((tab) => (

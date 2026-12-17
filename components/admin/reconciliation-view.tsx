@@ -16,7 +16,6 @@ import {
   LoaderCircle,
   RefreshCw,
   Scale,
-  Smartphone,
   Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -34,10 +33,9 @@ interface ReconciliationSummary {
   byType: LedgerTypeSummary[];
   totalCount: number;
   netLedgerSumSantim: number;
-  netBankBrandFlowSantim: number;
-  netTelebirrPayoutSantim: number;
+  brandDepositSantim: number;
   platformFeeSantim: number;
-  creatorLiabilitySantim: number;
+  creatorEarningSantim: number;
 }
 
 interface RecentLedgerEntry {
@@ -46,12 +44,10 @@ interface RecentLedgerEntry {
   entryType: string;
   amountSantim: number;
   brandId: string | null;
-  brandRefundRequestId: string | null;
   actorId: string | null;
   campaignId: string | null;
   userId: string | null;
   submissionId: string | null;
-  withdrawalId: string | null;
   depositRefCode: string | null;
   note: string | null;
 }
@@ -74,9 +70,9 @@ const ENTRY_TYPE_META: Record<string, EntryTypeMeta> = {
   BRAND_DEPOSIT: {
     label: "Brand Deposit",
     category: "inflow",
-    categoryLabel: "Bank Inflow (+)",
+    categoryLabel: "Inflow (+)",
     description:
-      "Funds deposited by a brand (via JamiDev or admin-approved bank transfer) to fund a campaign.",
+      "Funds deposited by a brand via JamiDev checkout to fund a campaign.",
   },
   BRAND_CREDIT: {
     label: "Brand Wallet Credit",
@@ -84,13 +80,6 @@ const ENTRY_TYPE_META: Record<string, EntryTypeMeta> = {
     categoryLabel: "Internal (+/-)",
     description:
       "Positive (+) when closed-campaign leftovers move to a brand's wallet; negative (-) when spent on a new campaign.",
-  },
-  BRAND_WITHDRAWAL: {
-    label: "Brand Bank Withdrawal",
-    category: "outflow",
-    categoryLabel: "Bank Outflow (-)",
-    description:
-      "Cash paid out to a brand's bank account when an admin marks a brand refund request as paid.",
   },
   CREATOR_EARNING: {
     label: "Creator Earning",
@@ -110,21 +99,7 @@ const ENTRY_TYPE_META: Record<string, EntryTypeMeta> = {
     category: "internal",
     categoryLabel: "Campaign Release (-)",
     description:
-      "Unspent budget released from a closed campaign so it can be credited to Brand Credit or paid out.",
-  },
-  PAYOUT_DEBIT: {
-    label: "Creator Payout Debit",
-    category: "outflow",
-    categoryLabel: "Telebirr Outflow (-)",
-    description:
-      "Amount deducted from a creator's wallet when they request a Telebirr withdrawal.",
-  },
-  PAYOUT_REVERSAL: {
-    label: "Creator Payout Reversal",
-    category: "liability",
-    categoryLabel: "Reversal (+)",
-    description:
-      "Funds restored to a creator's wallet when an admin marks a failed Telebirr withdrawal as failed.",
+      "Unspent budget released from a closed campaign and credited to Brand Credit.",
   },
 };
 
@@ -367,43 +342,30 @@ export function ReconciliationView() {
       ) : summary ? (
         <>
           {/* Top KPI Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-surface-border bg-surface p-4">
               <div className="flex items-center justify-between text-xs font-medium text-copy-muted">
-                <span>Net Brand Bank Flow</span>
+                <span>Brand Deposits</span>
                 <Building2 className="size-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <p className="mt-2 text-xl font-bold tabular-nums text-copy-primary">
-                {formatEtb(summary.netBankBrandFlowSantim)}
+                {formatEtb(summary.brandDepositSantim)}
               </p>
               <p className="mt-1 text-[11px] text-copy-muted">
-                BRAND_DEPOSIT + BRAND_WITHDRAWAL
+                Total BRAND_DEPOSIT entries
               </p>
             </div>
 
             <div className="rounded-xl border border-surface-border bg-surface p-4">
               <div className="flex items-center justify-between text-xs font-medium text-copy-muted">
-                <span>Net Telebirr Payouts Out</span>
-                <Smartphone className="size-4 text-rose-600 dark:text-rose-400" />
-              </div>
-              <p className="mt-2 text-xl font-bold tabular-nums text-copy-primary">
-                {formatEtb(summary.netTelebirrPayoutSantim)}
-              </p>
-              <p className="mt-1 text-[11px] text-copy-muted">
-                -(PAYOUT_DEBIT + PAYOUT_REVERSAL)
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-surface-border bg-surface p-4">
-              <div className="flex items-center justify-between text-xs font-medium text-copy-muted">
-                <span>Unwithdrawn Creator Liability</span>
+                <span>Creator Earnings</span>
                 <Wallet className="size-4 text-sky-600 dark:text-sky-400" />
               </div>
               <p className="mt-2 text-xl font-bold tabular-nums text-copy-primary">
-                {formatEtb(summary.creatorLiabilitySantim)}
+                {formatEtb(summary.creatorEarningSantim)}
               </p>
               <p className="mt-1 text-[11px] text-copy-muted">
-                EARNING + PAYOUT_DEBIT + REVERSAL
+                Total CREATOR_EARNING entries
               </p>
             </div>
 

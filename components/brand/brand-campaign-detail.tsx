@@ -4,20 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-// Renders leftover-budget Brand Credit and manual refund options for closed campaigns.
-import { BrandLeftoverBudgetCard } from "@/components/brand/brand-leftover-budget-card";
-// Renders structured manual bank transfer proof submission and status tracking.
-import {
-  BrandTransferProofCard,
-  type BrandTransferProofData,
-} from "@/components/brand/brand-transfer-proof-card";
-import { BrandWalletTopUpCard } from "@/components/brand/brand-wallet-top-up-card";
 import {
   AlertTriangle,
   BellRing,
-  Check,
   CheckCircle2,
-  Clipboard,
   ExternalLink,
   ImageIcon,
   LoaderCircle,
@@ -28,7 +18,6 @@ import {
   X,
 } from "lucide-react";
 import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
-import type { BankTransferInstructions } from "@/lib/brand/bank-instructions";
 import type { BrandCampaignLifecycleStage } from "@/lib/brand/campaigns-math";
 import { BrandStageBadge } from "@/components/brand/campaign-status-badge";
 import { Button } from "@/components/ui/button";
@@ -75,15 +64,12 @@ export interface BrandCampaignDetailData {
   endsAt: string;
   createdAt: string;
   publicReportPath: string;
-  bankInstructions: BankTransferInstructions;
   funding: {
     depositRefCode: string;
     budgetSantim: number;
     verifiedFundingSantim: number;
     depositVerified: boolean;
   };
-  // Latest brand-submitted manual transfer proof when trusted manual transfer is enabled.
-  transferProof?: BrandTransferProofData | null;
   performance: {
     totalSubmissions: number;
     approvedSubmissions: number;
@@ -104,32 +90,16 @@ export interface BrandCampaignDetailData {
 export function BrandCampaignDetail({
   campaign,
   jamiCheckoutEnabled = false,
-  trustedManualTransferEnabled = false,
 }: {
   campaign: BrandCampaignDetailData;
   jamiCheckoutEnabled?: boolean;
-  trustedManualTransferEnabled?: boolean;
 }) {
   const router = useRouter();
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [rightsChecked, setRightsChecked] = useState(Boolean(campaign.rightsConfirmedAt));
   const [submitting, setSubmitting] = useState(false);
   // Tracks loading state while creating a JamiDev online checkout session.
   const [startingCheckout, setStartingCheckout] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Keeps old campaign-specific payment instructions visible only for existing legacy transfers.
-  const showLegacyFunding = !trustedManualTransferEnabled || campaign.stage === "AWAITING_DEPOSIT" || Boolean(campaign.transferProof);
-
-  async function copyText(key: string, value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
-    } catch {
-      // Clipboard API unavailable
-    }
-  }
 
   // Starts a JamiDev hosted checkout session and redirects the brand to pay online.
   async function handleOnlineCheckout() {
@@ -441,7 +411,7 @@ export function BrandCampaignDetail({
         <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">Funding</h2>
-            {(!trustedManualTransferEnabled || showLegacyFunding) ? <span
+            <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-0.5 text-xs font-semibold",
                 campaign.funding.depositVerified
@@ -457,58 +427,10 @@ export function BrandCampaignDetail({
               ) : (
                 "Payment not verified"
               )}
-            </span> : null}
+            </span>
           </div>
 
-          {/* Hide the internal depositRefCode box when trusted manual transfer is enabled since bank remarks are unreliable. */}
-          {!trustedManualTransferEnabled ? (
-            <div className="rounded-xl border border-border-subtle bg-base p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-copy-muted">Unique deposit reference code</p>
-                <p className="mt-1 font-mono text-lg font-bold tracking-wide text-copy-primary">
-                  {campaign.funding.depositRefCode}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-xl"
-                onClick={() => void copyText("ref", campaign.funding.depositRefCode)}
-              >
-                {copiedKey === "ref" ? (
-                  <>
-                    <Check className="size-4" aria-hidden="true" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Clipboard className="size-4" aria-hidden="true" />
-                    Copy code
-                  </>
-                )}
-              </Button>
-            </div>
-          ) : null}
-
-          {showLegacyFunding ? <>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-copy-muted">Bank</dt>
-              <dd className="mt-0.5 font-semibold">{campaign.bankInstructions.bankName}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-copy-muted">Branch</dt>
-              <dd className="mt-0.5 font-semibold">{campaign.bankInstructions.branch}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-copy-muted">Account name</dt>
-              <dd className="mt-0.5 font-semibold">{campaign.bankInstructions.accountName}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-copy-muted">Account number</dt>
-              <dd className="mt-0.5 font-mono font-semibold">{campaign.bankInstructions.accountNumber}</dd>
-            </div>
             <div>
               <dt className="text-xs text-copy-muted">Required budget</dt>
               <dd className="mt-0.5 font-mono font-semibold tabular-nums">
@@ -524,34 +446,11 @@ export function BrandCampaignDetail({
           </dl>
 
           <p className="text-xs leading-5 text-copy-muted">
-            {campaign.bankInstructions.instructions}
+            Campaigns are funded using your available Brand Credit or JamiDev online checkout. Any unspent budget at campaign close is returned to your Brand Credit.
           </p>
-          </> : null}
 
-          {/* Shows structured manual transfer proof form when TRUSTED_MANUAL_TRANSFER_ENABLED is on and campaign awaits deposit. */}
-          {trustedManualTransferEnabled && showLegacyFunding &&
-            !campaign.funding.depositVerified &&
-            (campaign.stage === "AWAITING_DEPOSIT" || Boolean(campaign.transferProof)) && (
-              <BrandTransferProofCard
-                campaignId={campaign.id}
-                budgetSantim={campaign.funding.budgetSantim}
-                initialProof={campaign.transferProof ?? null}
-              />
-            )}
-
-          {/* Offers reusable Brand Credit funding while an unpublished campaign awaits its budget. */}
-          {trustedManualTransferEnabled &&
-            !campaign.funding.depositVerified &&
-            (campaign.stage === "DRAFT" || campaign.stage === "SUBMITTED") && (
-              <BrandWalletTopUpCard
-                campaignId={campaign.id}
-                suggestedAmountSantim={Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim)}
-                initialEnabled={trustedManualTransferEnabled}
-              />
-            )}
-
-          {/* Shows JamiDev online payment option only when enabled in SystemSetting and campaign awaits deposit. */}
-          {jamiCheckoutEnabled && showLegacyFunding &&
+          {/* Shows JamiDev online payment option when enabled in SystemSetting and campaign awaits deposit. */}
+          {jamiCheckoutEnabled &&
             campaign.stage === "AWAITING_DEPOSIT" &&
             !campaign.funding.depositVerified && (
               <div className="border-t border-border-subtle pt-4">
@@ -678,7 +577,7 @@ export function BrandCampaignDetail({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-copy-muted">Unspent refund</dt>
+                <dt className="text-xs text-copy-muted">Returned to Brand Credit</dt>
                 <dd className="mt-0.5 font-mono font-semibold tabular-nums">
                   {campaign.settlement.brandRefundSantim === null
                     ? "Pending close"
@@ -686,11 +585,6 @@ export function BrandCampaignDetail({
                 </dd>
               </div>
             </dl>
-            <BrandLeftoverBudgetCard
-              campaignId={campaign.id}
-              status={campaign.settlement.brandRefundSantim !== null ? "CLOSED" : "OPEN"}
-              brandRefundSantim={campaign.settlement.brandRefundSantim}
-            />
           </div>
         </section> : null}
       </div>

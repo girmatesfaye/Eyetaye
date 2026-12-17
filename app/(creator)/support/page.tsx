@@ -1,4 +1,4 @@
-// Creator support center page with FAQ, Telebirr payout rules, OAuth linking help, and Telegram support links.
+// Creator support center page with FAQ, settlement rules, OAuth linking help, and Telegram support links.
 import Link from "next/link";
 import { HelpCircle, Link2, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
 
@@ -44,47 +44,35 @@ export default function SupportPage() {
           Creator Support
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
-          Answers on Telebirr payouts, OAuth social account linking, clip moderation, and how to reach the Eyetaye team.
+          Answers on campaign settlement, OAuth social account linking, clip moderation, and how to reach the Eyetaye team.
         </p>
       </header>
 
-      <section aria-label="Telebirr payout rules" className="rounded-2xl border border-surface-border bg-surface p-6">
+      <section aria-label="Campaign settlement rules" className="rounded-2xl border border-surface-border bg-surface p-6">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-brand-dim text-brand">
             <Wallet className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-lg font-bold text-copy-primary">Telebirr Payout Rules &amp; SLA</h2>
-            <p className="text-xs text-copy-muted">Fast, verified mobile money transfers in ETB</p>
+            <h2 className="text-lg font-bold text-copy-primary">Campaign Settlement &amp; Earnings</h2>
+            <p className="text-xs text-copy-muted">Transparent ETB settlement tracked in your read-only Wallet</p>
           </div>
         </div>
         <ul className="mt-4 grid gap-3 text-sm text-copy-secondary sm:grid-cols-2">
           <li className="rounded-xl border border-surface-border bg-base p-4">
-            <p className="font-semibold text-copy-primary">200 ETB Minimum Withdrawal</p>
+            <p className="font-semibold text-copy-primary">Baseline View Tracking</p>
             <p className="mt-1 text-xs leading-5 text-copy-muted">
-              Your available wallet balance must be at least 200 ETB before requesting a Telebirr payout.
+              Eyetaye captures your post&apos;s baseline views on submission and counts verified view growth during the campaign.
             </p>
           </li>
           <li className="rounded-xl border border-surface-border bg-base p-4">
-            <p className="font-semibold text-copy-primary">Verified Ethiopian Telebirr Number</p>
+            <p className="font-semibold text-copy-primary">Settlement at Campaign Close</p>
             <p className="mt-1 text-xs leading-5 text-copy-muted">
-              Set your active 09... or 07... Telebirr phone number in{" "}
-              <Link href="/profile" className="font-semibold text-brand underline underline-offset-2">
-                Profile
-              </Link>{" "}
-              before submitting clips or requesting withdrawals.
-            </p>
-          </li>
-          <li className="rounded-xl border border-surface-border bg-base p-4">
-            <p className="font-semibold text-copy-primary">24–48 Hour Processing</p>
-            <p className="mt-1 text-xs leading-5 text-copy-muted">
-              Admins review and send Telebirr transfers within 24–48 hours. You will receive a Telegram alert with your provider reference once paid.
-            </p>
-          </li>
-          <li className="rounded-xl border border-surface-border bg-base p-4">
-            <p className="font-semibold text-copy-primary">Automatic Reversal on Failure</p>
-            <p className="mt-1 text-xs leading-5 text-copy-muted">
-              If a Telebirr transfer cannot be completed, the exact amount is automatically credited back to your available balance.
+              Approved clips are settled automatically when a campaign closes and recorded in your{" "}
+              <Link href="/wallet" className="font-semibold text-brand underline underline-offset-2">
+                Wallet
+              </Link>
+              .
             </p>
           </li>
         </ul>
@@ -136,7 +124,7 @@ export default function SupportPage() {
             <div>
               <h2 className="text-lg font-bold text-copy-primary">Need Direct Help?</h2>
               <p className="mt-1 text-xs leading-5 text-copy-muted">
-                Reach the Eyetaye creator support desk on Telegram for payout or account linking issues.
+                Reach the Eyetaye creator support desk on Telegram for settlement or account linking issues.
               </p>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/server";
 import { getCreatorProfile, updateCreatorProfile } from "@/lib/profile/service";
-import { normalizeEthiopianPhone, profileUpdateSchema } from "@/lib/profile/validation";
+import { profileUpdateSchema } from "@/lib/profile/validation";
 
 export async function GET() {
   const session = await getSession();
@@ -27,17 +27,7 @@ export async function PATCH(request: Request) {
     }, { status: 400 });
   }
 
-  const normalizedPhone = normalizeEthiopianPhone(parsed.data.telebirrPhone);
-  if (parsed.data.telebirrPhone !== undefined && normalizedPhone === undefined) {
-    return NextResponse.json({
-      error: "Enter a valid Ethiopian mobile number, such as +251912345678 or 0912345678.",
-    }, { status: 400 });
-  }
-
-  const updated = await updateCreatorProfile(session.userId, {
-    ...parsed.data,
-    ...(parsed.data.telebirrPhone !== undefined ? { telebirrPhone: normalizedPhone } : {}),
-  });
+  const updated = await updateCreatorProfile(session.userId, parsed.data);
 
   return NextResponse.json({ profile: updated });
 }
