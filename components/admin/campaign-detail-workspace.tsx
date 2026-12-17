@@ -123,6 +123,8 @@ export type AdminCampaignDetail = {
   submissionCount: number;
   depositVerified: boolean;
   fundingSource?: "BRAND_CREDIT" | "JAMI_CHECKOUT" | null;
+  fundingMode?: "PREPAID" | "UNFUNDED";
+  perksSummary?: string | null;
 };
 
 const PLATFORM_LABELS: Record<AdminSocialPlatform, string> = {
@@ -180,7 +182,7 @@ function getStageSummary(campaign: AdminCampaignDetail) {
   if (campaign.reviewStatus === "SUBMITTED") {
     return { label: "Needs review", tone: "bg-state-warning text-white border-transparent" };
   }
-  if (!campaign.depositVerified) {
+  if (campaign.fundingMode !== "UNFUNDED" && !campaign.depositVerified) {
     return { label: "Awaiting funding", tone: "bg-black/65 text-white border-white/15" };
   }
   return { label: "Ready to publish", tone: "bg-brand text-on-brand border-transparent" };
@@ -260,18 +262,19 @@ export function CampaignDetailWorkspace({
       ? Math.min(100, Math.round((campaign.spentSantim / campaign.budgetSantim) * 100))
       : 0;
 
+  const isUnfunded = campaign.fundingMode === "UNFUNDED";
   const reviewApproved = campaign.reviewStatus === "APPROVED";
   const reviewRejected = campaign.reviewStatus === "REJECTED";
   const reviewNeedsAction = campaign.status === "DRAFT" && campaign.reviewStatus === "SUBMITTED";
-  const depositNeedsAction = campaign.status === "DRAFT" && !campaign.depositVerified;
+  const depositNeedsAction = !isUnfunded && campaign.status === "DRAFT" && !campaign.depositVerified;
   const canApproveAndLaunchInOneStep = Boolean(
-    reviewNeedsAction && campaign.depositVerified,
+    reviewNeedsAction && (isUnfunded || campaign.depositVerified),
   );
   const readyToPublish =
     campaign.status === "DRAFT" &&
     reviewApproved &&
     Boolean(campaign.rightsConfirmedAt) &&
-    campaign.depositVerified;
+    (isUnfunded || campaign.depositVerified);
 
   const dosRules = campaign.dosRules ?? [];
   const dontsRules = campaign.dontsRules ?? [];
@@ -449,21 +452,29 @@ export function CampaignDetailWorkspace({
           <span
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold",
-              campaign.depositVerified
+              isUnfunded || campaign.depositVerified
                 ? "bg-state-success text-white"
                 : depositNeedsAction
                   ? "bg-brand text-on-brand"
                   : "bg-subtle text-copy-secondary",
             )}
           >
-            {campaign.depositVerified ? <Check className="size-3.5" aria-hidden="true" /> : "2"}
+            {isUnfunded || campaign.depositVerified ? (
+              <Check className="size-3.5" aria-hidden="true" />
+            ) : (
+              "2"
+            )}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-copy-primary">Funding</p>
+            <p className="text-xs font-semibold text-copy-primary">
+              {isUnfunded ? "Community (Unfunded)" : "Funding"}
+            </p>
             <p className="truncate text-xs text-copy-muted tabular-nums">
-              {campaign.depositVerified
-                ? `${formatEtb(campaign.budgetSantim)} verified`
-                : "Awaiting JamiDev checkout"}
+              {isUnfunded
+                ? "Partner Pass · No deposit required"
+                : campaign.depositVerified
+                  ? `${formatEtb(campaign.budgetSantim)} verified`
+                  : "Awaiting JamiDev checkout"}
             </p>
           </div>
         </div>
@@ -711,30 +722,41 @@ export function CampaignDetailWorkspace({
                 </span>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-copy-muted">Budget used</span>
-                  <span className="font-semibold tabular-nums text-copy-primary">
-                    {formatEtb(campaign.spentSantim)} / {formatEtb(campaign.budgetSantim)}
-                  </span>
+              {isUnfunded ? (
+                <div className="space-y-1.5 rounded-xl bg-base p-3 text-xs">
+                  <p className="font-semibold text-copy-primary">Community (Unfunded)</p>
+                  <p className="text-copy-muted">
+                    {campaign.perksSummary?.trim()
+                      ? campaign.perksSummary
+                      : "Unpaid community campaign via Partner Pass."}
+                  </p>
                 </div>
-                <div
-                  role="progressbar"
-                  aria-label="Campaign budget spent"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={spentPercent}
-                  className="h-2 overflow-hidden rounded-full bg-subtle"
-                >
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between text-xs">
+                    <span className="text-copy-muted">Budget used</span>
+                    <span className="font-semibold tabular-nums text-copy-primary">
+                      {formatEtb(campaign.spentSantim)} / {formatEtb(campaign.budgetSantim)}
+                    </span>
+                  </div>
                   <div
-                    className="h-full rounded-full bg-brand transition-all"
-                    style={{ width: `${spentPercent}%` }}
-                  />
+                    role="progressbar"
+                    aria-label="Campaign budget spent"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={spentPercent}
+                    className="h-2 overflow-hidden rounded-full bg-subtle"
+                  >
+                    <div
+                      className="h-full rounded-full bg-brand transition-all"
+                      style={{ width: `${spentPercent}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-copy-muted tabular-nums">
+                    {formatEtb(remainingSantim)} remaining ({100 - spentPercent}%)
+                  </p>
                 </div>
-                <p className="text-xs text-copy-muted tabular-nums">
-                  {formatEtb(remainingSantim)} remaining ({100 - spentPercent}%)
-                </p>
-              </div>
+              )}
 
               {/* Inline schedule & visibility settings for zero-friction updates */}
               <div className="space-y-3 border-t border-border-subtle pt-4">
@@ -839,7 +861,9 @@ export function CampaignDetailWorkspace({
                 </h2>
                 <p className="mt-1 text-xs text-copy-muted">
                   {canApproveAndLaunchInOneStep
-                    ? "Funding is verified. Approving launches this campaign to creators immediately."
+                    ? isUnfunded
+                      ? "Community (Unfunded) campaign. Approving launches this campaign to creators immediately."
+                      : "Funding is verified. Approving launches this campaign to creators immediately."
                     : "Your note is visible to the brand on every decision."}
                 </p>
               </div>
@@ -934,7 +958,9 @@ export function CampaignDetailWorkspace({
               <div>
                 <h2 className="text-base font-bold text-copy-primary">Ready to publish</h2>
                 <p className="mt-1 text-xs text-copy-muted">
-                  Content is approved, rights are confirmed, and {formatEtb(campaign.budgetSantim)} is funded.
+                  {isUnfunded
+                    ? "Content is approved and rights are confirmed for this Community (Unfunded) campaign."
+                    : `Content is approved, rights are confirmed, and ${formatEtb(campaign.budgetSantim)} is funded.`}
                 </p>
               </div>
               <Button
@@ -1007,25 +1033,44 @@ export function CampaignDetailWorkspace({
             <h2 className="text-base font-bold text-copy-primary">Payout &amp; funding</h2>
 
             <dl className="divide-y divide-border-subtle text-sm">
-              <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
-                <dt className="text-copy-muted">Total budget</dt>
-                <dd className="font-bold tabular-nums text-copy-primary">
-                  {formatEtb(campaign.budgetSantim)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-copy-muted">Payout rate</dt>
-                <dd className="text-right font-semibold tabular-nums text-copy-primary">
-                  {formatPayoutSummary(campaign)}
-                </dd>
-              </div>
+              {isUnfunded ? (
+                <>
+                  <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                    <dt className="text-copy-muted">Campaign mode</dt>
+                    <dd className="font-bold text-copy-primary">Community (Unfunded)</dd>
+                  </div>
+                  {campaign.perksSummary ? (
+                    <div className="flex items-center justify-between gap-3 py-2.5">
+                      <dt className="text-copy-muted">Creator perks</dt>
+                      <dd className="text-right text-xs font-medium text-copy-primary">
+                        {campaign.perksSummary}
+                      </dd>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                    <dt className="text-copy-muted">Total budget</dt>
+                    <dd className="font-bold tabular-nums text-copy-primary">
+                      {formatEtb(campaign.budgetSantim)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <dt className="text-copy-muted">Payout rate</dt>
+                    <dd className="text-right font-semibold tabular-nums text-copy-primary">
+                      {formatPayoutSummary(campaign)}
+                    </dd>
+                  </div>
+                </>
+              )}
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-copy-muted">Minimum views</dt>
                 <dd className="font-semibold tabular-nums text-copy-primary">
                   {campaign.minViews.toLocaleString("en-ET")}
                 </dd>
               </div>
-              {(campaign.capPerPostSantim || campaign.capPerCreatorSantim) && (
+              {!isUnfunded && (campaign.capPerPostSantim || campaign.capPerCreatorSantim) && (
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <dt className="text-copy-muted">Payout caps</dt>
                   <dd className="text-right text-xs font-semibold tabular-nums text-copy-primary">
@@ -1039,7 +1084,7 @@ export function CampaignDetailWorkspace({
                   </dd>
                 </div>
               )}
-              {typeof campaign.platformFeePercent === "number" && (
+              {!isUnfunded && typeof campaign.platformFeePercent === "number" && (
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <dt className="text-copy-muted">Platform fee</dt>
                   <dd className="font-semibold tabular-nums text-copy-primary">
@@ -1063,7 +1108,7 @@ export function CampaignDetailWorkspace({
             </dl>
 
             {/* Funding audit trail */}
-            {campaign.depositVerified && (
+            {!isUnfunded && campaign.depositVerified && (
               <div className="space-y-2 rounded-xl border border-border-subtle bg-base p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-copy-primary">

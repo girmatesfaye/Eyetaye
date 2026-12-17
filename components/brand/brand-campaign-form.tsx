@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Heart,
   ImageIcon,
   Link2,
   LoaderCircle,
@@ -193,6 +194,11 @@ function Field({
   );
 }
 
+export type BrandCampaignFormInitialWithFunding = BrandCampaignFormInitial & {
+  fundingMode?: "PREPAID" | "UNFUNDED";
+  perksSummary?: string | null;
+};
+
 export function BrandCampaignForm({
   initial,
   mode,
@@ -200,7 +206,7 @@ export function BrandCampaignForm({
   submitLabel = "Save & submit for review",
   adminBrands,
 }: {
-  initial?: BrandCampaignFormInitial;
+  initial?: BrandCampaignFormInitialWithFunding;
   mode: "create" | "edit";
   platformFeePercent?: number;
   isFeeLocked?: boolean;
@@ -212,6 +218,14 @@ export function BrandCampaignForm({
   const [form, setForm] = useState<BrandCampaignFormInitial>(
     () => initial ?? createEmptyBrandCampaignForm(),
   );
+  const [fundingMode, setFundingMode] = useState<"PREPAID" | "UNFUNDED">(
+    () => initial?.fundingMode ?? "PREPAID",
+  );
+  const [perksSummary, setPerksSummary] = useState<string>(
+    () => initial?.perksSummary ?? "",
+  );
+  const [hasActiveUnfundedAccess, setHasActiveUnfundedAccess] = useState(false);
+  const [unfundedCredits, setUnfundedCredits] = useState(0);
   const [adminBrandId, setAdminBrandId] = useState<string>(() => adminBrands?.[0]?.id ?? "");
   const [isFeatured, setIsFeatured] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
@@ -222,17 +236,65 @@ export function BrandCampaignForm({
   const [walletBalanceSantim, setWalletBalanceSantim] = useState<number>(0);
   const [useBrandCredit, setUseBrandCredit] = useState(false);
 
+  const isUnfunded = !isAdminMode && fundingMode === "UNFUNDED";
+  const canShowFundingModeSelector =
+    !isAdminMode && (hasActiveUnfundedAccess || initial?.fundingMode === "UNFUNDED" || fundingMode === "UNFUNDED");
+
   useEffect(() => {
-    if (mode !== "create" || isAdminMode) return;
-    fetch("/api/brand/wallet")
+    if (isAdminMode) return;
+    if (mode === "create") {
+      fetch("/api/brand/wallet")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { balanceSantim?: number } | null) => {
+          if (typeof json?.balanceSantim === "number") {
+            setWalletBalanceSantim(json.balanceSantim);
+          }
+        })
+        .catch(() => { });
+    }
+
+    fetch("/api/brand/unfunded-pass")
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { balanceSantim?: number } | null) => {
-        if (typeof json?.balanceSantim === "number") {
-          setWalletBalanceSantim(json.balanceSantim);
-        }
-      })
+      .then(
+        (
+          json: {
+            unfundedCampaignCredits?: number;
+            hasActiveAccess?: boolean;
+          } | null,
+        ) => {
+          if (json) {
+            setHasActiveUnfundedAccess(Boolean(json.hasActiveAccess));
+            if (typeof json.unfundedCampaignCredits === "number") {
+              setUnfundedCredits(json.unfundedCampaignCredits);
+            }
+          }
+        },
+      )
       .catch(() => { });
-  }, [mode, isAdminMode]);
+
+    if (mode === "edit" && initial?.id && initial.fundingMode === undefined) {
+      fetch(`/api/brand/campaigns/${encodeURIComponent(initial.id)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            json: {
+              campaign?: {
+                fundingMode?: "PREPAID" | "UNFUNDED";
+                perksSummary?: string | null;
+              };
+            } | null,
+          ) => {
+            if (json?.campaign?.fundingMode) {
+              setFundingMode(json.campaign.fundingMode);
+            }
+            if (typeof json?.campaign?.perksSummary === "string") {
+              setPerksSummary(json.campaign.perksSummary);
+            }
+          },
+        )
+        .catch(() => { });
+    }
+  }, [mode, isAdminMode, initial?.id, initial?.fundingMode]);
 
   async function handleBlobUpload(kind: "assets" | "cover", file: File | undefined) {
     if (!file) return;
@@ -285,26 +347,29 @@ export function BrandCampaignForm({
       throw new Error("Campaign brief must be at least 10 characters.");
     }
 
-    const budgetSantim = parseEtbToSantim(form.budgetEtb);
-    if (budgetSantim === null) {
+    const budgetSantim = isUnfunded ? 0 : parseEtbToSantim(form.budgetEtb);
+    if (!isUnfunded && budgetSantim === null) {
       throw new Error("Total budget must be a positive ETB amount.");
     }
 
-    const cpmSantim = parsePositiveOptionalEtb(form.cpmEtb, "CPM rate");
-    const flatFeeSantim = form.flatFeeEtb.trim()
-      ? parseNonNegativeEtb(form.flatFeeEtb, "Flat fee per post")
-      : 0;
+    const cpmSantim = isUnfunded ? null : parsePositiveOptionalEtb(form.cpmEtb, "CPM rate");
+    const flatFeeSantim = isUnfunded
+      ? 0
+      : form.flatFeeEtb.trim()
+        ? parseNonNegativeEtb(form.flatFeeEtb, "Flat fee per post")
+        : 0;
 
-    if ((cpmSantim ?? 0) <= 0 && flatFeeSantim <= 0) {
+    if (!isUnfunded && (cpmSantim ?? 0) <= 0 && flatFeeSantim <= 0) {
       throw new Error("Set a positive CPM rate or flat fee per approved post.");
     }
 
     const minViews = parsePositiveInt(form.minViews, "Minimum views per post");
-    const capPerPostSantim = parsePositiveOptionalEtb(form.capPerPostEtb, "Cap per post");
-    const capPerCreatorSantim = parsePositiveOptionalEtb(
-      form.capPerCreatorEtb,
-      "Cap per creator",
-    );
+    const capPerPostSantim = isUnfunded
+      ? null
+      : parsePositiveOptionalEtb(form.capPerPostEtb, "Cap per post");
+    const capPerCreatorSantim = isUnfunded
+      ? null
+      : parsePositiveOptionalEtb(form.capPerCreatorEtb, "Cap per creator");
 
     const maxSubsPerDay = form.maxSubsPerDay.trim()
       ? parsePositiveInt(form.maxSubsPerDay, "Max submissions per day")
@@ -349,7 +414,9 @@ export function BrandCampaignForm({
       coverImageUrl: form.coverImageUrl.trim() || null,
       type: form.type,
       moderationMode: form.moderationMode,
-      budgetSantim,
+      fundingMode,
+      perksSummary: isUnfunded ? perksSummary.trim() || null : null,
+      budgetSantim: budgetSantim ?? 0,
       cpmSantim,
       flatFeeSantim,
       minViews,
@@ -366,8 +433,8 @@ export function BrandCampaignForm({
       references: normalizedReferences,
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
-      ...(mode === "create" && !form.id && !isAdminMode
-        ? { useBrandCredit: useBrandCredit && walletBalanceSantim >= budgetSantim }
+      ...(mode === "create" && !form.id && !isAdminMode && !isUnfunded
+        ? { useBrandCredit: useBrandCredit && walletBalanceSantim >= (budgetSantim ?? 0) }
         : {}),
     };
   }
@@ -426,7 +493,7 @@ export function BrandCampaignForm({
         setForm((previous) => ({ ...previous, id: campaignId }));
       }
       if (shouldSubmit && !isAdminMode) {
-        if (!payload.useBrandCredit) {
+        if (!isUnfunded && !payload.useBrandCredit) {
           const checkoutRes = await fetch(
             `/api/brand/campaigns/${encodeURIComponent(campaignId)}/checkout`,
             { method: "POST" },
@@ -601,6 +668,56 @@ export function BrandCampaignForm({
               <div>
                 <h2 className="text-lg font-bold text-copy-primary">Format &amp; brief</h2>
               </div>
+
+              {canShowFundingModeSelector && (
+                <div className="space-y-2 rounded-2xl border border-surface-border bg-base p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-copy-primary">Campaign Mode</p>
+                    {hasActiveUnfundedAccess && (
+                      <span className="text-xs font-medium text-brand">
+                        {unfundedCredits} Partner Pass {unfundedCredits === 1 ? "credit" : "credits"} available
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setFundingMode("PREPAID")}
+                      className={cn(
+                        "rounded-xl border px-3.5 py-2.5 text-left transition-all",
+                        fundingMode === "PREPAID"
+                          ? "border-brand bg-brand-dim text-copy-primary shadow-sm"
+                          : "border-surface-border bg-surface text-copy-secondary hover:border-brand/40",
+                      )}
+                    >
+                      <p className="text-sm font-bold text-copy-primary">Paid (Prepaid)</p>
+                      <p className="mt-0.5 text-xs text-copy-secondary">
+                        Fund with ETB budget via Brand Credit or JamiDev
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasActiveUnfundedAccess && initial?.fundingMode !== "UNFUNDED"}
+                      onClick={() => setFundingMode("UNFUNDED")}
+                      className={cn(
+                        "rounded-xl border px-3.5 py-2.5 text-left transition-all",
+                        fundingMode === "UNFUNDED"
+                          ? "border-brand bg-brand-dim text-copy-primary shadow-sm"
+                          : "border-surface-border bg-surface text-copy-secondary hover:border-brand/40",
+                        !hasActiveUnfundedAccess && initial?.fundingMode !== "UNFUNDED" && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      <p className="flex items-center gap-1.5 text-sm font-bold text-copy-primary">
+                        <Heart className="size-3.5 text-brand" aria-hidden="true" />
+                        Community (Free / Just for Love)
+                      </p>
+                      <p className="mt-0.5 text-xs text-copy-secondary">
+                        No ETB payout · Uses 1 Partner Pass credit on submit
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {adminBrands && (
                 <Field label="Brand workspace">
@@ -846,16 +963,39 @@ export function BrandCampaignForm({
                   <h3 className="text-lg font-bold text-copy-primary">Campaign config</h3>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setStep(2)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
                 </header>
-                <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Total budget</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{formatEtb(estimator.budgetSantim)}</dd><dd className="text-xs text-copy-muted">Campaign funding</dd></section>
-                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">CPM</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimator.cpmSantim ? formatEtb(estimator.cpmSantim) : "—"}</dd><dd className="text-xs text-copy-muted">per 1K views</dd></section>
-                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Max per post</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{form.capPerPostEtb ? formatEtb(parseEtbToSantim(form.capPerPostEtb) ?? 0) : "No cap"}</dd><dd className="text-xs text-copy-muted">per video</dd></section>
-                  <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Expected views</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimatedViews === null ? "—" : `~${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(estimatedViews)}`}</dd><dd className="text-xs text-copy-muted">estimated at this CPM</dd></section>
-                </dl>
+                {isUnfunded ? (
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <section className="rounded-xl bg-brand-dim/40 p-3">
+                      <dt className="text-xs text-copy-muted">Campaign mode</dt>
+                      <dd className="mt-1 flex items-center gap-1.5 text-lg font-bold text-brand">
+                        <Heart className="size-4" aria-hidden="true" />
+                        Community · Just for Love
+                      </dd>
+                      <dd className="text-xs text-copy-muted">No ETB payout · Uses 1 Partner Pass credit</dd>
+                    </section>
+                    <section className="rounded-xl bg-subtle p-3">
+                      <dt className="text-xs text-copy-muted">Creator perks</dt>
+                      <dd className="mt-1 text-sm font-semibold text-copy-primary">
+                        {perksSummary.trim() || "No extra perks listed"}
+                      </dd>
+                    </section>
+                  </dl>
+                ) : (
+                  <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Total budget</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{formatEtb(estimator.budgetSantim)}</dd><dd className="text-xs text-copy-muted">Campaign funding</dd></section>
+                    <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">CPM</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimator.cpmSantim ? formatEtb(estimator.cpmSantim) : "—"}</dd><dd className="text-xs text-copy-muted">per 1K views</dd></section>
+                    <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Max per post</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{form.capPerPostEtb ? formatEtb(parseEtbToSantim(form.capPerPostEtb) ?? 0) : "No cap"}</dd><dd className="text-xs text-copy-muted">per video</dd></section>
+                    <section className="rounded-xl bg-subtle p-3"><dt className="text-xs text-copy-muted">Expected views</dt><dd className="mt-1 text-xl font-bold text-copy-primary">{estimatedViews === null ? "—" : `~${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(estimatedViews)}`}</dd><dd className="text-xs text-copy-muted">estimated at this CPM</dd></section>
+                  </dl>
+                )}
                 <dl className="grid gap-3 border-t border-border-subtle pt-3 text-sm sm:grid-cols-2">
                   <section><dt className="text-copy-muted">Platforms <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}>Edit</Button></dt><dd className="mt-1 flex flex-wrap gap-2">{activePlatforms.map((platform) => <span key={platform} className="rounded-md bg-subtle px-2 py-1">{platform}</span>)}</dd></section>
                   <p><dt className="text-copy-muted">Dates</dt><dd className="mt-1 font-medium">Live on approval until {form.endsAt ? new Date(form.endsAt).toLocaleDateString() : "Not set"}</dd></p>
-                  <section className="sm:col-span-2"><dt className="text-copy-muted">Advanced controls</dt><dd className="mt-1 font-medium">{form.capPerCreatorEtb ? `Max ${formatEtb(parseEtbToSantim(form.capPerCreatorEtb) ?? 0)} per creator` : "No per-creator limit"}, paid from {Number(form.minViews || 0).toLocaleString("en-ET")} views{form.maxSubsPerDay ? `, ${form.maxSubsPerDay} posts a day per account` : ""}</dd></section>
+                  {!isUnfunded ? (
+                    <section className="sm:col-span-2"><dt className="text-copy-muted">Advanced controls</dt><dd className="mt-1 font-medium">{form.capPerCreatorEtb ? `Max ${formatEtb(parseEtbToSantim(form.capPerCreatorEtb) ?? 0)} per creator` : "No per-creator limit"}, paid from {Number(form.minViews || 0).toLocaleString("en-ET")} views{form.maxSubsPerDay ? `, ${form.maxSubsPerDay} posts a day per account` : ""}</dd></section>
+                  ) : (
+                    <section className="sm:col-span-2"><dt className="text-copy-muted">Minimum views &amp; limits</dt><dd className="mt-1 font-medium">Minimum {Number(form.minViews || 0).toLocaleString("en-ET")} views{form.maxSubsPerDay ? `, ${form.maxSubsPerDay} posts a day per account` : ""}</dd></section>
+                  )}
                 </dl>
               </section>
 
@@ -1254,9 +1394,66 @@ export function BrandCampaignForm({
           {step === 2 ? (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-copy-primary">Set your budget and launch</h2>
+                <h2 className="text-lg font-bold text-copy-primary">
+                  {isUnfunded ? "Community perks & schedule" : "Set your budget and launch"}
+                </h2>
               </div>
 
+              {isUnfunded ? (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-brand/25 bg-brand-dim/20 p-4 text-sm text-copy-secondary">
+                    <p className="flex items-center gap-2 font-semibold text-copy-primary">
+                      <Heart className="size-4 text-brand" aria-hidden="true" />
+                      Community · Just for Love
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-copy-secondary">
+                      This campaign has no ETB budget or payout. Creators participate for community love, exposure, or any non-monetary perks you offer below.
+                    </p>
+                  </div>
+
+                  <Field
+                    label="Creator perks & shoutouts"
+                    hint="Optional — shown to creators on the campaign page"
+                  >
+                    <Textarea
+                      rows={3}
+                      maxLength={500}
+                      value={perksSummary}
+                      onChange={(e) => setPerksSummary(e.target.value)}
+                      placeholder="e.g. Featured repost on our main channel, product gift box, or VIP event invite"
+                      className="rounded-xl bg-base"
+                    />
+                  </Field>
+
+                  <div className="space-y-2 sm:max-w-xs">
+                    <Field label="Campaign ends">
+                      <Input
+                        required
+                        type="datetime-local"
+                        value={form.endsAt}
+                        onChange={(e) => setForm((prev) => ({ ...prev, endsAt: e.target.value }))}
+                        className="h-10 rounded-xl bg-base font-mono"
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-1">
+                      {([7, 14, 30] as const).map((days) => (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({ ...prev, endsAt: formatDateTimeLocal(days) }))
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-[11px] font-semibold text-copy-muted hover:text-copy-primary"
+                        >
+                          <Calendar className="size-3" aria-hidden="true" />
+                          +{days}d
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Field label="Campaign budget (ETB)">
@@ -1409,6 +1606,8 @@ export function BrandCampaignForm({
                   </div>
                 </div>
               </div>
+                </>
+              )}
 
               {isAdminMode && (
                 <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-surface-border bg-base p-4 text-sm font-medium text-copy-primary">
@@ -1508,11 +1707,13 @@ export function BrandCampaignForm({
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}
-                  {mode === "create" &&
-                  !isAdminMode &&
-                  !(useBrandCredit && walletBalanceSantim >= estimator.budgetSantim)
-                    ? "Pay & submit for review"
-                    : submitLabel}
+                  {isUnfunded
+                    ? "Submit for review"
+                    : mode === "create" &&
+                        !isAdminMode &&
+                        !(useBrandCredit && walletBalanceSantim >= estimator.budgetSantim)
+                      ? "Pay & submit for review"
+                      : submitLabel}
                 </Button>
               )}
             </div>
@@ -1589,28 +1790,58 @@ export function BrandCampaignForm({
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
-                <div>
-                  <p className="text-[11px] text-copy-muted">Payout rate</p>
-                  <p className="font-mono text-sm font-bold tabular-nums text-brand">
-                    {estimator.cpmSantim > 0
-                      ? `${formatEtb(estimator.cpmSantim)} / 1K`
-                      : estimator.flatSantim > 0
-                        ? `${formatEtb(estimator.flatSantim)} flat`
-                        : "Set rate"}
-                  </p>
+              {isUnfunded ? (
+                <div className="space-y-2 border-t border-border-subtle pt-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-dim px-3 py-1 text-xs font-semibold text-brand">
+                    <Heart className="size-3.5" aria-hidden="true" />
+                    Community · Just for Love
+                  </div>
+                  {perksSummary.trim() ? (
+                    <p className="line-clamp-2 text-xs text-copy-secondary">
+                      Perks: {perksSummary.trim()}
+                    </p>
+                  ) : null}
                 </div>
-                <div>
-                  <p className="text-[11px] text-copy-muted">Total budget</p>
-                  <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
-                    {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
-                  </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
+                  <div>
+                    <p className="text-[11px] text-copy-muted">Payout rate</p>
+                    <p className="font-mono text-sm font-bold tabular-nums text-brand">
+                      {estimator.cpmSantim > 0
+                        ? `${formatEtb(estimator.cpmSantim)} / 1K`
+                        : estimator.flatSantim > 0
+                          ? `${formatEtb(estimator.flatSantim)} flat`
+                          : "Set rate"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-copy-muted">Total budget</p>
+                    <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
+                      {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
           {mode === "create" && !isAdminMode ? (
+            isUnfunded ? (
+              <section className="space-y-3 rounded-2xl border border-surface-border bg-surface p-5">
+                <header className="flex items-start justify-between gap-3">
+                  <section>
+                    <h3 className="text-sm font-bold text-copy-primary">Community Partner Pass</h3>
+                    <p className="mt-1 text-xs text-copy-muted">
+                      No ETB deposit or JamiDev checkout required
+                    </p>
+                  </section>
+                  <Heart className="size-5 shrink-0 text-brand" aria-hidden="true" />
+                </header>
+                <p className="border-t border-border-subtle pt-3 text-xs leading-5 text-copy-muted">
+                  Submitting this campaign uses 1 community credit from your Partner Pass ({unfundedCredits} available) and sends it directly for admin review.
+                </p>
+              </section>
+            ) : (
             <section className="space-y-4 rounded-2xl border border-surface-border bg-surface p-5">
               <header className="flex items-start justify-between gap-3">
                 <section>
@@ -1638,6 +1869,7 @@ export function BrandCampaignForm({
                 </p>
               )}
             </section>
+            )
           ) : null}
 
         </aside>

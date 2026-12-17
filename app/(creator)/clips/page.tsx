@@ -103,6 +103,7 @@ async function ClipsContent({
         select: {
           id: true,
           title: true,
+          fundingMode: true,
           minViews: true,
           flatFeeSantim: true,
           cpmSantim: true,
@@ -317,7 +318,9 @@ async function ClipsContent({
                                 </span>
                                 <span className="font-mono text-copy-muted">
                                   {liveEstimate.meetsMinViews
-                                    ? "Eligible for payout"
+                                    ? submission.campaign.fundingMode === "UNFUNDED"
+                                      ? "Community · Just for Love"
+                                      : "Eligible for payout"
                                     : `${liveEstimate.viewsRemaining.toLocaleString("en-ET")} to min (${submission.campaign.minViews.toLocaleString("en-ET")})`}
                                 </span>
                               </div>
@@ -365,9 +368,17 @@ async function ClipsContent({
                             <ExternalLink className="size-4" aria-hidden="true" />
                           </a>
                           <div className="min-w-24 text-right">
-                            <span className="block font-mono text-sm font-semibold tabular-nums text-copy-primary">{formatEtb(displayedSantim)}</span>
-                            {submission.status === "APPROVED" && (
-                              <span className="block text-[11px] text-copy-muted">Est. pending</span>
+                            {submission.campaign.fundingMode === "UNFUNDED" ? (
+                              <span className="inline-flex items-center rounded-lg bg-rose-500/12 px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+                                Just for Love
+                              </span>
+                            ) : (
+                              <>
+                                <span className="block font-mono text-sm font-semibold tabular-nums text-copy-primary">{formatEtb(displayedSantim)}</span>
+                                {submission.status === "APPROVED" && (
+                                  <span className="block text-[11px] text-copy-muted">Est. pending</span>
+                                )}
+                              </>
                             )}
                           </div>
                         </div>

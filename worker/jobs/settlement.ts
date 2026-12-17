@@ -9,6 +9,7 @@ import {
   notifyAdminCampaignLeftover,
   notifyBrandLeftoverAvailable,
   notifyCampaignSettled,
+  notifyUnfundedCampaignSettled,
 } from "../../lib/telegram/notify";
 import type { PgBoss } from "pg-boss";
 
@@ -61,6 +62,7 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
       brandId: true,
       title: true,
       status: true,
+      fundingMode: true,
       budgetSantim: true,
       platformFeePercent: true,
       flatFeeSantim: true,
@@ -158,7 +160,22 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
     });
   }
 
-  const settlement = computeCampaignSettlement(campaign, settlementInputs);
+  const isUnfunded = campaign.fundingMode === "UNFUNDED";
+  const settlement = isUnfunded
+    ? {
+        submissions: settlementInputs.map((item) => ({
+          id: item.id,
+          userId: item.userId,
+          finalViews: item.finalViews,
+          etSharePct: item.etSharePct,
+          countableViews: Math.max(0, item.finalViews - (item.baselineViews ?? 0)),
+          payoutSantim: 0,
+        })),
+        totalSpentSantim: 0,
+        platformFeeSantim: 0,
+        brandRefundSantim: 0,
+      }
+    : computeCampaignSettlement(campaign, settlementInputs);
 
   const fundingMethod = campaign.walletTransactions.length > 0
     ? "CREDIT"
@@ -277,6 +294,30 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
   });
 
   if (!committed) {
+    return;
+  }
+
+  if (isUnfunded) {
+    const finalViewsByUserId = new Map<string, number>();
+    for (const item of settlement.submissions) {
+      finalViewsByUserId.set(item.userId, (finalViewsByUserId.get(item.userId) ?? 0) + item.finalViews);
+    }
+    const chatToViews = new Map<string, number>();
+    for (const submission of approvedSubmissions) {
+      if (submission.user.alertsEnabled && submission.user.telegramChatId) {
+        chatToViews.set(
+          submission.user.telegramChatId,
+          finalViewsByUserId.get(submission.userId) ?? 0,
+        );
+      }
+    }
+    if (chatToViews.size > 0) {
+      await Promise.allSettled(
+        Array.from(chatToViews.entries()).map(([chatId, finalViews]) =>
+          notifyUnfundedCampaignSettled(chatId, campaign.title, finalViews),
+        ),
+      );
+    }
     return;
   }
 

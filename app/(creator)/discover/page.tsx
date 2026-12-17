@@ -26,6 +26,12 @@ const platformFilters = [
   { value: "YOUTUBE", label: "YouTube" },
 ] as const;
 
+const compensationFilters = [
+  { value: "all", label: "All" },
+  { value: "paid", label: "Paid" },
+  { value: "free", label: "Community" },
+] as const;
+
 function PlatformMark({ platform }: { platform: (typeof platformFilters)[number]["value"] }) {
   if (platform === "ALL") return <LayoutGrid className="size-[18px]" aria-hidden="true" />;
 
@@ -56,10 +62,18 @@ function PlatformMark({ platform }: { platform: (typeof platformFilters)[number]
   );
 }
 
-function filterHref(type: string, platform: string, language?: string, category?: string, q?: string) {
+function filterHref(
+  type: string,
+  platform: string,
+  language?: string,
+  category?: string,
+  q?: string,
+  compensation?: string,
+) {
   const query = new URLSearchParams();
   if (type !== "ALL") query.set("type", type);
   if (platform !== "ALL") query.set("platform", platform);
+  if (compensation && compensation !== "all") query.set("compensation", compensation);
   if (language) query.set("language", language);
   if (category) query.set("category", category);
   if (q) query.set("q", q);
@@ -69,7 +83,7 @@ function filterHref(type: string, platform: string, language?: string, category?
 export default function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; platform?: string; language?: string; category?: string; q?: string }>;
+  searchParams: Promise<{ type?: string; platform?: string; compensation?: string; language?: string; category?: string; q?: string }>;
 }) {
   return (
     <Suspense fallback={<div className="min-h-48 animate-pulse rounded-2xl bg-subtle/60" aria-hidden="true" />}>
@@ -81,7 +95,7 @@ export default function DiscoverPage({
 async function DiscoverContent({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; platform?: string; language?: string; category?: string; q?: string }>;
+  searchParams: Promise<{ type?: string; platform?: string; compensation?: string; language?: string; category?: string; q?: string }>;
 }) {
   await connection();
   const params = await searchParams;
@@ -133,7 +147,7 @@ async function DiscoverContent({
               return (
                 <Link
                   key={value}
-                  href={filterHref(value, filters.platform, filters.language, filters.category, query)}
+                  href={filterHref(value, filters.platform, filters.language, filters.category, query, filters.compensation)}
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-11 shrink-0 items-center justify-center border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     active
@@ -154,7 +168,7 @@ async function DiscoverContent({
               return (
                 <Link
                   key={value}
-                  href={filterHref(filters.type, value, filters.language, filters.category, query)}
+                  href={filterHref(filters.type, value, filters.language, filters.category, query, filters.compensation)}
                   aria-label={label}
                   aria-current={active ? "page" : undefined}
                   title={label}
@@ -167,10 +181,28 @@ async function DiscoverContent({
               );
             })}
           </nav>
+          <nav aria-label="Compensation filter" className="flex w-fit shrink-0 items-center gap-1 rounded-xl border border-surface-border bg-surface p-1">
+            {compensationFilters.map(({ value, label }) => {
+              const active = filters.compensation === value;
+              return (
+                <Link
+                  key={value}
+                  href={filterHref(filters.type, filters.platform, filters.language, filters.category, query, value)}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex h-9 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                    active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
           <div className="flex min-w-[14rem] flex-1 items-center gap-2">
           <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
             {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
             {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
+            {filters.compensation !== "all" && <input type="hidden" name="compensation" value={filters.compensation} />}
             {filters.language && <input type="hidden" name="language" value={filters.language} />}
             {filters.category && <input type="hidden" name="category" value={filters.category} />}
             <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-surface-border bg-surface px-4 focus-within:ring-2 focus-within:ring-brand">
@@ -187,6 +219,7 @@ async function DiscoverContent({
             <form action="/discover" method="get" className="absolute right-0 z-20 mt-2 grid w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg">
               {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
               {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
+              {filters.compensation !== "all" && <input type="hidden" name="compensation" value={filters.compensation} />}
               {query && <input type="hidden" name="q" value={query} />}
               <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
                 Content language

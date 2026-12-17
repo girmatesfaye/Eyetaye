@@ -34,6 +34,7 @@ export async function runLiveSubmissionViewsSync(): Promise<number> {
         select: {
           id: true,
           title: true,
+          fundingMode: true,
           minViews: true,
           budgetSantim: true,
           spentSantim: true,
@@ -88,6 +89,7 @@ export async function runLiveSubmissionViewsSync(): Promise<number> {
           submission.user.telegramChatId,
           submission.campaign.title,
           submission.campaign.minViews,
+          submission.campaign.fundingMode,
         );
       }
 
@@ -104,6 +106,7 @@ export async function runLiveSubmissionViewsSync(): Promise<number> {
   const lowBudgetCampaigns = await prisma.campaign.findMany({
     where: {
       status: "LIVE",
+      fundingMode: "PREPAID",
       endsAt: { gt: new Date() },
       lowBudgetAlertedAt: null,
     },

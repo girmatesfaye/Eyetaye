@@ -1,4 +1,5 @@
 import type {
+  CampaignFundingMode,
   CampaignReviewStatus,
   CampaignStatus,
   LedgerEntryType,
@@ -31,12 +32,15 @@ export interface BrandSubmissionRow {
 export function deriveBrandCampaignStage(
   status: CampaignStatus,
   reviewStatus: CampaignReviewStatus,
+  fundingMode: CampaignFundingMode = "PREPAID",
 ): BrandCampaignLifecycleStage {
   if (status === "CLOSED") return "CLOSED";
   if (status === "SETTLING") return "SETTLING";
   if (status === "LIVE") return "LIVE";
   if (reviewStatus === "REJECTED") return "REJECTED";
-  if (reviewStatus === "APPROVED") return "AWAITING_DEPOSIT";
+  if (reviewStatus === "APPROVED") {
+    return fundingMode === "UNFUNDED" ? "LIVE" : "AWAITING_DEPOSIT";
+  }
   if (reviewStatus === "CHANGES_REQUESTED") return "CHANGES_REQUESTED";
   if (reviewStatus === "SUBMITTED") return "SUBMITTED";
   return "DRAFT";

@@ -26,6 +26,17 @@ export function notifyCampaignSettled(chatId: string | null | undefined, campaig
   return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your Eyetaye wallet.`);
 }
 
+export function notifyUnfundedCampaignSettled(
+  chatId: string | null | undefined,
+  campaignTitle: string,
+  finalViews: number,
+): Promise<boolean> {
+  return notify(
+    chatId,
+    `Thank you for participating in "${campaignTitle}"! Your clip(s) finished with ${finalViews.toLocaleString("en-ET")} final views.`,
+  );
+}
+
 export function notifyAppealResolved(
   chatId: string | null | undefined,
   campaignTitle: string,
@@ -44,7 +55,14 @@ export function notifyMinViewsReached(
   chatId: string | null | undefined,
   campaignTitle: string,
   minViews: number,
+  fundingMode: "PREPAID" | "UNFUNDED" = "PREPAID",
 ): Promise<boolean> {
+  if (fundingMode === "UNFUNDED") {
+    return notify(
+      chatId,
+      `Milestone reached! Your clip for "${campaignTitle}" passed ${minViews.toLocaleString("en-ET")} verified views. Thank you for creating with the community!`,
+    );
+  }
   return notify(
     chatId,
     `Milestone reached! Your clip for "${campaignTitle}" passed ${minViews.toLocaleString("en-ET")} verified views and is now eligible for payout at settlement.`,

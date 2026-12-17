@@ -42,11 +42,15 @@ export async function runTelegramCampaignBroadcast(campaignId: string): Promise<
   });
 
   const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  const rate = campaign.cpmSantim
-    ? `Earn ${formatEtb(campaign.cpmSantim)} per 1,000 verified views`
-    : campaign.flatFeeSantim > 0
-      ? `Flat fee ${formatEtb(campaign.flatFeeSantim)} per approved post`
-      : "Reward details available on the campaign page";
+  const rate = campaign.fundingMode === "UNFUNDED"
+    ? campaign.perksSummary?.trim()
+      ? `Community · Just for Love — ${escapeTelegramHtml(campaign.perksSummary.trim())}`
+      : "Community · Just for Love (Unpaid community campaign)"
+    : campaign.cpmSantim
+      ? `Earn ${formatEtb(campaign.cpmSantim)} per 1,000 verified views`
+      : campaign.flatFeeSantim > 0
+        ? `Flat fee ${formatEtb(campaign.flatFeeSantim)} per approved post`
+        : "Reward details available on the campaign page";
 
   for (const [index, delivery] of deliveries.entries()) {
     const chatId = delivery.user.telegramChatId;

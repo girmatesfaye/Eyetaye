@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import {
+  CampaignFundingMode,
   CampaignReviewStatus,
   CampaignStatus,
   LedgerEntryType,
@@ -9,6 +10,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { hasActiveUnfundedAccess } from "@/lib/brand/unfunded-access";
 import {
   isCampaignFeeLocked,
   resolveCampaignFeeOnLockEvent,
@@ -29,6 +31,7 @@ import {
 } from "@/lib/brand/campaigns-math";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
+const fundingModeSchema = z.enum(["PREPAID", "UNFUNDED"]);
 const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
 const platformSchema = z.enum(["TIKTOK", "INSTAGRAM", "YOUTUBE"]);
 const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
@@ -48,8 +51,10 @@ const brandCampaignFieldsSchema = z.object({
   exampleVideoUrl: optionalExampleVideoUrlSchema,
   coverImageUrl: optionalCoverUrlSchema,
   type: campaignTypeSchema,
+  fundingMode: fundingModeSchema.default("PREPAID"),
+  perksSummary: z.string().trim().max(500).nullable().optional(),
   moderationMode: moderationModeSchema.default("MANUAL"),
-  budgetSantim: z.number().int().positive("Budget must be greater than 0 ETB."),
+  budgetSantim: z.number().int().nonnegative("Budget must be 0 or greater."),
   cpmSantim: z.number().int().nonnegative().nullable(),
   flatFeeSantim: z.number().int().nonnegative(),
   minViews: z.number().int().positive("Minimum views must be at least 1."),
@@ -120,16 +125,40 @@ export async function requirePrimaryBrandId(userId: string): Promise<string> {
 }
 
 function validatePricingAndSchedule(input: {
+  fundingMode: CampaignFundingMode;
   budgetSantim: number;
   cpmSantim: number | null;
   flatFeeSantim: number;
+  capPerPostSantim?: number | null;
+  capPerCreatorSantim?: number | null;
   endsAt: Date;
 }) {
-  if ((input.cpmSantim ?? 0) <= 0 && input.flatFeeSantim <= 0) {
-    throw new BrandOperationError(
-      "Set a positive CPM rate or flat fee per approved post.",
-      400,
-    );
+  if (input.fundingMode === "UNFUNDED") {
+    if (input.budgetSantim !== 0) {
+      throw new BrandOperationError("Unfunded campaigns must have a 0 ETB budget.", 400);
+    }
+    if (input.cpmSantim !== null || input.flatFeeSantim !== 0) {
+      throw new BrandOperationError(
+        "Unfunded campaigns cannot set CPM or flat fee payouts.",
+        400,
+      );
+    }
+    if (input.capPerPostSantim != null || input.capPerCreatorSantim != null) {
+      throw new BrandOperationError(
+        "Unfunded campaigns cannot set per-post or per-creator payout caps.",
+        400,
+      );
+    }
+  } else {
+    if (input.budgetSantim <= 0) {
+      throw new BrandOperationError("Budget must be greater than 0 ETB.", 400);
+    }
+    if ((input.cpmSantim ?? 0) <= 0 && input.flatFeeSantim <= 0) {
+      throw new BrandOperationError(
+        "Set a positive CPM rate or flat fee per approved post.",
+        400,
+      );
+    }
   }
   if (input.endsAt.getTime() <= Date.now()) {
     throw new BrandOperationError("Campaign end date must be in the future.", 400);
@@ -150,6 +179,8 @@ export async function listBrandCampaigns(userId: string) {
       brandId: true,
       title: true,
       type: true,
+      fundingMode: true,
+      perksSummary: true,
       status: true,
       reviewStatus: true,
       reviewNote: true,
@@ -221,7 +252,11 @@ export async function listBrandCampaigns(userId: string) {
       ...campaign,
       platformFeePercent: isFeeLocked ? campaign.platformFeePercent : liveFeePercent,
       isFeeLocked,
-      stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+      stage: deriveBrandCampaignStage(
+        campaign.status,
+        campaign.reviewStatus,
+        campaign.fundingMode,
+      ),
       verifiedFundingSantim: financials.verifiedFundingSantim,
       brandRefundSantim: financials.brandRefundSantim,
       depositVerified: financials.depositVerified,
@@ -239,11 +274,36 @@ export async function createBrandCampaign(
 ) {
   const brandId = await requirePrimaryBrandId(userId);
   validatePricingAndSchedule({
+    fundingMode: input.fundingMode,
     budgetSantim: input.budgetSantim,
     cpmSantim: input.cpmSantim,
     flatFeeSantim: input.flatFeeSantim,
+    capPerPostSantim: input.capPerPostSantim,
+    capPerCreatorSantim: input.capPerCreatorSantim,
     endsAt: input.endsAt,
   });
+
+  if (input.fundingMode === "UNFUNDED") {
+    if (input.useBrandCredit) {
+      throw new BrandOperationError(
+        "Brand Credit cannot be used with Community (Unfunded) campaigns.",
+        400,
+      );
+    }
+    const brand = await prisma.brand.findUnique({
+      where: { id: brandId },
+      select: {
+        unfundedCampaignCredits: true,
+        unfundedAccessExpiresAt: true,
+      },
+    });
+    if (!brand || !hasActiveUnfundedAccess(brand)) {
+      throw new BrandOperationError(
+        "Active Partner Pass required to create Community (Unfunded) campaigns.",
+        403,
+      );
+    }
+  }
 
   const {
     rightsConfirmed,
@@ -251,13 +311,15 @@ export async function createBrandCampaign(
     references,
     requiresBioLink,
     bioLinkUrl,
+    perksSummary,
     ...fields
   } = input;
   const bioLink = resolveBioLinkState({ requiresBioLink, bioLinkUrl });
   if (!bioLink.ok) {
     throw new BrandOperationError(bioLink.error, 400);
   }
-  const initialFeePercent = await getBrandServiceFeePercent();
+  const initialFeePercent =
+    input.fundingMode === "UNFUNDED" ? 0 : await getBrandServiceFeePercent();
 
   // Atomically validate and deduct Brand Credit when funding from wallet.
   const campaign = await prisma.$transaction(async (tx) => {
@@ -278,6 +340,8 @@ export async function createBrandCampaign(
     const created = await tx.campaign.create({
       data: {
         ...fields,
+        perksSummary:
+          fields.fundingMode === "UNFUNDED" ? perksSummary?.trim() || null : null,
         assetsUrl: fields.assetsUrl || null,
         exampleVideoUrl: fields.exampleVideoUrl || null,
         coverImageUrl: fields.coverImageUrl || null,
@@ -312,6 +376,8 @@ export async function createBrandCampaign(
         exampleVideoUrl: true,
         coverImageUrl: true,
         type: true,
+        fundingMode: true,
+        perksSummary: true,
         status: true,
         moderationMode: true,
         reviewStatus: true,
@@ -379,7 +445,11 @@ export async function createBrandCampaign(
 
   return {
     ...campaign,
-    stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+    stage: deriveBrandCampaignStage(
+      campaign.status,
+      campaign.reviewStatus,
+      campaign.fundingMode,
+    ),
     publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
   };
 }
@@ -404,6 +474,8 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       exampleVideoUrl: true,
       coverImageUrl: true,
       type: true,
+      fundingMode: true,
+      perksSummary: true,
       status: true,
       moderationMode: true,
       reviewStatus: true,
@@ -505,7 +577,11 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
     ...rest,
     platformFeePercent: effectiveFeePercent,
     isFeeLocked,
-    stage: deriveBrandCampaignStage(campaign.status, campaign.reviewStatus),
+    stage: deriveBrandCampaignStage(
+      campaign.status,
+      campaign.reviewStatus,
+      campaign.fundingMode,
+    ),
     canEdit: canBrandEditCampaign(campaign.status, campaign.reviewStatus),
     canSubmit: canBrandSubmitCampaign(campaign.status, campaign.reviewStatus),
     publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
@@ -550,6 +626,9 @@ export async function updateBrandCampaign(
     },
     select: {
       id: true,
+      brandId: true,
+      fundingMode: true,
+      perksSummary: true,
       status: true,
       reviewStatus: true,
       budgetSantim: true,
@@ -562,6 +641,12 @@ export async function updateBrandCampaign(
       endsAt: true,
       requiresBioLink: true,
       bioLinkUrl: true,
+      brand: {
+        select: {
+          unfundedCampaignCredits: true,
+          unfundedAccessExpiresAt: true,
+        },
+      },
       ledgerEntries: {
         where: { entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] } },
         select: { id: true },
@@ -581,9 +666,36 @@ export async function updateBrandCampaign(
     );
   }
 
+  if (
+    input.fundingMode !== undefined &&
+    input.fundingMode !== existing.fundingMode &&
+    existing.reviewStatus !== CampaignReviewStatus.DRAFT
+  ) {
+    throw new BrandOperationError(
+      "Campaign funding mode cannot be changed after leaving Draft.",
+      409,
+    );
+  }
+
+  const nextFundingMode = input.fundingMode ?? existing.fundingMode;
+  if (nextFundingMode === "UNFUNDED" && !hasActiveUnfundedAccess(existing.brand)) {
+    throw new BrandOperationError(
+      "Active Partner Pass required for Community (Unfunded) campaigns.",
+      403,
+    );
+  }
+
   const nextBudget = input.budgetSantim ?? existing.budgetSantim;
   const nextCpm = input.cpmSantim !== undefined ? input.cpmSantim : existing.cpmSantim;
   const nextFlatFee = input.flatFeeSantim ?? existing.flatFeeSantim;
+  const nextCapPerPost =
+    input.capPerPostSantim !== undefined
+      ? input.capPerPostSantim
+      : existing.capPerPostSantim;
+  const nextCapPerCreator =
+    input.capPerCreatorSantim !== undefined
+      ? input.capPerCreatorSantim
+      : existing.capPerCreatorSantim;
   const nextEndsAt = input.endsAt ?? existing.endsAt;
 
   // Prevent changing campaign price terms after funding exists.
@@ -598,9 +710,12 @@ export async function updateBrandCampaign(
   }
 
   validatePricingAndSchedule({
+    fundingMode: nextFundingMode,
     budgetSantim: nextBudget,
     cpmSantim: nextCpm,
     flatFeeSantim: nextFlatFee,
+    capPerPostSantim: nextCapPerPost,
+    capPerCreatorSantim: nextCapPerCreator,
     endsAt: nextEndsAt,
   });
 
@@ -609,6 +724,7 @@ export async function updateBrandCampaign(
     references,
     requiresBioLink: _ignoredRequiresBioLink,
     bioLinkUrl: _ignoredBioLinkUrl,
+    perksSummary,
     ...updates
   } = input;
   const bioLink = resolveBioLinkPatch(
@@ -627,6 +743,11 @@ export async function updateBrandCampaign(
 
   const data: Prisma.CampaignUpdateInput = {
     ...updates,
+    ...(nextFundingMode === "PREPAID"
+      ? { perksSummary: null }
+      : perksSummary !== undefined
+        ? { perksSummary: perksSummary?.trim() || null }
+        : {}),
     requiresBioLink: bioLink.requiresBioLink,
     bioLinkUrl: bioLink.bioLinkUrl,
     ...(updates.assetsUrl !== undefined ? { assetsUrl: updates.assetsUrl || null } : {}),
@@ -670,6 +791,8 @@ export async function updateBrandCampaign(
         exampleVideoUrl: true,
         coverImageUrl: true,
         type: true,
+        fundingMode: true,
+        perksSummary: true,
         status: true,
         moderationMode: true,
         reviewStatus: true,
@@ -711,7 +834,11 @@ export async function updateBrandCampaign(
 
   return {
     ...updated,
-    stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
+    stage: deriveBrandCampaignStage(
+      updated.status,
+      updated.reviewStatus,
+      updated.fundingMode,
+    ),
     publicReportPath: `/report/${encodeURIComponent(updated.publicReportToken)}`,
   };
 }
@@ -733,17 +860,29 @@ export async function submitBrandCampaign(
     },
     select: {
       id: true,
+      brandId: true,
       title: true,
       brief: true,
+      fundingMode: true,
+      perksSummary: true,
+      unfundedCreditConsumed: true,
       status: true,
       reviewStatus: true,
       budgetSantim: true,
       platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
+      capPerPostSantim: true,
+      capPerCreatorSantim: true,
       minViews: true,
       endsAt: true,
       rightsConfirmedAt: true,
+      brand: {
+        select: {
+          unfundedCampaignCredits: true,
+          unfundedAccessExpiresAt: true,
+        },
+      },
       ledgerEntries: {
         where: {
           entryType: {
@@ -775,9 +914,12 @@ export async function submitBrandCampaign(
   }
 
   validatePricingAndSchedule({
+    fundingMode: existing.fundingMode,
     budgetSantim: existing.budgetSantim,
     cpmSantim: existing.cpmSantim,
     flatFeeSantim: existing.flatFeeSantim,
+    capPerPostSantim: existing.capPerPostSantim,
+    capPerCreatorSantim: existing.capPerCreatorSantim,
     endsAt: existing.endsAt,
   });
 
@@ -790,6 +932,69 @@ export async function submitBrandCampaign(
       "You must confirm content rights and ownership before submitting for review.",
       400,
     );
+  }
+
+  const isUnfunded = existing.fundingMode === CampaignFundingMode.UNFUNDED;
+
+  if (isUnfunded) {
+    if (!existing.unfundedCreditConsumed && !hasActiveUnfundedAccess(existing.brand)) {
+      throw new BrandOperationError(
+        "Active Partner Pass with available credits is required to submit an unfunded campaign.",
+        403,
+      );
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (!existing.unfundedCreditConsumed) {
+        const decremented = await tx.brand.updateMany({
+          where: {
+            id: existing.brandId,
+            unfundedCampaignCredits: { gt: 0 },
+          },
+          data: {
+            unfundedCampaignCredits: { decrement: 1 },
+          },
+        });
+        if (decremented.count === 0) {
+          throw new BrandOperationError(
+            "No unfunded campaign credits remaining.",
+            400,
+          );
+        }
+      }
+
+      return tx.campaign.update({
+        where: { id: existing.id },
+        data: {
+          reviewStatus: CampaignReviewStatus.SUBMITTED,
+          reviewNote: null,
+          submittedById: userId,
+          rightsConfirmedAt: existing.rightsConfirmedAt ?? new Date(),
+          unfundedCreditConsumed: true,
+          platformFeePercent: 0,
+        },
+        select: {
+          id: true,
+          fundingMode: true,
+          perksSummary: true,
+          platformFeePercent: true,
+          status: true,
+          reviewStatus: true,
+          reviewNote: true,
+          rightsConfirmedAt: true,
+          updatedAt: true,
+        },
+      });
+    });
+
+    return {
+      ...updated,
+      stage: deriveBrandCampaignStage(
+        updated.status,
+        updated.reviewStatus,
+        updated.fundingMode,
+      ),
+    };
   }
 
   // Require campaign funding before submitting for admin review.
@@ -826,6 +1031,8 @@ export async function submitBrandCampaign(
     },
     select: {
       id: true,
+      fundingMode: true,
+      perksSummary: true,
       platformFeePercent: true,
       status: true,
       reviewStatus: true,
@@ -837,7 +1044,11 @@ export async function submitBrandCampaign(
 
   return {
     ...updated,
-    stage: deriveBrandCampaignStage(updated.status, updated.reviewStatus),
+    stage: deriveBrandCampaignStage(
+      updated.status,
+      updated.reviewStatus,
+      updated.fundingMode,
+    ),
   };
 }
 

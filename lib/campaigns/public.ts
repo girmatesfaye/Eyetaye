@@ -9,6 +9,7 @@ import { publicCampaignAvailabilityWhere } from "@/lib/campaigns/availability";
 export const campaignListQuerySchema = z.object({
   type: z.enum(["ALL", "CLIPPING", "MUSIC", "LOGO", "UGC"]).default("ALL"),
   platform: z.enum(["ALL", "TIKTOK", "INSTAGRAM", "YOUTUBE"]).default("ALL"),
+  compensation: z.enum(["all", "paid", "free"]).default("all"),
   q: z.string().trim().max(100).optional(),
   language: z.string().trim().min(1).max(50).optional(),
   category: z.string().trim().min(1).max(50).optional(),
@@ -20,6 +21,8 @@ export const publicCampaignSelect = {
   title: true,
   coverImageUrl: true,
   type: true,
+  fundingMode: true,
+  perksSummary: true,
   categories: true,
   languages: true,
   platforms: true,
@@ -99,7 +102,11 @@ function withRemainingBudget<T extends { budgetSantim: number; spentSantim: numb
   };
 }
 
-export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> = { type: "ALL", platform: "ALL" }) {
+export async function listPublicCampaigns(
+  filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> & {
+    compensation?: CampaignListQuery["compensation"];
+  } = { type: "ALL", platform: "ALL" },
+) {
   "use cache";
   const campaigns = await prisma.campaign.findMany({
     where: {
@@ -108,6 +115,11 @@ export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type
       ...(filters.platform && filters.platform !== "ALL"
         ? { OR: [{ platforms: { isEmpty: true } }, { platforms: { has: filters.platform } }] }
         : {}),
+      ...(filters.compensation === "paid"
+        ? { fundingMode: "PREPAID" }
+        : filters.compensation === "free"
+          ? { fundingMode: "UNFUNDED" }
+          : {}),
       ...(filters.q ? { title: { contains: filters.q, mode: "insensitive" } } : {}),
       ...(filters.language ? { languages: { has: filters.language } } : {}),
       ...(filters.category ? { categories: { has: filters.category } } : {}),
@@ -118,7 +130,7 @@ export async function listPublicCampaigns(filters: Pick<CampaignListQuery, "type
 
   return campaigns
     .map(withRemainingBudget)
-    .filter((campaign) => campaign.remainingBudgetSantim > 0);
+    .filter((campaign) => campaign.fundingMode === "UNFUNDED" || campaign.remainingBudgetSantim > 0);
 }
 
 export async function getPublicCampaignFacets() {
@@ -132,7 +144,11 @@ export async function getPublicCampaignFacets() {
   return { categories, languages };
 }
 
-export async function getPublicDiscoverData(filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category">) {
+export async function getPublicDiscoverData(
+  filters: Pick<CampaignListQuery, "type" | "platform" | "q" | "language" | "category"> & {
+    compensation?: CampaignListQuery["compensation"];
+  },
+) {
   try {
     const [campaigns, facets] = await Promise.all([
       listPublicCampaigns(filters),
@@ -200,7 +216,7 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
   if (!campaign) return null;
 
   const availableCampaign = withRemainingBudget(campaign);
-  if (availableCampaign.remainingBudgetSantim <= 0) return null;
+  if (availableCampaign.fundingMode !== "UNFUNDED" && availableCampaign.remainingBudgetSantim <= 0) return null;
 
   const creatorCount = submissionStats.length;
   const postCount = submissionStats.reduce((sum, row) => sum + row._count._all, 0);

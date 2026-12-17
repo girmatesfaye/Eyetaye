@@ -1,4 +1,5 @@
 import type {
+  CampaignFundingMode,
   CampaignStatus,
   CampaignType,
   LedgerEntryType,
@@ -40,6 +41,7 @@ export interface PublicCampaignReport {
     brandWebsite: string | null;
     title: string;
     type: CampaignType;
+    fundingMode: CampaignFundingMode;
     status: CampaignStatus;
     platforms: SocialPlatform[];
     startsAt: string;
@@ -82,6 +84,7 @@ export function buildPublicCampaignReport(input: {
   brandWebsite: string | null;
   title: string;
   type: CampaignType;
+  fundingMode?: CampaignFundingMode;
   status: CampaignStatus;
   platforms: SocialPlatform[];
   createdAt: Date;
@@ -188,6 +191,7 @@ export function buildPublicCampaignReport(input: {
       brandWebsite: input.brandWebsite,
       title: input.title,
       type: input.type,
+      fundingMode: input.fundingMode ?? "PREPAID",
       status: input.status,
       platforms: input.platforms,
       startsAt: input.createdAt.toISOString(),

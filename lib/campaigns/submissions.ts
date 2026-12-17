@@ -93,6 +93,7 @@ export async function runSubmissionPreflight(input: {
       select: {
         status: true,
         endsAt: true,
+        fundingMode: true,
         budgetSantim: true,
         spentSantim: true,
         platforms: true,
@@ -154,7 +155,7 @@ export async function runSubmissionPreflight(input: {
 
   if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= now) {
     rulesDetail = "This campaign is no longer accepting submissions.";
-  } else if (campaign.budgetSantim - campaign.spentSantim <= 0) {
+  } else if (campaign.fundingMode !== "UNFUNDED" && campaign.budgetSantim - campaign.spentSantim <= 0) {
     rulesDetail = "This campaign has no remaining budget.";
   } else if (!parsed) {
     rulesDetail = "Enter a valid post URL to check 24-hour window and limits.";
@@ -236,7 +237,7 @@ export async function createClipSubmission(input: {
     }),
     prisma.campaign.findUnique({
       where: { id: input.campaignId },
-      select: { status: true, endsAt: true, budgetSantim: true, spentSantim: true, platforms: true },
+      select: { status: true, endsAt: true, fundingMode: true, budgetSantim: true, spentSantim: true, platforms: true },
     }),
   ]);
 
@@ -246,7 +247,7 @@ export async function createClipSubmission(input: {
   if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= new Date()) {
     throw new SubmissionError("This campaign is no longer accepting submissions.", 409);
   }
-  if (campaign.budgetSantim - campaign.spentSantim <= 0) {
+  if (campaign.fundingMode !== "UNFUNDED" && campaign.budgetSantim - campaign.spentSantim <= 0) {
     throw new SubmissionError("This campaign has no remaining budget.", 409);
   }
   if (campaign.platforms.length > 0 && !campaign.platforms.includes(platform)) {
@@ -283,7 +284,7 @@ export async function createClipSubmission(input: {
         transaction.socialAccount.findFirst({ where: { id: account.id, userId: input.userId, platform, isActive: true }, select: { id: true } }),
         transaction.campaign.findUnique({
           where: { id: input.campaignId },
-          select: { title: true, status: true, endsAt: true, budgetSantim: true, spentSantim: true, platforms: true, maxSubsPerDay: true, moderationMode: true },
+          select: { title: true, status: true, endsAt: true, fundingMode: true, budgetSantim: true, spentSantim: true, platforms: true, maxSubsPerDay: true, moderationMode: true },
         }),
         transaction.submission.findFirst({ where: { campaignId: input.campaignId, platformPostId: postId }, select: { id: true } }),
       ]);
@@ -294,7 +295,7 @@ export async function createClipSubmission(input: {
       if (!campaign || campaign.status !== "LIVE" || campaign.endsAt <= now) {
         throw new SubmissionError("This campaign is no longer accepting submissions.", 409);
       }
-      if (campaign.budgetSantim - campaign.spentSantim <= 0) {
+      if (campaign.fundingMode !== "UNFUNDED" && campaign.budgetSantim - campaign.spentSantim <= 0) {
         throw new SubmissionError("This campaign has no remaining budget.", 409);
       }
       if (campaign.platforms.length > 0 && !campaign.platforms.includes(platform)) {

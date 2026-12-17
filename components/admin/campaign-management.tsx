@@ -833,12 +833,16 @@ export function CampaignManagement({
                 </thead>
                 <tbody className="divide-y divide-surface-border">
                   {paginatedCampaigns.map((campaign) => {
+                    const isUnfunded = campaign.fundingMode === "UNFUNDED";
                     const remainingSantim = Math.max(0, campaign.budgetSantim - campaign.spentSantim);
                     return (
                       <tr key={campaign.id} className={selectedId === campaign.id ? "bg-brand-dim/30" : "transition-colors hover:bg-subtle/50"}>
                         <td className="max-w-64 px-4 py-3.5">
                           <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
-                          <p className="mt-0.5 truncate text-xs text-copy-muted">{campaign.brand.name} · {campaign.type}</p>
+                          <p className="mt-0.5 truncate text-xs text-copy-muted">
+                            {campaign.brand.name} · {campaign.type}
+                            {isUnfunded ? " · Community (Unfunded)" : ""}
+                          </p>
                         </td>
                         <td className="max-w-48 px-3 py-3.5 text-xs text-copy-secondary">
                           <span className="block truncate">{campaign.submitter?.email ?? (campaign.submitter?.telegramUsername ? `@${campaign.submitter.telegramUsername}` : "Not recorded")}</span>
@@ -859,18 +863,28 @@ export function CampaignManagement({
                           </div>
                         </td>
                         <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-copy-primary">{campaign.submissionCount}</td>
-                        <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-copy-secondary">{formatEtb(campaign.spentSantim)}</td>
-                        <td className="px-3 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-copy-primary">{formatEtb(remainingSantim)}</td>
+                        <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-copy-secondary">
+                          {isUnfunded ? "—" : formatEtb(campaign.spentSantim)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-copy-primary">
+                          {isUnfunded ? "—" : formatEtb(remainingSantim)}
+                        </td>
                         <td className="px-3 py-3.5">
-                          <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
-                              campaign.depositVerified
-                                ? "bg-state-success/10 text-state-success"
-                                : "bg-subtle text-copy-muted"
-                            }`}
-                          >
-                            {campaign.depositVerified ? "Verified" : "Pending"}
-                          </span>
+                          {isUnfunded ? (
+                            <span className="inline-flex items-center rounded-md bg-brand-dim px-2 py-0.5 text-xs font-semibold text-brand">
+                              Community (Unfunded)
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
+                                campaign.depositVerified
+                                  ? "bg-state-success/10 text-state-success"
+                                  : "bg-subtle text-copy-muted"
+                              }`}
+                            >
+                              {campaign.depositVerified ? "Verified" : "Pending"}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <div className="flex justify-end gap-1.5">

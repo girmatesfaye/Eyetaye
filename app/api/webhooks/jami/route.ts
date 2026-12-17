@@ -1,6 +1,7 @@
 // JamiDev webhook receiver for idempotent BRAND_DEPOSIT recording and automatic campaign publishing.
 import {
   BrandWalletTxType,
+  CampaignFundingMode,
   CampaignReviewStatus,
   CampaignStatus,
   LedgerEntryType,
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
       select: {
         id: true,
         brandId: true,
+        fundingMode: true,
         status: true,
         reviewStatus: true,
         platformFeePercent: true,
@@ -99,6 +101,14 @@ export async function POST(request: Request) {
     });
     if (!campaign) {
       return { duplicate: false, notFound: true, publishedCampaignId: null as string | null };
+    }
+
+    if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+      return {
+        duplicate: false,
+        unfundedIgnored: true,
+        publishedCampaignId: null as string | null,
+      };
     }
 
     if (
@@ -216,6 +226,9 @@ export async function POST(request: Request) {
 
   if ("notFound" in outcome && outcome.notFound) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  }
+  if ("unfundedIgnored" in outcome && outcome.unfundedIgnored) {
+    return NextResponse.json({ received: true, ignored: "unfunded_campaign" });
   }
   if ("amountMismatch" in outcome && outcome.amountMismatch) {
     return NextResponse.json(

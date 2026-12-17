@@ -95,6 +95,11 @@ enum AppealStatus {
   OVERRULED
 }
 
+enum CampaignFundingMode {
+  PREPAID
+  UNFUNDED
+}
+
 model User {
   id                      String                   @id @default(cuid())
   email                   String?                  @unique
@@ -136,19 +141,23 @@ model User {
 }
 
 model Brand {
-  id                 String                   @id @default(cuid())
-  name               String
-  website            String?
-  isAgency           Boolean                  @default(false)
-  logoUrl            String?
-  industry           String?
-  referralSource     String?
-  createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
-  memberships        BrandMembership[]
-  campaigns          Campaign[]
-  ledgerEntries      LedgerEntry[]
-  walletTransactions BrandWalletTransaction[]
+  id                      String                   @id @default(cuid())
+  name                    String
+  website                 String?
+  isAgency                Boolean                  @default(false)
+  logoUrl                 String?
+  industry                String?
+  referralSource          String?
+  unfundedCampaignCredits Int                      @default(0)
+  unfundedAccessExpiresAt DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  memberships             BrandMembership[]
+  campaigns               Campaign[]
+  ledgerEntries           LedgerEntry[]
+  walletTransactions      BrandWalletTransaction[]
+  unfundedCodeRedemptions UnfundedCodeRedemption[]
+  unfundedAccessCodes     UnfundedAccessCode[]
 }
 
 model BrandMembership {
@@ -191,9 +200,12 @@ model Campaign {
   assetsUrl           String?
   exampleVideoUrl     String?
   coverImageUrl       String?
-  type                CampaignType
-  status              CampaignStatus           @default(DRAFT)
-  moderationMode      ModerationMode           @default(MANUAL)
+  type                   CampaignType
+  status                 CampaignStatus           @default(DRAFT)
+  fundingMode            CampaignFundingMode      @default(PREPAID)
+  perksSummary           String?
+  unfundedCreditConsumed Boolean                  @default(false)
+  moderationMode         ModerationMode           @default(MANUAL)
   reviewStatus        CampaignReviewStatus     @default(DRAFT)
   reviewNote          String?
   reviewedAt          DateTime?
@@ -416,4 +428,37 @@ model BrandWalletTransaction {
 
   @@index([brandId, createdAt])
   @@index([campaignId])
+}
+
+model UnfundedAccessCode {
+  id               String                   @id @default(cuid())
+  code             String                   @unique
+  creditsGranted   Int
+  maxRedemptions   Int                      @default(1)
+  usedCount        Int                      @default(0)
+  expiresAt        DateTime?
+  brandId          String?
+  brand            Brand?                   @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  isRevoked        Boolean                  @default(false)
+  createdByAdminId String
+  createdAt        DateTime                 @default(now())
+  redemptions      UnfundedCodeRedemption[]
+
+  @@index([brandId])
+  @@index([isRevoked, expiresAt])
+}
+
+model UnfundedCodeRedemption {
+  id               String             @id @default(cuid())
+  codeId           String
+  code             UnfundedAccessCode @relation(fields: [codeId], references: [id], onDelete: Restrict)
+  brandId          String
+  brand            Brand              @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  redeemedByUserId String
+  creditsGranted   Int
+  createdAt        DateTime           @default(now())
+
+  @@unique([codeId, brandId])
+  @@index([brandId])
+  @@index([redeemedByUserId])
 }

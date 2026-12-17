@@ -1,5 +1,5 @@
 // Brand API endpoint to create a JamiDev checkout session for an unfunded draft campaign.
-import { CampaignReviewStatus, CampaignStatus, LedgerEntryType } from "@prisma/client";
+import { CampaignFundingMode, CampaignStatus, LedgerEntryType } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireBrandApi } from "@/lib/brand/http";
 import { createJamiCheckoutSession } from "@/lib/payments/jami";
@@ -36,6 +36,7 @@ export async function POST(
       id: true,
       brandId: true,
       title: true,
+      fundingMode: true,
       status: true,
       reviewStatus: true,
       rightsConfirmedAt: true,
@@ -47,6 +48,13 @@ export async function POST(
 
   if (!campaign) {
     return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  }
+
+  if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+    return NextResponse.json(
+      { error: "Community (Unfunded) campaigns do not require payment checkout." },
+      { status: 400 },
+    );
   }
 
   if (campaign.status !== CampaignStatus.DRAFT) {

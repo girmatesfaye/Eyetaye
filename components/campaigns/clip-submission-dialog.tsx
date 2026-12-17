@@ -57,19 +57,23 @@ export function ClipSubmissionDialog({
   campaignId,
   accounts,
   canSubmit,
+  fundingMode = "PREPAID",
 }: {
   campaignId: string;
   accounts: LinkedAccount[];
   canSubmit: boolean;
+  fundingMode?: "PREPAID" | "UNFUNDED";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [postUrl, setPostUrl] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [unpaidOptIn, setUnpaidOptIn] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isUnfunded = fundingMode === "UNFUNDED";
   const detectedPlatform = detectPlatform(postUrl);
   const matchingAccounts = detectedPlatform ? accounts.filter((account) => account.platform === detectedPlatform) : [];
   const selectedAccount = matchingAccounts.find((account) => account.id === selectedAccountId) ?? matchingAccounts[0];
@@ -77,6 +81,7 @@ export function ClipSubmissionDialog({
     canSubmit &&
     Boolean(postUrl && detectedPlatform && selectedAccount) &&
     Boolean(preflight?.ready) &&
+    (!isUnfunded || unpaidOptIn) &&
     !isChecking &&
     !isSubmitting;
 
@@ -120,7 +125,7 @@ export function ClipSubmissionDialog({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedAccount || !detectedPlatform || !canSubmit) return;
+    if (!selectedAccount || !detectedPlatform || !canSubmit || (isUnfunded && !unpaidOptIn)) return;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -151,6 +156,7 @@ export function ClipSubmissionDialog({
     if (!nextOpen) {
       setPreflight(null);
       setIsChecking(false);
+      setUnpaidOptIn(false);
     }
   }
 
@@ -274,6 +280,19 @@ export function ClipSubmissionDialog({
                 </ul>
               )}
             </div>
+          )}
+
+          {isUnfunded && (
+            <label className="flex items-start gap-2.5 rounded-xl border border-rose-300/60 bg-rose-500/8 p-3 text-xs leading-5 text-copy-primary dark:border-rose-400/35">
+              <input
+                type="checkbox"
+                checked={unpaidOptIn}
+                onChange={(event) => setUnpaidOptIn(event.target.checked)}
+                required
+                className="mt-0.5 size-4 shrink-0 rounded border-surface-border accent-rose-600"
+              />
+              <span>I understand this is an unpaid community campaign with no ETB payout</span>
+            </label>
           )}
 
           {error && <p role="alert" className="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}

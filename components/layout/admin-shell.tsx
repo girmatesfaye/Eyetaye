@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Building2,
   ClipboardCheck,
   ChevronLeft,
   FileStack,
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 const adminLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/campaigns", label: "Campaigns", icon: FileStack },
+  { href: "/admin/brands", label: "Brands", icon: Building2 },
   { href: "/admin/moderation", label: "Moderation Queue", icon: ClipboardCheck },
   { href: "/admin/appeals", label: "Appeals", icon: Scale },
   { href: "/admin/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },

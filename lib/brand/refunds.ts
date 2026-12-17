@@ -5,6 +5,7 @@ import "server-only";
 import {
   BrandLeftoverResolution,
   BrandWalletTxType,
+  CampaignFundingMode,
   LedgerEntryType,
   Prisma,
 } from "@prisma/client";
@@ -71,10 +72,19 @@ export async function moveCampaignLeftoverToWallet(params: {
   return prisma.$transaction(async (tx) => {
     const campaign = await tx.campaign.findFirst({
       where: { id: campaignId, brandId },
-      select: { id: true, status: true, title: true, leftoverResolution: true },
+      select: {
+        id: true,
+        fundingMode: true,
+        status: true,
+        title: true,
+        leftoverResolution: true,
+      },
     });
     if (!campaign) {
       throw new Error("Campaign not found");
+    }
+    if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+      throw new Error("Community (Unfunded) campaigns have no leftover funds to transfer");
     }
     if (campaign.status !== "CLOSED") {
       throw new Error("Campaign must be closed before claiming leftover funds");
@@ -144,6 +154,7 @@ export interface AutoCreditedCampaign {
 export async function runAutoCreditFallbackSweep(): Promise<AutoCreditedCampaign[]> {
   const closedCampaigns = await prisma.campaign.findMany({
     where: {
+      fundingMode: CampaignFundingMode.PREPAID,
       status: "CLOSED",
       closedAt: { not: null },
       leftoverResolution: null,
@@ -163,6 +174,7 @@ export async function runAutoCreditFallbackSweep(): Promise<AutoCreditedCampaign
       const current = await tx.campaign.findFirst({
         where: {
           id: c.id,
+          fundingMode: CampaignFundingMode.PREPAID,
           status: "CLOSED",
           leftoverResolution: null,
           closedAt: { not: null },
@@ -172,7 +184,13 @@ export async function runAutoCreditFallbackSweep(): Promise<AutoCreditedCampaign
             },
           },
         },
-        select: { id: true, brandId: true, title: true, closedAt: true },
+        select: {
+          id: true,
+          brandId: true,
+          title: true,
+          closedAt: true,
+          fundingMode: true,
+        },
       });
       if (!current) return null;
 
@@ -186,6 +204,7 @@ export async function runAutoCreditFallbackSweep(): Promise<AutoCreditedCampaign
       if (!shouldAutoCreditLeftover({
         closedAt: current.closedAt,
         alreadyCredited: Boolean(alreadyCredited),
+        fundingMode: current.fundingMode,
       })) return null;
 
       const refundAgg = await tx.ledgerEntry.aggregate({

@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import {
+  CampaignFundingMode,
   CampaignReviewStatus,
   CampaignStatus,
   BrandWalletTxType,
@@ -20,6 +21,7 @@ import {
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
 
 const campaignTypeSchema = z.enum(["CLIPPING", "MUSIC", "LOGO", "UGC"]);
+const fundingModeSchema = z.enum(["PREPAID", "UNFUNDED"]);
 const moderationModeSchema = z.enum(["MANUAL", "AUTO"]);
 const optionalUrlSchema = z.union([z.url(), z.literal("")]).nullable().optional();
 const optionalExampleVideoUrlSchema = z
@@ -35,8 +37,10 @@ const campaignFieldsSchema = z.object({
   exampleVideoUrl: optionalExampleVideoUrlSchema,
   coverImageUrl: optionalCoverUrlSchema,
   type: campaignTypeSchema,
+  fundingMode: fundingModeSchema.default("PREPAID"),
+  perksSummary: z.string().trim().max(500).nullable().optional(),
   moderationMode: moderationModeSchema.default("MANUAL"),
-  budgetSantim: z.number().int().positive(),
+  budgetSantim: z.number().int().nonnegative(),
   cpmSantim: z.number().int().nonnegative().nullable(),
   flatFeeSantim: z.number().int().nonnegative(),
   minViews: z.number().int().positive(),
@@ -202,10 +206,19 @@ export async function createAdminCampaign(input: z.infer<typeof createCampaignSc
   if (!bioLink.ok) {
     throw new CampaignOperationError(bioLink.error, 400);
   }
-  const platformFeePercent = await getBrandServiceFeePercent();
+  const isUnfunded = fields.fundingMode === CampaignFundingMode.UNFUNDED;
+  if (isUnfunded) {
+    if (fields.budgetSantim !== 0 || fields.cpmSantim !== null || fields.flatFeeSantim !== 0) {
+      throw new CampaignOperationError("Unfunded campaigns must have 0 budget and no cash payout rates.", 400);
+    }
+  } else if (fields.budgetSantim <= 0) {
+    throw new CampaignOperationError("Budget must be greater than 0.", 400);
+  }
+  const platformFeePercent = isUnfunded ? 0 : await getBrandServiceFeePercent();
   const campaign = await prisma.campaign.create({
     data: {
       ...fields,
+      perksSummary: isUnfunded ? fields.perksSummary?.trim() || null : null,
       assetsUrl: fields.assetsUrl || null,
       requiresBioLink: bioLink.requiresBioLink,
       bioLinkUrl: bioLink.bioLinkUrl,
@@ -322,6 +335,21 @@ export async function reviewAdminCampaign(
     });
 
     if (input.status === CampaignReviewStatus.APPROVED) {
+      const rightsConfirmed = input.rightsConfirmed ?? Boolean(campaign.rightsConfirmedAt);
+      if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+        if (rightsConfirmed && campaign.endsAt > new Date()) {
+          await tx.campaign.update({
+            where: { id },
+            data: {
+              status: CampaignStatus.LIVE,
+              platformFeePercent: 0,
+            },
+          });
+          return { ...updated, status: CampaignStatus.LIVE, platformFeePercent: 0 };
+        }
+        return updated;
+      }
+
       const funding = await tx.ledgerEntry.findFirst({
         where: {
           brandId: campaign.brandId,
@@ -337,7 +365,6 @@ export async function reviewAdminCampaign(
         _sum: { amountSantim: true },
       });
       const hasFunding = Boolean(funding) || (available._sum.amountSantim ?? 0) >= campaign.budgetSantim;
-      const rightsConfirmed = input.rightsConfirmed ?? Boolean(campaign.rightsConfirmedAt);
       if (hasFunding && rightsConfirmed && campaign.endsAt > new Date()) {
         // Reserves reusable Brand Credit and launches immediately when a reviewed campaign is fully funded.
         if (!funding) {
@@ -381,34 +408,62 @@ export async function reviewAdminCampaign(
       }
     }
 
-    // Restores pre-launch Brand Credit to the reusable wallet when an admin rejects its campaign.
+    // Restores pre-launch funding (Brand Credit or JamiDev deposit) to the reusable Brand Wallet when an admin rejects its campaign.
     if (input.status === CampaignReviewStatus.REJECTED) {
-      const allocation = await tx.ledgerEntry.findFirst({
+      if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+        if (campaign.unfundedCreditConsumed) {
+          await tx.brand.update({
+            where: { id: campaign.brandId },
+            data: { unfundedCampaignCredits: { increment: 1 } },
+          });
+          const updatedRejected = await tx.campaign.update({
+            where: { id },
+            data: { unfundedCreditConsumed: false },
+          });
+          return updatedRejected;
+        }
+        return updated;
+      }
+
+      const creditAllocation = await tx.ledgerEntry.findFirst({
         where: { campaignId: id, entryType: LedgerEntryType.BRAND_CREDIT, amountSantim: { lt: 0 } },
       });
-      if (allocation) {
-        const amountSantim = Math.abs(allocation.amountSantim);
-        await tx.brandWalletTransaction.create({
-          data: {
-            brandId: campaign.brandId,
-            campaignId: id,
-            type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN,
-            amountSantim,
-            fundingMethod: "CREDIT",
-            note: `Brand Credit restored after campaign rejection: ${campaign.title}`,
-            actorId: reviewerId,
-          },
+      const depositAllocation = creditAllocation
+        ? null
+        : await tx.ledgerEntry.findFirst({
+            where: { campaignId: id, entryType: LedgerEntryType.BRAND_DEPOSIT, amountSantim: { gt: 0 } },
+          });
+      const restoreSource = creditAllocation ?? depositAllocation;
+      if (restoreSource) {
+        const alreadyRestored = await tx.brandWalletTransaction.findFirst({
+          where: { campaignId: id, type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN },
+          select: { id: true },
         });
-        await tx.ledgerEntry.create({
-          data: {
-            brandId: campaign.brandId,
-            actorId: reviewerId,
-            campaignId: id,
-            entryType: LedgerEntryType.BRAND_CREDIT,
-            amountSantim,
-            note: "Pre-launch Brand Credit returned to the wallet after campaign rejection.",
-          },
-        });
+        if (!alreadyRestored) {
+          const amountSantim = Math.abs(restoreSource.amountSantim);
+          const fundingMethod = creditAllocation ? "CREDIT" : "JAMI";
+          await tx.brandWalletTransaction.create({
+            data: {
+              brandId: campaign.brandId,
+              campaignId: id,
+              type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN,
+              amountSantim,
+              fundingMethod,
+              note: `Brand Credit restored after campaign rejection: ${campaign.title}`,
+              actorId: reviewerId,
+            },
+          });
+          await tx.ledgerEntry.create({
+            data: {
+              brandId: campaign.brandId,
+              actorId: reviewerId,
+              campaignId: id,
+              entryType: LedgerEntryType.BRAND_CREDIT,
+              amountSantim,
+              note: `Pre-launch ${fundingMethod === "CREDIT" ? "Brand Credit" : "JamiDev deposit"} returned to wallet after campaign rejection.`,
+            },
+          });
+        }
       }
     }
     return updated;
@@ -433,6 +488,24 @@ export async function publishAdminCampaign(id: string) {
       throw new CampaignOperationError("The campaign end date must be in the future.", 400);
     }
     if (current.status === CampaignStatus.LIVE) return current;
+
+    if (current.fundingMode === CampaignFundingMode.UNFUNDED) {
+      const result = await transaction.campaign.updateMany({
+        where: { id, status: CampaignStatus.DRAFT, reviewStatus: CampaignReviewStatus.APPROVED },
+        data: {
+          status: CampaignStatus.LIVE,
+          platformFeePercent: 0,
+        },
+      });
+      if (result.count !== 1) {
+        throw new CampaignOperationError("Campaign state changed. Reload and try again.", 409);
+      }
+      return {
+        ...current,
+        status: CampaignStatus.LIVE,
+        platformFeePercent: 0,
+      };
+    }
 
     const verifiedFunding = await transaction.ledgerEntry.findFirst({
       where: {

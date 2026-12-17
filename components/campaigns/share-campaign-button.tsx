@@ -8,10 +8,12 @@ export function ShareCampaignButton({
   campaignId,
   campaignTitle,
   referralCode,
+  fundingMode = "PREPAID",
 }: {
   campaignId: string;
   campaignTitle: string;
   referralCode: string | null;
+  fundingMode?: "PREPAID" | "UNFUNDED";
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -30,9 +32,11 @@ export function ShareCampaignButton({
       try {
         await navigator.share({
           title: `${campaignTitle} | Eyetaye`,
-          text: referralCode
-            ? `Earn ETB creating for "${campaignTitle}" on Eyetaye:`
-            : `Check out "${campaignTitle}" on Eyetaye:`,
+          text: fundingMode === "UNFUNDED"
+            ? `Join the "${campaignTitle}" community campaign on Eyetaye!`
+            : referralCode
+              ? `Earn ETB creating for "${campaignTitle}" on Eyetaye:`
+              : `Check out "${campaignTitle}" on Eyetaye:`,
           url: shareUrl,
         });
         return;

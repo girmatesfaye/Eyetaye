@@ -78,7 +78,7 @@ export async function getCreatorWalletSnapshot(
       where: {
         userId,
         status: "APPROVED",
-        campaign: { status: { in: ["LIVE", "SETTLING"] } },
+        campaign: { status: { in: ["LIVE", "SETTLING"] }, fundingMode: "PREPAID" },
       },
       select: {
         baselineViews: true,

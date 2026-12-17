@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Download,
   ExternalLink,
+  Heart,
   Link2,
   TrendingUp,
   X,
@@ -153,8 +154,9 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
       return safeUrl ? { id: ref.id, label: ref.label, url: safeUrl } : null;
     })
     .filter((item): item is { id: string; label: string; url: string } => item !== null);
-  const urgent = campaign.remainingBudgetPercent < 25;
-  const isActive = campaign.remainingBudgetSantim > 0 && campaign.endsAt > new Date();
+  const isUnfunded = campaign.fundingMode === "UNFUNDED";
+  const urgent = !isUnfunded && campaign.remainingBudgetPercent < 25;
+  const isActive = (isUnfunded || campaign.remainingBudgetSantim > 0) && campaign.endsAt > new Date();
   const platforms: SocialPlatform[] = campaign.platforms.length > 0
     ? campaign.platforms
     : ["TIKTOK", "INSTAGRAM", "YOUTUBE"];
@@ -195,8 +197,12 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           <div className="absolute inset-0 bg-gradient-to-br from-midnight via-midnight/95 to-brand/30">
             <div className="absolute -right-16 -top-16 size-64 rounded-full bg-brand/20 blur-3xl" aria-hidden="true" />
             <div className="absolute bottom-6 right-6 hidden rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-md sm:block">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">Creator payout</p>
-              <p className="mt-0.5 font-mono text-lg font-bold text-white">{formatRateLabel(campaign)}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">
+                {isUnfunded ? "Community campaign" : "Creator payout"}
+              </p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-white">
+                {isUnfunded ? "Just for Love" : formatRateLabel(campaign)}
+              </p>
             </div>
           </div>
         )}
@@ -210,11 +216,16 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
             <span className="rounded-lg bg-black/55 px-2.5 py-1 text-xs font-bold capitalize text-white backdrop-blur-sm">
               {campaign.type.toLowerCase()}
             </span>
-            {urgent && (
+            {isUnfunded ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500/85 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                <Heart className="lovely-heart-pulse size-3.5 fill-current" aria-hidden="true" />
+                Community · Just for Love
+              </span>
+            ) : urgent ? (
               <span className="rounded-lg bg-warning px-2.5 py-1 text-xs font-bold text-white">
                 Less than 25% budget left
               </span>
-            )}
+            ) : null}
           </div>
           <div className="rounded-lg bg-black/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
             <CampaignCountdown
@@ -246,41 +257,67 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
         <div className="min-w-0 space-y-6">
           {/* 2x3 Campaign Stats Grid */}
           <section aria-label="Campaign overview metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Rate</p>
-              <p className="mt-2 font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
-                {formatRateLabel(campaign)}
-              </p>
-            </div>
-
-            <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Budget remaining</p>
-              <div className="mt-2 space-y-2">
-                <p className="font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
-                  {formatEtb(campaign.remainingBudgetSantim)}
-                </p>
-                <div
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-subtle"
-                  role="progressbar"
-                  aria-label="Remaining campaign budget"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={campaign.remainingBudgetPercent}
-                >
-                  <div
-                    className={`h-full rounded-full ${urgent ? "bg-warning" : "bg-brand"}`}
-                    style={{ width: `${campaign.remainingBudgetPercent}%` }}
-                  />
+            {isUnfunded ? (
+              <>
+                <div className="flex flex-col justify-start rounded-2xl border border-rose-300/60 bg-surface p-4 dark:border-rose-400/35">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Compensation</p>
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-base font-bold text-rose-600 dark:text-rose-300 sm:text-lg">
+                    <Heart className="size-4 shrink-0 fill-current" aria-hidden="true" />
+                    Community · Just for Love
+                  </p>
                 </div>
-              </div>
-            </div>
 
-            <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Max per post</p>
-              <p className="mt-2 font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
-                {campaign.capPerPostSantim === null ? "No cap" : formatEtb(campaign.capPerPostSantim)}
-              </p>
-            </div>
+                <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Perks</p>
+                  <p className="mt-2 text-sm font-semibold leading-snug text-copy-primary">
+                    {campaign.perksSummary?.trim() ? campaign.perksSummary : "Creator recognition & community love"}
+                  </p>
+                </div>
+
+                <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Payout</p>
+                  <p className="mt-2 text-base font-bold text-copy-primary sm:text-lg">No ETB payout</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Rate</p>
+                  <p className="mt-2 font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
+                    {formatRateLabel(campaign)}
+                  </p>
+                </div>
+
+                <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Budget remaining</p>
+                  <div className="mt-2 space-y-2">
+                    <p className="font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
+                      {formatEtb(campaign.remainingBudgetSantim)}
+                    </p>
+                    <div
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-subtle"
+                      role="progressbar"
+                      aria-label="Remaining campaign budget"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={campaign.remainingBudgetPercent}
+                    >
+                      <div
+                        className={`h-full rounded-full ${urgent ? "bg-warning" : "bg-brand"}`}
+                        style={{ width: `${campaign.remainingBudgetPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Max per post</p>
+                  <p className="mt-2 font-mono text-base font-bold tabular-nums text-copy-primary sm:text-lg">
+                    {campaign.capPerPostSantim === null ? "No cap" : formatEtb(campaign.capPerPostSantim)}
+                  </p>
+                </div>
+              </>
+            )}
 
             <div className="flex flex-col justify-start rounded-2xl border border-surface-border bg-surface p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Min views to qualify</p>
@@ -387,7 +424,11 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
               <div>
                 <dt className="text-xs font-medium text-copy-muted">Cap per creator</dt>
                 <dd className="mt-1 font-semibold tabular-nums text-copy-primary">
-                  {campaign.capPerCreatorSantim === null ? "No cap" : formatEtb(campaign.capPerCreatorSantim)}
+                  {isUnfunded
+                    ? "Unpaid community campaign"
+                    : campaign.capPerCreatorSantim === null
+                      ? "No cap"
+                      : formatEtb(campaign.capPerCreatorSantim)}
                 </dd>
               </div>
               <div>
@@ -595,6 +636,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
                 campaignId={campaign.id}
                 accounts={creator?.socialAccounts ?? []}
                 canSubmit={isActive}
+                fundingMode={campaign.fundingMode}
               />
             ) : (
               <Link
@@ -611,22 +653,41 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
             </p>
 
             <div className="border-t border-border-subtle pt-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-copy-primary">How you get paid</h2>
-              <p className="text-xs leading-5 text-copy-secondary">
-                Earn <strong className="font-semibold text-copy-primary">{formatRateLabel(campaign)}</strong> on new views gained after submission
-                {campaign.capPerPostSantim !== null ? ` (capped at ${formatEtb(campaign.capPerPostSantim)} per post)` : ""}. Example: 10K views earns{" "}
-                <strong className="font-mono font-semibold text-copy-primary">{formatEtb(examplePayout(campaign))}</strong>.
-              </p>
-              <details className="pt-1 text-xs text-copy-muted">
-                <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-copy-secondary hover:text-copy-primary">
-                  <CircleHelp className="size-3.5" aria-hidden="true" />
-                  How payout terms work
-                </summary>
-                <ul className="mt-2 space-y-1.5 leading-5">
-                  <li><strong>CPM:</strong> Amount earned per 1,000 new verified views gained after submission.</li>
-                  <li><strong>Baseline views:</strong> Views your post already had at submission; only views gained after count toward CPM.</li>
-                </ul>
-              </details>
+              {isUnfunded ? (
+                <>
+                  <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-600 dark:text-rose-300">
+                    <Heart className="lovely-heart-pulse size-4 fill-current" aria-hidden="true" />
+                    Community · Just for Love
+                  </h2>
+                  <p className="text-xs leading-5 text-copy-secondary">
+                    This is an unpaid community campaign — there is no ETB payout.
+                  </p>
+                  {campaign.perksSummary?.trim() ? (
+                    <p className="rounded-xl border border-rose-300/50 bg-rose-500/8 px-3 py-2 text-xs leading-5 text-copy-primary dark:border-rose-400/30">
+                      <strong className="font-semibold">Perks:</strong> {campaign.perksSummary}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <h2 className="text-sm font-bold text-copy-primary">How you get paid</h2>
+                  <p className="text-xs leading-5 text-copy-secondary">
+                    Earn <strong className="font-semibold text-copy-primary">{formatRateLabel(campaign)}</strong> on new views gained after submission
+                    {campaign.capPerPostSantim !== null ? ` (capped at ${formatEtb(campaign.capPerPostSantim)} per post)` : ""}. Example: 10K views earns{" "}
+                    <strong className="font-mono font-semibold text-copy-primary">{formatEtb(examplePayout(campaign))}</strong>.
+                  </p>
+                  <details className="pt-1 text-xs text-copy-muted">
+                    <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-copy-secondary hover:text-copy-primary">
+                      <CircleHelp className="size-3.5" aria-hidden="true" />
+                      How payout terms work
+                    </summary>
+                    <ul className="mt-2 space-y-1.5 leading-5">
+                      <li><strong>CPM:</strong> Amount earned per 1,000 new verified views gained after submission.</li>
+                      <li><strong>Baseline views:</strong> Views your post already had at submission; only views gained after count toward CPM.</li>
+                    </ul>
+                  </details>
+                </>
+              )}
             </div>
           </section>
 
@@ -634,6 +695,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
             campaignId={campaign.id}
             campaignTitle={campaign.title}
             referralCode={referralCode}
+            fundingMode={campaign.fundingMode}
           />
         </aside>
       </div>
