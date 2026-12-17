@@ -35,7 +35,7 @@ export default async function BrandWalletPage() {
           <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">Brand workspace</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">Wallet</h1>
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-copy-secondary">
-            Your available Brand Credit and campaign credit history in one place.
+            Unspent budget from closed campaigns is credited here automatically. Apply your Brand Credit to any new campaign.
           </p>
         </section>
         <Link
@@ -61,7 +61,7 @@ export default async function BrandWalletPage() {
               {formatEtb(balanceSantim)}
             </p>
             <p className="mt-2 text-sm text-on-brand/75">
-              Apply your Brand Credit directly when launching a new campaign.
+              Unspent budget from closed campaigns rolls here automatically—apply it directly when creating a new campaign.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -69,7 +69,7 @@ export default async function BrandWalletPage() {
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-on-brand px-4 text-sm font-semibold text-brand transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand"
               >
                 <Plus className="size-4" aria-hidden="true" />
-                Fund a campaign
+                {balanceSantim > 0 ? "Apply credit to a campaign" : "Create campaign"}
               </Link>
               <Link
                 href="/brand/campaigns"

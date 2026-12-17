@@ -463,31 +463,37 @@ export function BrandCampaignDetail({
             Campaigns are funded using your available Brand Credit or JamiDev online checkout. Any unspent budget at campaign close is returned to your Brand Credit.
           </p>
 
-          {/* Shows JamiDev online payment option when enabled in SystemSetting and campaign awaits deposit. */}
           {jamiCheckoutEnabled &&
-            campaign.stage === "AWAITING_DEPOSIT" &&
-            !campaign.funding.depositVerified && (
-              <div className="border-t border-border-subtle pt-4">
-                <Button
-                  type="button"
-                  disabled={startingCheckout}
-                  onClick={() => void handleOnlineCheckout()}
-                  className="w-full rounded-xl"
-                >
-                  {startingCheckout ? (
-                    <>
-                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                      Redirecting to checkout...
-                    </>
-                  ) : (
-                    <>
-                      <ExternalLink className="size-4" aria-hidden="true" />
-                      Pay Online (Telebirr / M-PESA / CBE)
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+        campaign.stage === "AWAITING_DEPOSIT" &&
+        !campaign.funding.depositVerified && (
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-dim/30 p-5">
+            <div>
+              <p className="text-sm font-bold text-copy-primary">Ready to launch — payment required</p>
+              <p className="mt-0.5 text-xs text-copy-secondary">
+                Complete your {formatEtb(campaign.funding.budgetSantim)} campaign payment via JamiDev checkout to go live.
+              </p>
+            </div>
+            <Button
+              type="button"
+              disabled={startingCheckout}
+              onClick={() => void handleOnlineCheckout()}
+              className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+            >
+              {startingCheckout ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  Redirecting to checkout...
+                </>
+              ) : (
+                <>
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  Pay Online (Telebirr / M-PESA / CBE)
+                </>
+              )}
+            </Button>
+          </section>
+        )}
+
         </section>
 
         {(campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED") ? <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-5">

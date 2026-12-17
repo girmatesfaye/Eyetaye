@@ -112,7 +112,7 @@ const STEPS = [
   { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
   { id: 1, title: "Targeting & Rules", subtitle: "Channels & targeting" },
   { id: 2, title: "Budget & Launch", subtitle: "ETB pricing & rights" },
-  { id: 3, title: "Review & fund", subtitle: "Check details and payment" },
+  { id: 3, title: "Budget & review", subtitle: "Set budget and submit" },
 ] as const;
 
 function parseNonNegativeEtb(raw: string, label: string): number {
@@ -1589,7 +1589,7 @@ export function BrandCampaignForm({
               <header className="flex items-start justify-between gap-3">
                 <section>
                   <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
-                  <p className="mt-1 text-xs text-copy-muted">Funded with Brand Credit or JamiDev checkout</p>
+                  <p className="mt-1 text-xs text-copy-muted">Pay with Brand Credit or per-campaign JamiDev checkout</p>
                 </section>
                 <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">{formatEtb(estimator.budgetSantim)}</p>
               </header>
@@ -1607,8 +1607,8 @@ export function BrandCampaignForm({
                   Budget covered by Brand Credit. Submit the campaign for admin review.
                 </p>
               ) : (
-                <p className="text-xs text-copy-muted">
-                  After admin review, complete payment via JamiDev checkout on the campaign page to go live.
+                <p className="text-xs leading-5 text-copy-muted">
+                  1. Submit campaign for review. 2. Once approved, pay via JamiDev checkout on the campaign page to go live.
                 </p>
               )}
             </section>
