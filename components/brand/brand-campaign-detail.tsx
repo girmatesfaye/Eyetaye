@@ -313,6 +313,59 @@ export function BrandCampaignDetail({
         )}
       </header>
 
+      <section
+        aria-label="Campaign summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-surface-border bg-border-subtle lg:grid-cols-4"
+      >
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Verified funding
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {formatEtb(campaign.funding.verifiedFundingSantim)}
+          </p>
+          <p className="mt-1 font-mono text-xs text-copy-secondary tabular-nums">
+            of {formatEtb(campaign.funding.budgetSantim)} budget
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Total spent
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {formatEtb(campaign.performance.spentSantim)}
+          </p>
+          <p className="mt-1 font-mono text-xs text-copy-secondary tabular-nums">
+            {campaign.performance.utilizationPct}% utilized
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Verified views
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {campaign.performance.verifiedViews.toLocaleString("en-ET")}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary tabular-nums">
+            {campaign.performance.activeCreators} active {campaign.performance.activeCreators === 1 ? "creator" : "creators"}
+          </p>
+        </div>
+
+        <div className="bg-surface p-5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
+            Submissions
+          </p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+            {campaign.performance.approvedSubmissions}
+          </p>
+          <p className="mt-1 text-xs text-copy-secondary tabular-nums">
+            approved of {campaign.performance.totalSubmissions} total
+          </p>
+        </div>
+      </section>
+
       {error ? (
         <div
           role="alert"

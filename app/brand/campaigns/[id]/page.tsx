@@ -37,13 +37,13 @@ export default async function BrandCampaignDetailPage(props: {
   ]);
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-8">
+      <div className="border-b border-surface-border pb-4">
         <Link
           href="/brand/campaigns"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-copy-secondary hover:text-copy-primary"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-copy-muted transition-colors hover:text-copy-primary"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to campaigns
         </Link>
       </div>

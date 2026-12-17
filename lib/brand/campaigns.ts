@@ -823,6 +823,19 @@ export async function submitBrandCampaign(
         select: { id: true },
         take: 1,
       },
+      transferProofs: {
+        where: {
+          status: {
+            in: [
+              ManualTransferProofStatus.SUBMITTED,
+              ManualTransferProofStatus.NEEDS_CLARIFICATION,
+              ManualTransferProofStatus.VERIFIED,
+            ],
+          },
+        },
+        select: { id: true },
+        take: 1,
+      },
     },
   });
 
@@ -858,6 +871,14 @@ export async function submitBrandCampaign(
   if (!rightsConfirmed) {
     throw new BrandOperationError(
       "You must confirm content rights and ownership before submitting for review.",
+      400,
+    );
+  }
+
+  // Require campaign funding or an active manual transfer proof before submitting for admin review.
+  if (existing.ledgerEntries.length === 0 && existing.transferProofs.length === 0) {
+    throw new BrandOperationError(
+      "Fund this campaign or upload a manual transfer proof before submitting for review.",
       400,
     );
   }
