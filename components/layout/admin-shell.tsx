@@ -11,12 +11,12 @@ import {
   Settings,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { SheetClose } from "@/components/ui/sheet";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import {
+  WorkspaceBottomNavLink,
   WorkspaceMain,
-  WorkspaceMobileHeader,
+  WorkspaceMobileActionHeader,
   WorkspaceSidebar,
   WorkspaceSidebarLink,
   useSidebarCollapsed,
@@ -40,34 +40,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-base text-copy-primary">
-      <WorkspaceMobileHeader
+      <WorkspaceMobileActionHeader
         brandHref="/admin"
         brandTitle="Admin workspace"
         brandAriaLabel="Eyetaye admin workspace"
-        sheetTitle="Admin workspace"
-        menuAriaLabel="Open admin menu"
-        sheetContent={
-          <nav aria-label="Admin navigation" className="space-y-1">
-            {adminLinks.map(({ href, label, icon }) => {
-              const isActive =
-                href === "/admin"
-                  ? pathname === href
-                  : pathname === href || pathname.startsWith(`${href}/`);
-              return (
-                <SheetClose asChild key={href}>
-                  <WorkspaceSidebarLink
-                    href={href}
-                    label={label}
-                    icon={icon}
-                    active={isActive}
-                  />
-                </SheetClose>
-              );
-            })}
-          </nav>
-        }
-        sheetFooter={
-          <SignOutButton className="h-11 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
+        actions={
+          <SignOutButton
+            variant="outline"
+            className="h-10 border-surface-border bg-surface px-3 text-xs"
+          />
         }
       />
 
@@ -113,7 +94,31 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
       </WorkspaceSidebar>
 
-      <WorkspaceMain collapsed={collapsed}>{children}</WorkspaceMain>
+      <WorkspaceMain collapsed={collapsed} className="pb-24 md:pb-10">
+        {children}
+      </WorkspaceMain>
+
+      <nav
+        aria-label="Admin navigation"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[4.5rem] items-center gap-1 overflow-x-auto border-t border-surface-border bg-surface/95 px-2 py-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {adminLinks.map(({ href, label, icon }) => {
+          const isActive =
+            href === "/admin"
+              ? pathname === href
+              : pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <WorkspaceBottomNavLink
+              key={href}
+              href={href}
+              label={label}
+              icon={icon}
+              active={isActive}
+              className="min-w-[4.5rem]"
+            />
+          );
+        })}
+      </nav>
     </div>
   );
 }

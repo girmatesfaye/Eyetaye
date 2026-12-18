@@ -3,13 +3,13 @@
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Megaphone, UserRound, Users, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
-import { SheetClose } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import {
   SidebarTooltip,
+  WorkspaceBottomNavLink,
   WorkspaceMain,
-  WorkspaceMobileHeader,
+  WorkspaceMobileActionHeader,
   WorkspaceSidebar,
   WorkspaceSidebarLink,
   useSidebarCollapsed,
@@ -38,45 +38,21 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
 
   return (
     <div className="min-h-dvh bg-base text-copy-primary">
-      <WorkspaceMobileHeader
+      <WorkspaceMobileActionHeader
         brandHref="/brand"
         brandTitle={brandName}
         brandAriaLabel={`${brandName} workspace`}
-        sheetTitle="Brand workspace"
-        menuAriaLabel="Open brand menu"
-        sheetContent={
-          <nav aria-label="Brand navigation" className="space-y-1">
-            {brandLinks.map(({ href, label, icon }) => {
-              const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
-              return (
-                <SheetClose asChild key={href}>
-                  <WorkspaceSidebarLink
-                    href={href}
-                    label={label}
-                    icon={icon}
-                    active={isActive}
-                  />
-                </SheetClose>
-              );
-            })}
-          </nav>
-        }
-        sheetFooter={
-          <div className="space-y-3">
-            <div className="px-2">
-              <p className="truncate text-sm font-semibold text-copy-primary">{brandName}</p>
-              <p className="text-xs text-copy-muted">Brand account</p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={logout}
-              className="w-full justify-start gap-3 rounded-xl px-3 text-copy-muted transition-all duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]"
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              Log out
-            </Button>
-          </div>
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="h-10 gap-1.5 border-surface-border bg-surface px-3 text-xs transition-transform duration-150 active:scale-95"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Log out
+          </Button>
         }
       />
 
@@ -144,7 +120,27 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
         </nav>
       </WorkspaceSidebar>
 
-      <WorkspaceMain collapsed={collapsed}>{children}</WorkspaceMain>
+      <WorkspaceMain collapsed={collapsed} className="pb-24 md:pb-10">
+        {children}
+      </WorkspaceMain>
+
+      <nav
+        aria-label="Brand navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid h-[4.5rem] grid-cols-5 gap-1 border-t border-surface-border bg-surface/95 px-2 py-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {brandLinks.map(({ href, label, icon }) => {
+          const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
+          return (
+            <WorkspaceBottomNavLink
+              key={href}
+              href={href}
+              label={label}
+              icon={icon}
+              active={isActive}
+            />
+          );
+        })}
+      </nav>
     </div>
   );
 }

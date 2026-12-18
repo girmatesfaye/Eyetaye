@@ -303,3 +303,78 @@ export function WorkspaceMobileHeader({
     </header>
   );
 }
+
+export function WorkspaceMobileActionHeader({
+  brandHref,
+  brandTitle,
+  brandAriaLabel,
+  actions,
+}: {
+  brandHref: string;
+  brandTitle: string;
+  brandAriaLabel?: string;
+  actions: ReactNode;
+}) {
+  return (
+    <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-surface-border bg-surface/95 px-4 backdrop-blur md:hidden">
+      <Link
+        href={brandHref}
+        aria-label={brandAriaLabel ?? brandTitle}
+        className="group flex min-w-0 items-center gap-2.5 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
+      >
+        <EyetayeIcon className="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
+        <span className="truncate font-[var(--font-heading)] text-base font-bold text-copy-primary">
+          {brandTitle}
+        </span>
+      </Link>
+      <div className="flex shrink-0 items-center gap-2">
+        <ThemeToggle />
+        {actions}
+      </div>
+    </header>
+  );
+}
+
+export function WorkspaceBottomNavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  className,
+}: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-all duration-200 ease-out active:scale-95 motion-reduce:transition-none",
+        active
+          ? "bg-brand-dim/70 text-brand"
+          : "text-copy-secondary hover:bg-subtle/80 hover:text-copy-primary",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-0 h-0.5 w-6 rounded-full bg-brand transition-all duration-200 ease-out motion-reduce:transition-none",
+          active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0",
+        )}
+      />
+      <Icon
+        className={cn(
+          "size-5 shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transition-none",
+          active && "text-brand",
+        )}
+        aria-hidden="true"
+      />
+      <span className="max-w-full truncate">{label}</span>
+    </Link>
+  );
+}
