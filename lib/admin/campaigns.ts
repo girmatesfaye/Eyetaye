@@ -43,7 +43,7 @@ const campaignFieldsSchema = z.object({
   budgetSantim: z.number().int().nonnegative(),
   cpmSantim: z.number().int().nonnegative().nullable(),
   flatFeeSantim: z.number().int().nonnegative(),
-  minViews: z.number().int().positive(),
+  minViews: z.number().int().nonnegative(),
   capPerPostSantim: z.number().int().positive().nullable(),
   capPerCreatorSantim: z.number().int().positive().nullable(),
   maxSubsPerDay: z.number().int().positive().nullable(),
@@ -350,30 +350,37 @@ export async function reviewAdminCampaign(
         return updated;
       }
 
-      const funding = await tx.ledgerEntry.findFirst({
+      const campaignFundingEntries = await tx.ledgerEntry.findMany({
         where: {
           brandId: campaign.brandId,
           campaignId: id,
-          OR: [
-            { entryType: LedgerEntryType.BRAND_DEPOSIT, depositRefCode: campaign.depositRefCode, amountSantim: campaign.budgetSantim },
-            { entryType: LedgerEntryType.BRAND_CREDIT, amountSantim: -campaign.budgetSantim },
-          ],
+          entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
         },
+        select: { entryType: true, amountSantim: true },
       });
+      let alreadyFundedSantim = 0;
+      for (const entry of campaignFundingEntries) {
+        if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+          alreadyFundedSantim += entry.amountSantim;
+        } else if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+          alreadyFundedSantim += Math.abs(entry.amountSantim);
+        }
+      }
+      const remainingToFundSantim = Math.max(0, campaign.budgetSantim - alreadyFundedSantim);
       const available = await tx.brandWalletTransaction.aggregate({
         where: { brandId: campaign.brandId },
         _sum: { amountSantim: true },
       });
-      const hasFunding = Boolean(funding) || (available._sum.amountSantim ?? 0) >= campaign.budgetSantim;
+      const hasFunding = remainingToFundSantim === 0 || (available._sum.amountSantim ?? 0) >= remainingToFundSantim;
       if (hasFunding && rightsConfirmed && campaign.endsAt > new Date()) {
-        // Reserves reusable Brand Credit and launches immediately when a reviewed campaign is fully funded.
-        if (!funding) {
+        // Reserves reusable Brand Credit for any remaining unfunded balance and launches immediately.
+        if (remainingToFundSantim > 0) {
           await tx.brandWalletTransaction.create({
             data: {
               brandId: campaign.brandId,
               campaignId: id,
               type: BrandWalletTxType.DEBIT_TO_CAMPAIGN,
-              amountSantim: -campaign.budgetSantim,
+              amountSantim: -remainingToFundSantim,
               fundingMethod: "CREDIT",
               note: `Campaign budget reserved: ${campaign.title}`,
               actorId: reviewerId,
@@ -385,7 +392,7 @@ export async function reviewAdminCampaign(
               actorId: reviewerId,
               campaignId: id,
               entryType: LedgerEntryType.BRAND_CREDIT,
-              amountSantim: -campaign.budgetSantim,
+              amountSantim: -remainingToFundSantim,
               note: "Funded from verified Brand Credit",
             },
           });
@@ -425,29 +432,36 @@ export async function reviewAdminCampaign(
         return updated;
       }
 
-      const creditAllocation = await tx.ledgerEntry.findFirst({
-        where: { campaignId: id, entryType: LedgerEntryType.BRAND_CREDIT, amountSantim: { lt: 0 } },
+      const alreadyRestored = await tx.brandWalletTransaction.findFirst({
+        where: { campaignId: id, type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN },
+        select: { id: true },
       });
-      const depositAllocation = creditAllocation
-        ? null
-        : await tx.ledgerEntry.findFirst({
-            where: { campaignId: id, entryType: LedgerEntryType.BRAND_DEPOSIT, amountSantim: { gt: 0 } },
-          });
-      const restoreSource = creditAllocation ?? depositAllocation;
-      if (restoreSource) {
-        const alreadyRestored = await tx.brandWalletTransaction.findFirst({
-          where: { campaignId: id, type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN },
-          select: { id: true },
+      if (!alreadyRestored) {
+        const fundingEntries = await tx.ledgerEntry.findMany({
+          where: {
+            campaignId: id,
+            entryType: { in: [LedgerEntryType.BRAND_CREDIT, LedgerEntryType.BRAND_DEPOSIT] },
+          },
+          select: { entryType: true, amountSantim: true },
         });
-        if (!alreadyRestored) {
-          const amountSantim = Math.abs(restoreSource.amountSantim);
-          const fundingMethod = creditAllocation ? "CREDIT" : "JAMI";
+        let creditSantim = 0;
+        let depositSantim = 0;
+        for (const entry of fundingEntries) {
+          if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+            creditSantim += Math.abs(entry.amountSantim);
+          } else if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+            depositSantim += entry.amountSantim;
+          }
+        }
+        const totalRestoreSantim = creditSantim + depositSantim;
+        if (totalRestoreSantim > 0) {
+          const fundingMethod = depositSantim > 0 && creditSantim === 0 ? "JAMI" : creditSantim > 0 && depositSantim === 0 ? "CREDIT" : "MIXED";
           await tx.brandWalletTransaction.create({
             data: {
               brandId: campaign.brandId,
               campaignId: id,
               type: BrandWalletTxType.CREDIT_FROM_CAMPAIGN,
-              amountSantim,
+              amountSantim: totalRestoreSantim,
               fundingMethod,
               note: `Brand Credit restored after campaign rejection: ${campaign.title}`,
               actorId: reviewerId,
@@ -459,8 +473,8 @@ export async function reviewAdminCampaign(
               actorId: reviewerId,
               campaignId: id,
               entryType: LedgerEntryType.BRAND_CREDIT,
-              amountSantim,
-              note: `Pre-launch ${fundingMethod === "CREDIT" ? "Brand Credit" : "JamiDev deposit"} returned to wallet after campaign rejection.`,
+              amountSantim: totalRestoreSantim,
+              note: "Pre-launch campaign funding returned to Brand Wallet after campaign rejection.",
             },
           });
         }
@@ -507,23 +521,23 @@ export async function publishAdminCampaign(id: string) {
       };
     }
 
-    const verifiedFunding = await transaction.ledgerEntry.findFirst({
+    const fundingEntries = await transaction.ledgerEntry.findMany({
       where: {
         brandId: current.brandId,
         campaignId: current.id,
-        OR: [
-          {
-            entryType: LedgerEntryType.BRAND_DEPOSIT,
-            depositRefCode: current.depositRefCode,
-            amountSantim: current.budgetSantim,
-          },
-          {
-            entryType: LedgerEntryType.BRAND_CREDIT,
-            amountSantim: -current.budgetSantim,
-          },
-        ],
+        entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
       },
+      select: { entryType: true, amountSantim: true },
     });
+    let alreadyFundedSantim = 0;
+    for (const entry of fundingEntries) {
+      if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+        alreadyFundedSantim += entry.amountSantim;
+      } else if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+        alreadyFundedSantim += Math.abs(entry.amountSantim);
+      }
+    }
+    const verifiedFunding = alreadyFundedSantim >= current.budgetSantim;
     if (!verifiedFunding) {
       const walletBalance = await transaction.brandWalletTransaction.aggregate({
         where: { brandId: current.brandId },

@@ -111,9 +111,34 @@ export async function POST(request: Request) {
       };
     }
 
+    const existingByRef = await tx.ledgerEntry.findUnique({
+      where: { depositRefCode: campaign.depositRefCode },
+      select: { id: true },
+    });
+    if (existingByRef) {
+      return { duplicate: true, publishedCampaignId: null as string | null };
+    }
+
+    const priorEntries = await tx.ledgerEntry.findMany({
+      where: {
+        campaignId: campaign.id,
+        entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
+      },
+      select: { entryType: true, amountSantim: true },
+    });
+    let alreadyFundedSantim = 0;
+    for (const entry of priorEntries) {
+      if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+        alreadyFundedSantim += entry.amountSantim;
+      } else if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+        alreadyFundedSantim += Math.abs(entry.amountSantim);
+      }
+    }
+    const remainingSantim = Math.max(0, campaign.budgetSantim - alreadyFundedSantim);
+
     if (
       typeof data?.amount === "number" &&
-      data.amount < campaign.budgetSantim
+      data.amount < remainingSantim
     ) {
       return {
         duplicate: false,
@@ -123,30 +148,24 @@ export async function POST(request: Request) {
     }
 
     const paidSantim =
-      typeof data?.amount === "number" ? data.amount : campaign.budgetSantim;
-    const excessSantim = Math.max(0, paidSantim - campaign.budgetSantim);
+      typeof data?.amount === "number" ? data.amount : remainingSantim;
+    const excessSantim = Math.max(0, paidSantim - remainingSantim);
 
-    const existingByRef = await tx.ledgerEntry.findUnique({
-      where: { depositRefCode: campaign.depositRefCode },
-      select: { id: true },
-    });
-    if (existingByRef) {
-      return { duplicate: true, publishedCampaignId: null as string | null };
+    if (remainingSantim > 0) {
+      await tx.ledgerEntry.create({
+        data: {
+          brandId: campaign.brandId,
+          actorId: "SYSTEM",
+          campaignId: campaign.id,
+          depositRefCode: campaign.depositRefCode,
+          jamiSessionId: sessionId,
+          jamiOrderId: orderId,
+          entryType: LedgerEntryType.BRAND_DEPOSIT,
+          amountSantim: remainingSantim,
+          note: `JamiDev checkout order ${orderId}`,
+        },
+      });
     }
-
-    await tx.ledgerEntry.create({
-      data: {
-        brandId: campaign.brandId,
-        actorId: "SYSTEM",
-        campaignId: campaign.id,
-        depositRefCode: campaign.depositRefCode,
-        jamiSessionId: sessionId,
-        jamiOrderId: orderId,
-        entryType: LedgerEntryType.BRAND_DEPOSIT,
-        amountSantim: campaign.budgetSantim,
-        note: `JamiDev checkout order ${orderId}`,
-      },
-    });
 
     // If the brand paid more than the campaign budget, credit the excess to Brand Wallet.
     if (excessSantim > 0) {

@@ -45,7 +45,7 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 
 ## Campaign Types & Pricing Parity
 
-- **Types:** `CLIPPING`, `MUSIC`, `LOGO`, `UGC`.
+- **Campaigns:** Full 4-type parity (`CLIPPING`, `MUSIC`, `LOGO`, `UGC`) + optional hybrid pricing (`flatFee` + `CPM`), plus `UNFUNDED` ("Community · Just for Love") campaigns unlocked via Admin-granted Brand Partner Pass credits/codes (no cash payout, optional `perksSummary`).
 - **Pricing:** CPM (ETB per 1,000 verified views) plus optional flat fee per approved post (`flatFeeSantim` + `cpmSantim`).
 - **Controls:** Total budget, `minViews` per post (views do not combine across posts), `capPerPostSantim`, `capPerCreatorSantim`, `maxSubsPerDay`, 24-hour submission window, and post-submission view counting only (`finalViews - baselineViews`). Payout eligibility does not depend on viewer geography.
 

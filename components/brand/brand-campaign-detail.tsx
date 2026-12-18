@@ -18,7 +18,7 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import type { CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
+import type { CampaignFundingMode, CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
 import type { BrandCampaignLifecycleStage } from "@/lib/brand/campaigns-math";
 import { BrandStageBadge } from "@/components/brand/campaign-status-badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ export interface BrandCampaignDetailData {
   exampleVideoUrl: string | null;
   coverImageUrl: string | null;
   type: CampaignType;
+  fundingMode?: CampaignFundingMode;
+  perksSummary?: string | null;
   moderationMode: ModerationMode;
   stage: BrandCampaignLifecycleStage;
   canEdit: boolean;
@@ -180,13 +182,14 @@ export function BrandCampaignDetail({
   });
   const coverUrl =
     campaign.coverImageUrl &&
-    (campaign.coverImageUrl.startsWith("https://") ||
-      campaign.coverImageUrl.startsWith("http://") ||
-      campaign.coverImageUrl.startsWith("/"))
+      (campaign.coverImageUrl.startsWith("https://") ||
+        campaign.coverImageUrl.startsWith("http://") ||
+        campaign.coverImageUrl.startsWith("/"))
       ? campaign.coverImageUrl
       : null;
   const dosRules = campaign.dosRules ?? [];
   const dontsRules = campaign.dontsRules ?? [];
+  const isUnfunded = campaign.fundingMode === "UNFUNDED";
   const platformLabels: Record<SocialPlatform, string> = {
     TIKTOK: "TikTok",
     INSTAGRAM: "Instagram Reels",
@@ -225,6 +228,11 @@ export function BrandCampaignDetail({
           <div className="absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <BrandStageBadge stage={campaign.stage} />
+              {isUnfunded ? (
+                <span className="rounded-lg bg-brand/90 px-2.5 py-1 text-xs font-bold text-on-brand backdrop-blur-sm">
+                  Community · Just for Love
+                </span>
+              ) : null}
               <span className="rounded-lg bg-black/55 px-2.5 py-1 text-xs font-bold capitalize text-white backdrop-blur-sm">
                 {campaign.type.toLowerCase()}
               </span>
@@ -303,25 +311,29 @@ export function BrandCampaignDetail({
       >
         <div className="bg-surface p-5">
           <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
-            Verified funding
+            {isUnfunded ? "Funding mode" : "Verified funding"}
           </p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
-            {formatEtb(campaign.funding.verifiedFundingSantim)}
+            {isUnfunded ? "Partner Pass" : formatEtb(campaign.funding.verifiedFundingSantim)}
           </p>
           <p className="mt-1 font-mono text-xs text-copy-secondary tabular-nums">
-            of {formatEtb(campaign.funding.budgetSantim)} budget
+            {isUnfunded
+              ? "No cash budget required"
+              : `of ${formatEtb(campaign.funding.budgetSantim)} budget`}
           </p>
         </div>
 
         <div className="bg-surface p-5">
           <p className="text-[11px] font-medium uppercase tracking-wider text-copy-muted">
-            Total spent
+            {isUnfunded ? "Creator reward" : "Total spent"}
           </p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
-            {formatEtb(campaign.performance.spentSantim)}
+            {isUnfunded ? "Just for Love" : formatEtb(campaign.performance.spentSantim)}
           </p>
           <p className="mt-1 font-mono text-xs text-copy-secondary tabular-nums">
-            {campaign.performance.utilizationPct}% utilized
+            {isUnfunded
+              ? "Unpaid community UGC"
+              : `${campaign.performance.utilizationPct}% utilized`}
           </p>
         </div>
 
@@ -424,16 +436,23 @@ export function BrandCampaignDetail({
       <div className={cn("grid gap-6", campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED" ? "lg:grid-cols-2" : "")}>
         <section className="rounded-2xl border border-surface-border bg-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Funding</h2>
+            <h2 className="text-lg font-bold">
+              {isUnfunded ? "Community Partner Pass" : "Funding"}
+            </h2>
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-0.5 text-xs font-semibold",
-                campaign.funding.depositVerified
+                isUnfunded || campaign.funding.depositVerified
                   ? "border-state-success/40 bg-state-success/10 text-state-success"
                   : "border-state-warning/40 bg-state-warning/10 text-state-warning",
               )}
             >
-              {campaign.funding.depositVerified ? (
+              {isUnfunded ? (
+                <>
+                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                  Free · Partner Pass
+                </>
+              ) : campaign.funding.depositVerified ? (
                 <>
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
                   Payment verified
@@ -444,59 +463,75 @@ export function BrandCampaignDetail({
             </span>
           </div>
 
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-copy-muted">Required budget</dt>
-              <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-                {formatEtb(campaign.funding.budgetSantim)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-copy-muted">Verified funding</dt>
-              <dd className="mt-0.5 font-mono font-semibold tabular-nums text-brand">
-                {formatEtb(campaign.funding.verifiedFundingSantim)}
-              </dd>
-            </div>
-          </dl>
-
-          <p className="text-xs leading-5 text-copy-muted">
-            Campaigns are funded using your available Brand Credit or JamiDev online checkout. Any unspent budget at campaign close is returned to your Brand Credit.
-          </p>
-
-          {jamiCheckoutEnabled &&
-        (campaign.stage === "DRAFT" || campaign.stage === "AWAITING_DEPOSIT") &&
-        !campaign.funding.depositVerified && (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-dim/30 p-5">
-            <div>
-              <p className="text-sm font-bold text-copy-primary">
-                {campaign.stage === "DRAFT"
-                  ? "Fund campaign to submit for review"
-                  : "Ready to launch — payment required"}
+          {isUnfunded ? (
+            <div className="space-y-3 text-sm">
+              <p className="text-xs leading-5 text-copy-secondary">
+                This is an unpaid community campaign. No deposit, Brand Credit, or creator cash payout is required.
               </p>
-              <p className="mt-0.5 text-xs text-copy-secondary">
-                Pay the exact {formatEtb(campaign.funding.budgetSantim)} campaign budget via JamiDev checkout. Any excess is credited to your Brand Wallet.
-              </p>
+              {campaign.perksSummary ? (
+                <div className="rounded-xl border border-border-subtle bg-base p-3.5">
+                  <p className="text-xs font-semibold text-copy-muted">Community perks</p>
+                  <p className="mt-1 text-sm text-copy-primary">{campaign.perksSummary}</p>
+                </div>
+              ) : null}
             </div>
-            <Button
-              type="button"
-              disabled={startingCheckout}
-              onClick={() => void handleOnlineCheckout()}
-              className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
-            >
-              {startingCheckout ? (
-                <>
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  Redirecting to checkout...
-                </>
-              ) : (
-                <>
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                  Pay Online (Telebirr / M-PESA / CBE)
-                </>
-              )}
-            </Button>
-          </section>
-        )}
+          ) : (
+            <>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-copy-muted">Required budget</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                    {formatEtb(campaign.funding.budgetSantim)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-copy-muted">Verified funding</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums text-brand">
+                    {formatEtb(campaign.funding.verifiedFundingSantim)}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="text-xs leading-5 text-copy-muted">
+                Campaigns are funded using your available Brand Credit or JamiDev online checkout. Any unspent budget at campaign close is returned to your Brand Credit.
+              </p>
+
+              {jamiCheckoutEnabled &&
+                (campaign.stage === "DRAFT" || campaign.stage === "AWAITING_DEPOSIT") &&
+                !campaign.funding.depositVerified && (
+                  <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-dim/30 p-5">
+                    <div>
+                      <p className="text-sm font-bold text-copy-primary">
+                        {campaign.stage === "DRAFT"
+                          ? "Fund campaign to submit for review"
+                          : "Ready to launch — payment required"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-copy-secondary">
+                        Pay the remaining {formatEtb(Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim))} campaign balance via JamiDev checkout. Any excess is credited to your Brand Wallet.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      disabled={startingCheckout}
+                      onClick={() => void handleOnlineCheckout()}
+                      className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                    >
+                      {startingCheckout ? (
+                        <>
+                          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                          Redirecting to checkout...
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink className="size-4" aria-hidden="true" />
+                          Pay Online (Telebirr / M-PESA / CBE)
+                        </>
+                      )}
+                    </Button>
+                  </section>
+                )}
+            </>
+          )}
 
         </section>
 
@@ -557,59 +592,69 @@ export function BrandCampaignDetail({
               </p>
             </div>
             <div className="rounded-xl border border-border-subtle bg-base p-3">
-              <p className="text-xs text-copy-muted">Utilization</p>
+              <p className="text-xs text-copy-muted">
+                {isUnfunded ? "Mode" : "Utilization"}
+              </p>
               <p className="mt-1 font-mono text-xl font-bold tabular-nums">
-                {campaign.performance.utilizationPct}%
+                {isUnfunded ? "Free" : `${campaign.performance.utilizationPct}%`}
               </p>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs text-copy-secondary">
-              <span>Budget spent</span>
-              <span className="font-mono font-semibold tabular-nums">
-                {formatEtb(campaign.performance.spentSantim)} / {formatEtb(campaign.budgetSantim)}
-              </span>
-            </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-subtle">
-              <div
-                className="h-full rounded-full bg-brand transition-all"
-                style={{ width: `${campaign.performance.utilizationPct}%` }}
-              />
-            </div>
-          </div>
+          {!isUnfunded ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs text-copy-secondary">
+                  <span>Budget spent</span>
+                  <span className="font-mono font-semibold tabular-nums">
+                    {formatEtb(campaign.performance.spentSantim)} / {formatEtb(campaign.budgetSantim)}
+                  </span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-subtle">
+                  <div
+                    className="h-full rounded-full bg-brand transition-all"
+                    style={{ width: `${campaign.performance.utilizationPct}%` }}
+                  />
+                </div>
+              </div>
 
-          <div className="border-t border-border-subtle pt-4">
-            <p className="text-xs font-semibold text-copy-muted">
-              {campaign.settlement.isSettled
-                ? "Final ledger settlement"
-                : "Ledger settlement (populates at campaign close)"}
+              <div className="border-t border-border-subtle pt-4">
+                <p className="text-xs font-semibold text-copy-muted">
+                  {campaign.settlement.isSettled
+                    ? "Final ledger settlement"
+                    : "Ledger settlement (populates at campaign close)"}
+                </p>
+                <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-copy-muted">Creator payouts</dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                      {formatEtb(campaign.settlement.creatorPayoutsSantim)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-copy-muted">
+                      Platform fee ({campaign.platformFeePercent}%)
+                    </dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                      {formatEtb(campaign.settlement.platformFeeSantim)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-copy-muted">Returned to Brand Credit</dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                      {campaign.settlement.brandRefundSantim === null
+                        ? "Pending close"
+                        : formatEtb(campaign.settlement.brandRefundSantim)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </>
+          ) : (
+            <p className="border-t border-border-subtle pt-4 text-xs text-copy-muted">
+              Community campaign — no creator cash payouts, platform fees, or Brand Credit refunds apply.
             </p>
-            <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-copy-muted">Creator payouts</dt>
-                <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-                  {formatEtb(campaign.settlement.creatorPayoutsSantim)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-copy-muted">
-                  Platform fee ({campaign.platformFeePercent}%)
-                </dt>
-                <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-                  {formatEtb(campaign.settlement.platformFeeSantim)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-copy-muted">Returned to Brand Credit</dt>
-                <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-                  {campaign.settlement.brandRefundSantim === null
-                    ? "Pending close"
-                    : formatEtb(campaign.settlement.brandRefundSantim)}
-                </dd>
-              </div>
-            </dl>
-          </div>
+          )}
         </section> : null}
       </div>
 
@@ -620,204 +665,221 @@ export function BrandCampaignDetail({
           <span className="hidden text-sm font-semibold text-brand group-open:inline">Hide details</span>
         </summary>
         <div className="space-y-6 border-t border-surface-border p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Campaign specification</h2>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(campaign.platforms.length > 0
-              ? campaign.platforms
-              : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])
-            ).map((platform) => (
-              <span
-                key={platform}
-                className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-xs font-semibold text-copy-secondary"
-              >
-                {platformLabels[platform] ?? platform}
-              </span>
-            ))}
-            {campaign.categories.map((category) => (
-              <span
-                key={category}
-                className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-xs font-semibold text-brand"
-              >
-                {category}
-              </span>
-            ))}
-            {campaign.languages.map((language) => (
-              <span
-                key={language}
-                className="rounded-lg border border-border-subtle bg-subtle px-2.5 py-1 text-xs font-medium text-copy-muted"
-              >
-                {language}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-copy-muted">Creative brief</p>
-          <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">
-            {campaign.brief}
-          </p>
-        </div>
-
-        <div className="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
-          <div className="rounded-xl border border-border-subtle bg-base p-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
-              <Check className="size-4 text-state-success" aria-hidden="true" />
-              Do
-            </h3>
-            {dosRules.length > 0 ? (
-              <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
-                {dosRules.map((rule, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-success" aria-hidden="true" />
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-copy-muted">No specific Do rules added.</p>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-border-subtle bg-base p-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
-              <X className="size-4 text-state-error" aria-hidden="true" />
-              Don&apos;t
-            </h3>
-            {dontsRules.length > 0 ? (
-              <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
-                {dontsRules.map((rule, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-error" aria-hidden="true" />
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-copy-muted">No specific Don&apos;t rules added.</p>
-            )}
-          </div>
-        </div>
-
-        <dl className="grid gap-4 border-t border-border-subtle pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-xs text-copy-muted">CPM rate</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.cpmSantim !== null ? `${formatEtb(campaign.cpmSantim)} / 1k` : "None"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Flat fee / post</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {formatEtb(campaign.flatFeeSantim)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Min views / post</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.minViews.toLocaleString("en-ET")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Cap per post</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.capPerPostSantim !== null
-                ? formatEtb(campaign.capPerPostSantim)
-                : "No cap"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Cap per creator</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.capPerCreatorSantim !== null
-                ? formatEtb(campaign.capPerCreatorSantim)
-                : "No cap"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Max submissions / day</dt>
-            <dd className="mt-0.5 font-mono font-semibold tabular-nums">
-              {campaign.maxSubsPerDay !== null
-                ? campaign.maxSubsPerDay.toLocaleString("en-ET")
-                : "No daily limit"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Assets link</dt>
-            <dd className="mt-0.5 truncate font-semibold">
-              {campaign.assetsUrl ? (
-                <a
-                  href={campaign.assetsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand hover:underline"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Campaign specification</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(campaign.platforms.length > 0
+                ? campaign.platforms
+                : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])
+              ).map((platform) => (
+                <span
+                  key={platform}
+                  className="rounded-lg border border-border-subtle bg-base px-2.5 py-1 text-xs font-semibold text-copy-secondary"
                 >
-                  Open assets pack
-                </a>
-              ) : (
-                "Not provided"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Example video</dt>
-            <dd className="mt-0.5 truncate font-semibold">
-              {campaign.exampleVideoUrl ? (
-                <a
-                  href={campaign.exampleVideoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand hover:underline"
+                  {platformLabels[platform] ?? platform}
+                </span>
+              ))}
+              {campaign.categories.map((category) => (
+                <span
+                  key={category}
+                  className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-xs font-semibold text-brand"
                 >
-                  Open example video
-                </a>
-              ) : (
-                "Not provided"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-copy-muted">Link in bio requirement</dt>
-            <dd className="mt-0.5 truncate font-semibold">
-              {campaign.requiresBioLink && campaign.bioLinkUrl ? (
-                <a
-                  href={campaign.bioLinkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand hover:underline"
+                  {category}
+                </span>
+              ))}
+              {campaign.languages.map((language) => (
+                <span
+                  key={language}
+                  className="rounded-lg border border-border-subtle bg-subtle px-2.5 py-1 text-xs font-medium text-copy-muted"
                 >
-                  {campaign.bioLinkUrl}
-                </a>
-              ) : (
-                "Not required"
-              )}
-            </dd>
+                  {language}
+                </span>
+              ))}
+            </div>
           </div>
-        </dl>
 
-        {campaign.references && campaign.references.length > 0 ? (
-          <div className="mt-4 border-t border-surface-border pt-4">
-            <p className="text-xs font-semibold text-copy-muted">
-              Reference materials ({campaign.references.length})
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-copy-muted">Creative brief</p>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">
+              {campaign.brief}
             </p>
-            <ol className="mt-2 space-y-1.5 text-sm">
-              {campaign.references.map((ref, idx) => (
-                <li key={ref.id} className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-copy-muted">{idx + 1}.</span>
+          </div>
+
+          <div className="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
+            <div className="rounded-xl border border-border-subtle bg-base p-4">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
+                <Check className="size-4 text-state-success" aria-hidden="true" />
+                Do
+              </h3>
+              {dosRules.length > 0 ? (
+                <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
+                  {dosRules.map((rule, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-success" aria-hidden="true" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-copy-muted">No specific Do rules added.</p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-border-subtle bg-base p-4">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-copy-primary">
+                <X className="size-4 text-state-error" aria-hidden="true" />
+                Don&apos;t
+              </h3>
+              {dontsRules.length > 0 ? (
+                <ul className="mt-2.5 space-y-1.5 text-sm leading-6 text-copy-secondary">
+                  {dontsRules.map((rule, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-state-error" aria-hidden="true" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-copy-muted">No specific Don&apos;t rules added.</p>
+              )}
+            </div>
+          </div>
+
+          <dl className="grid gap-4 border-t border-border-subtle pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            {!isUnfunded ? (
+              <>
+                <div>
+                  <dt className="text-xs text-copy-muted">CPM rate</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                    {campaign.cpmSantim !== null ? `${formatEtb(campaign.cpmSantim)} / 1k` : "None"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-copy-muted">Flat fee / post</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                    {formatEtb(campaign.flatFeeSantim)}
+                  </dd>
+                </div>
+              </>
+            ) : (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-copy-muted">Community perks</dt>
+                <dd className="mt-0.5 font-semibold text-copy-primary">
+                  {campaign.perksSummary || "No extra perks listed (Just for Love)"}
+                </dd>
+              </div>
+            )}
+            {!isUnfunded ? (
+              <div>
+                <dt className="text-xs text-copy-muted">Min views / post</dt>
+                <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                  {campaign.minViews.toLocaleString("en-ET")}
+                </dd>
+              </div>
+            ) : null}
+            {!isUnfunded ? (
+              <>
+                <div>
+                  <dt className="text-xs text-copy-muted">Cap per post</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                    {campaign.capPerPostSantim !== null
+                      ? formatEtb(campaign.capPerPostSantim)
+                      : "No cap"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-copy-muted">Cap per creator</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                    {campaign.capPerCreatorSantim !== null
+                      ? formatEtb(campaign.capPerCreatorSantim)
+                      : "No cap"}
+                  </dd>
+                </div>
+              </>
+            ) : null}
+            <div>
+              <dt className="text-xs text-copy-muted">Max submissions / day</dt>
+              <dd className="mt-0.5 font-mono font-semibold tabular-nums">
+                {campaign.maxSubsPerDay !== null
+                  ? campaign.maxSubsPerDay.toLocaleString("en-ET")
+                  : "No daily limit"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-copy-muted">Assets link</dt>
+              <dd className="mt-0.5 truncate font-semibold">
+                {campaign.assetsUrl ? (
                   <a
-                    href={ref.url}
+                    href={campaign.assetsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="truncate font-semibold text-brand hover:underline"
+                    className="text-brand hover:underline"
                   >
-                    {ref.label}
+                    Open assets pack
                   </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
+                ) : (
+                  "Not provided"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-copy-muted">Example video</dt>
+              <dd className="mt-0.5 truncate font-semibold">
+                {campaign.exampleVideoUrl ? (
+                  <a
+                    href={campaign.exampleVideoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand hover:underline"
+                  >
+                    Open example video
+                  </a>
+                ) : (
+                  "Not provided"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-copy-muted">Link in bio requirement</dt>
+              <dd className="mt-0.5 truncate font-semibold">
+                {campaign.requiresBioLink && campaign.bioLinkUrl ? (
+                  <a
+                    href={campaign.bioLinkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand hover:underline"
+                  >
+                    {campaign.bioLinkUrl}
+                  </a>
+                ) : (
+                  "Not required"
+                )}
+              </dd>
+            </div>
+          </dl>
+
+          {campaign.references && campaign.references.length > 0 ? (
+            <div className="mt-4 border-t border-surface-border pt-4">
+              <p className="text-xs font-semibold text-copy-muted">
+                Reference materials ({campaign.references.length})
+              </p>
+              <ol className="mt-2 space-y-1.5 text-sm">
+                {campaign.references.map((ref, idx) => (
+                  <li key={ref.id} className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-copy-muted">{idx + 1}.</span>
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="truncate font-semibold text-brand hover:underline"
+                    >
+                      {ref.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
         </div>
       </details>
     </div>

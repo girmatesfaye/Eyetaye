@@ -9,7 +9,7 @@ import { publicCampaignAvailabilityWhere } from "@/lib/campaigns/availability";
 export const campaignListQuerySchema = z.object({
   type: z.enum(["ALL", "CLIPPING", "MUSIC", "LOGO", "UGC"]).default("ALL"),
   platform: z.enum(["ALL", "TIKTOK", "INSTAGRAM", "YOUTUBE"]).default("ALL"),
-  compensation: z.enum(["all", "paid", "free"]).default("all"),
+  compensation: z.enum(["all", "paid", "free"]).default("paid"),
   q: z.string().trim().max(100).optional(),
   language: z.string().trim().min(1).max(50).optional(),
   category: z.string().trim().min(1).max(50).optional(),

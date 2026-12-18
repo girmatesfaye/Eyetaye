@@ -27,13 +27,12 @@
 - **Currency precision:** All monetary values are stored as integer **santim** (`ETB * 100`). Example: `200 ETB = 20000` santim. Never use floating-point numbers for money.
 - **Append-only ledger:** `ledger_entries` is immutable. Rows are never updated or deleted.
 - **Entry types:**
-  - `BRAND_DEPOSIT` (+): Verified bank deposit funding a campaign.
+  - `BRAND_DEPOSIT` (+): Automated gateway deposit (e.g. JamiDev checkout) funding a campaign.
+  - `BRAND_CREDIT` (- / +): Brand Wallet credit debited toward a campaign (`-`) or restored/credited (`+`) from excess payment, rejection, or closed-campaign leftover rollover.
   - `CREATOR_EARNING` (+): Settled earnings credited to a creator at campaign close.
   - `PLATFORM_FEE` (+): Configured `platformFeePercent` (`0%`, `5%`, or `10%`) of settled creator payouts credited to platform revenue when greater than zero.
-  - `BRAND_REFUND` (-): Unspent campaign budget returned to the brand at close.
-  - `PAYOUT_DEBIT` (-): Immediate balance lock when a creator requests a withdrawal (`>= 20000` santim).
-  - `PAYOUT_REVERSAL` (+): Automatic refund to creator balance if an admin marks a withdrawal `FAILED`.
-- **Available Balance:** Always computed from `SUM(amountSantim)` for a user's `CREATOR_EARNING`, `PAYOUT_DEBIT`, and `PAYOUT_REVERSAL` entries inside a serializable or row-locked transaction before allowing a withdrawal.
+  - `BRAND_REFUND` (-): Unspent campaign budget at close (immediately rolled into Brand Credit via `BrandWalletTransaction`).
+- **Available Balance:** Creator balance is computed from `SUM(amountSantim)` for a user's `CREATOR_EARNING` entries (`/wallet` is currently read-only pending automated payout provider integration). Brand Credit balance is computed from `SUM(amountSantim)` of `BrandWalletTransaction` rows (`CREDIT_FROM_CAMPAIGN`, `AUTO_CREDIT_14D`, `DEBIT_TO_CAMPAIGN`).
 
 ## Auth & Security Model
 
@@ -58,8 +57,8 @@
 1. Request handlers never run bulk Telegram sends or multi-post API settlement loops — those belong in `worker/` via `pg-boss`.
 2. Balances are never stored as editable columns; `ledger_entries` is the single source of truth.
 3. Creators see `0 ETB` earned for `PENDING_REVIEW` and `REJECTED` submissions; earnings credit only at campaign settlement.
-4. Every withdrawal request must be `>= 20000` santim (200 ETB) and must atomically verify and debit available balance.
+4. Creator clip submission has no payout-method gate; `/wallet` is read-only until automated payout providers (Jami/Chapa/Telebirr) are wired up.
 5. Every clip submission must belong to an active OAuth-linked `social_account` owned by the submitting creator.
-6. Every brand campaign must have a recorded `rightsConfirmedAt` timestamp and verified `BRAND_DEPOSIT` before moving to `LIVE`.
+6. Every `PREPAID` brand campaign must have a recorded `rightsConfirmedAt` timestamp and 100% verified funding (`BRAND_DEPOSIT` + `BRAND_CREDIT` reservations `>= budgetSantim`, supporting split funding) before entering admin review (`SUBMITTED`) or moving to `LIVE`. `UNFUNDED` ("Community · Just for Love") campaigns require `rightsConfirmedAt` plus an active Brand Partner Pass credit consumed on submit, and never write `0`-santim financial ledger entries, referral bonuses, or checkout/refund records.
 7. A brand user can access campaigns only through an active membership in the owning `Brand`; never trust a submitted `brandId` without checking membership.
-8. Brand-submitted campaigns remain unavailable to creators until an admin approves the campaign and its full funding is verified, with the rights attestation and future end-date checks satisfied. New wallet top-ups are not spendable before verification; verified campaign budgets are reserved atomically from immutable wallet transactions.
+8. Brand-submitted `PREPAID` campaigns follow Fund-First → Admin Review → Live: JamiDev checkout pays any remaining unfunded balance (`budgetSantim - creditAppliedSantim`) on `DRAFT`, auto-submits to `SUBMITTED` (crediting any excess to Brand Wallet), and admin rejection (`REJECTED`) automatically restores both `BRAND_CREDIT` and `BRAND_DEPOSIT` to Brand Credit. Unspent budget at close rolls into Brand Credit immediately.

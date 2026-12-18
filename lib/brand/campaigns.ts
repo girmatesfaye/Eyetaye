@@ -57,7 +57,7 @@ const brandCampaignFieldsSchema = z.object({
   budgetSantim: z.number().int().nonnegative("Budget must be 0 or greater."),
   cpmSantim: z.number().int().nonnegative().nullable(),
   flatFeeSantim: z.number().int().nonnegative(),
-  minViews: z.number().int().positive("Minimum views must be at least 1."),
+  minViews: z.number().int().nonnegative("Minimum views must be 0 or greater."),
   capPerPostSantim: z.number().int().positive().nullable(),
   capPerCreatorSantim: z.number().int().positive().nullable(),
   maxSubsPerDay: z.number().int().positive().nullable(),
@@ -129,6 +129,7 @@ function validatePricingAndSchedule(input: {
   budgetSantim: number;
   cpmSantim: number | null;
   flatFeeSantim: number;
+  minViews?: number;
   capPerPostSantim?: number | null;
   capPerCreatorSantim?: number | null;
   endsAt: Date;
@@ -150,6 +151,9 @@ function validatePricingAndSchedule(input: {
       );
     }
   } else {
+    if (input.minViews !== undefined && input.minViews < 1) {
+      throw new BrandOperationError("Minimum views must be at least 1.", 400);
+    }
     if (input.budgetSantim <= 0) {
       throw new BrandOperationError("Budget must be greater than 0 ETB.", 400);
     }
@@ -321,17 +325,19 @@ export async function createBrandCampaign(
   const initialFeePercent =
     input.fundingMode === "UNFUNDED" ? 0 : await getBrandServiceFeePercent();
 
-  // Atomically validate and deduct Brand Credit when funding from wallet.
+  // Atomically validate and deduct available Brand Credit (full or partial) when funding from wallet.
   const campaign = await prisma.$transaction(async (tx) => {
+    let creditAppliedSantim = 0;
     if (useBrandCredit) {
       const agg = await tx.brandWalletTransaction.aggregate({
         where: { brandId },
         _sum: { amountSantim: true },
       });
       const balanceSantim = agg._sum.amountSantim ?? 0;
-      if (balanceSantim < fields.budgetSantim) {
+      creditAppliedSantim = Math.min(balanceSantim, fields.budgetSantim);
+      if (creditAppliedSantim <= 0) {
         throw new BrandOperationError(
-          "Insufficient Brand Credit for this campaign budget. Lower the budget or use Bank Deposit.",
+          "No Brand Credit available to apply.",
           400,
         );
       }
@@ -340,6 +346,7 @@ export async function createBrandCampaign(
     const created = await tx.campaign.create({
       data: {
         ...fields,
+        minViews: fields.fundingMode === "UNFUNDED" ? 0 : fields.minViews,
         perksSummary:
           fields.fundingMode === "UNFUNDED" ? perksSummary?.trim() || null : null,
         assetsUrl: fields.assetsUrl || null,
@@ -416,13 +423,13 @@ export async function createBrandCampaign(
       },
     });
 
-    if (useBrandCredit) {
+    if (creditAppliedSantim > 0) {
       await tx.brandWalletTransaction.create({
         data: {
           brandId,
           campaignId: created.id,
           type: "DEBIT_TO_CAMPAIGN",
-          amountSantim: -fields.budgetSantim,
+          amountSantim: -creditAppliedSantim,
           fundingMethod: "CREDIT",
           note: `Funded campaign: ${fields.title}`,
           actorId: userId,
@@ -434,8 +441,11 @@ export async function createBrandCampaign(
           actorId: userId,
           entryType: "BRAND_CREDIT",
           campaignId: created.id,
-          amountSantim: -fields.budgetSantim,
-          note: "Funded via Brand Credit",
+          amountSantim: -creditAppliedSantim,
+          note:
+            creditAppliedSantim >= fields.budgetSantim
+              ? "Funded via Brand Credit"
+              : "Partial funding via Brand Credit",
         },
       });
     }
@@ -714,6 +724,7 @@ export async function updateBrandCampaign(
     budgetSantim: nextBudget,
     cpmSantim: nextCpm,
     flatFeeSantim: nextFlatFee,
+    minViews: nextFundingMode === "UNFUNDED" ? 0 : (input.minViews ?? existing.minViews),
     capPerPostSantim: nextCapPerPost,
     capPerCreatorSantim: nextCapPerCreator,
     endsAt: nextEndsAt,
@@ -743,6 +754,7 @@ export async function updateBrandCampaign(
 
   const data: Prisma.CampaignUpdateInput = {
     ...updates,
+    ...(nextFundingMode === "UNFUNDED" ? { minViews: 0 } : {}),
     ...(nextFundingMode === "PREPAID"
       ? { perksSummary: null }
       : perksSummary !== undefined
@@ -869,6 +881,7 @@ export async function submitBrandCampaign(
       status: true,
       reviewStatus: true,
       budgetSantim: true,
+      depositRefCode: true,
       platformFeePercent: true,
       cpmSantim: true,
       flatFeeSantim: true,
@@ -889,8 +902,7 @@ export async function submitBrandCampaign(
             in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT],
           },
         },
-        select: { id: true },
-        take: 1,
+        select: { entryType: true, amountSantim: true, depositRefCode: true },
       },
     },
   });
@@ -997,8 +1009,14 @@ export async function submitBrandCampaign(
     };
   }
 
-  // Require campaign funding before submitting for admin review.
-  if (existing.ledgerEntries.length === 0) {
+  // Require full campaign funding (Brand Credit + JamiDev) before submitting for admin review.
+  const funding = computeBrandCampaignFinancials(
+    existing.budgetSantim,
+    existing.depositRefCode,
+    existing.ledgerEntries,
+    existing.status,
+  );
+  if (!funding.depositVerified) {
     throw new BrandOperationError(
       "Fund this campaign before submitting for review.",
       400,

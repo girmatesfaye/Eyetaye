@@ -78,11 +78,23 @@ export async function POST(
     );
   }
 
-  const existingDeposit = await prisma.ledgerEntry.findUnique({
-    where: { depositRefCode: campaign.depositRefCode },
-    select: { id: true, entryType: true },
+  const ledgerEntries = await prisma.ledgerEntry.findMany({
+    where: {
+      campaignId: campaign.id,
+      entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
+    },
+    select: { entryType: true, amountSantim: true },
   });
-  if (existingDeposit?.entryType === LedgerEntryType.BRAND_DEPOSIT) {
+  let fundedSantim = 0;
+  for (const entry of ledgerEntries) {
+    if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+      fundedSantim += entry.amountSantim;
+    } else if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+      fundedSantim += Math.abs(entry.amountSantim);
+    }
+  }
+  const remainingSantim = Math.max(0, campaign.budgetSantim - fundedSantim);
+  if (remainingSantim <= 0) {
     return NextResponse.json(
       { error: "Campaign is already funded." },
       { status: 409 },
@@ -101,7 +113,7 @@ export async function POST(
 
   try {
     const checkout = await createJamiCheckoutSession({
-      amountSantim: campaign.budgetSantim,
+      amountSantim: remainingSantim,
       description: `Eyetaye: ${campaign.title}`.slice(0, 120),
       successUrl,
       metadata: {

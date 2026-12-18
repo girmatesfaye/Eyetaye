@@ -1,5 +1,12 @@
 # Progress Tracker
 
+- **Manual Transactions Removal, Fund-First Flow & Split Funding (implemented):**
+  - **Removed manual transaction systems:** Dropped `ManualTransferProof`, `BrandWalletTopUp`, `BankTransactionClaim`, `WithdrawalRequest`, `BrandRefundRequest`, `User.telebirrPhone`, `TRUSTED_MANUAL_TRANSFER_ENABLED`, and all 16 manual API routes and admin queues (`/admin/withdrawals`, `/admin/brand-refunds`, `/admin/brand-wallet/top-ups`).
+  - **Creator `/wallet` (read-only) & future automated payouts:** Converted `/wallet` (`components/wallet/wallet-dashboard.tsx`) to read-only Earnings & Settlement history and removed the `hasTelebirrPhone` clip-submission gate. Aligned on future automated payout architecture (`CreatorPayoutMethod` for Telebirr/Bank/M-PESA, on-demand Pull, optional until withdrawal, 0% creator fee with auto-reversal on provider failure) to be wired when Jami/Chapa payout APIs are ready.
+  - **Fund-first → Admin Review → Live & Split Funding:** Brand campaigns (`PREPAID`) must be 100% funded before entering admin review. Brands can apply partial or full **Brand Credit** on creation and pay any remaining shortfall via **JamiDev checkout** (`DRAFT` campaigns are payable directly; webhook records `BRAND_DEPOSIT`, credits any excess to Brand Wallet, and auto-submits to `SUBMITTED`). Admin approval transitions funded campaigns directly to `LIVE`; admin rejection (`REJECTED`) automatically restores both `BRAND_CREDIT` and `BRAND_DEPOSIT` to Brand Credit.
+  - **Immediate Brand Credit rollover:** Unspent campaign budgets at close/settlement (`BRAND_REFUND`) auto-credit to Brand Credit immediately (no 14-day wait).
+  - **Verification:** `npx prisma validate`, `npx prisma generate`, `npx tsc --noEmit`, `npm test` (54/54), and `npm run build` (91/91) pass; database migration/push (`npx prisma db push --force-reset` or `npx prisma migrate reset`) must be applied to target DB.
+- **Brand Partner Pass & Community ("Just for Love") Campaigns (implemented — Feature 23):** Added repeatable free-campaign credits/expiry on `Brand` (`unfundedCampaignCredits`, `unfundedAccessExpiresAt`), `CampaignFundingMode` (`PREPAID | UNFUNDED`), `perksSummary`, `UnfundedAccessCode`/`UnfundedCodeRedemption`, Partner Pass service & `/api/brand/unfunded-pass`, Admin `/admin/brands` pass/code management, Brand Account & `/brand/campaigns/new?pass=CODE` auto-redemption, Step 0 mode selector (shown only to unlocked brands) with `minViews = 0` hidden and disabled Step 2 paid inputs, `BrandCampaignDetail` unfunded view, Creator Discover defaulting to `Paid` with a dedicated `Community (Free)` filter + CSS-only lovely animation, unpaid submission consent checkbox, and `0`-santim ledger/wallet/referral-bonus/settlement guards. `npm test` (59/59 including `tests/unfunded-campaigns.test.ts`) and `npx tsc --noEmit` pass; migration `20261217132500_add_unfunded_campaigns_and_partner_passes` is generated and must be pushed/applied to `DATABASE_URL` before `npm run build` prerendering.
 - **Brand wallet top-ups and one-pass campaign review (implemented):** Added additive Prisma models for auditable bank top-ups and global transaction ID claims, brand create/proof APIs, admin review/launch APIs, and an initial wallet top-up card. Added a final campaign review step that prepares a linked top-up request and an admin queue that presents payment proof beside campaign content. Added Feature Spec 22 and updated the wallet, campaign, admin, architecture, and setting docs. The two additive migrations are applied to the configured database; staging end-to-end verification remains.
 - **Inline campaign funding (implemented):** Review & Fund now auto-applies available Brand Credit, creates a linked bank request for only the shortfall, accepts bank transaction details and an optional receipt on the same step, and confirms campaign/payment submission in place. Staging end-to-end verification remains.
 
@@ -7,11 +14,11 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 1: MVP features 01–20 implemented; Feature 18 migration and staging verification remain
+- Post-manual-transaction refactor: Automated JamiDev + Split Funding (Brand Credit + JamiDev) live; Creator `/wallet` read-only pending automated payout provider integration (Jami/Chapa/Telebirr).
 
 ## Current Goal
 
-- Resolve the Feature 18 migration drift, then run staging financial, authenticated roster, and live OAuth/Telegram verification across Features 01–20.
+- Apply the updated Prisma schema to the target PostgreSQL database, run end-to-end UI verification for Fund-First + Split Funding + Immediate Brand Credit rollover, and integrate automated creator payout APIs (`CreatorPayoutMethod` + Jami payout).
 
 ## Recent UI Update
 
