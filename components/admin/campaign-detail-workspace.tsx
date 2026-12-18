@@ -822,12 +822,12 @@ export function CampaignDetailWorkspace({
                     <p className="text-xs leading-5 text-copy-primary">
                       Closing stops new creator submissions immediately and queues final payout settlement.
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row">
                       <Button
                         type="button"
                         variant="destructive"
                         size="sm"
-                        className="flex-1"
+                        className="min-h-10 w-full sm:flex-1"
                         disabled={busy}
                         onClick={async () => {
                           await onCloseCampaign();
@@ -841,6 +841,7 @@ export function CampaignDetailWorkspace({
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="min-h-10 w-full sm:w-auto"
                         disabled={busy}
                         onClick={() => setConfirmingClose(false)}
                       >

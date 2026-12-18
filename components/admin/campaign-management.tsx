@@ -718,12 +718,12 @@ export function CampaignManagement({
               </label>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || (!selected && !form.brandId)}>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap">
+              <Button type="submit" disabled={busy || (!selected && !form.brandId)} className="min-h-11 w-full sm:w-auto">
                 {busy ? <Loading size="sm" aria-hidden="true" /> : <Check aria-hidden="true" />}
                 {selected ? "Save changes" : "Create and submit"}
               </Button>
-              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="min-h-11 w-full sm:w-auto">Cancel</Button>
             </div>
           </form>
         </section>

@@ -82,7 +82,7 @@ export function BrandCampaignsList({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-surface-border bg-subtle/50 p-1">
+        <div className="flex snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-xl border border-surface-border bg-subtle/50 p-1 sm:flex-wrap sm:overflow-visible">
           {FILTERS.map((item) => {
             const count = campaigns.filter((c) => matchesFilter(c.stage, item.key)).length;
             const active = filter === item.key;
@@ -92,7 +92,7 @@ export function BrandCampaignsList({
                 type="button"
                 onClick={() => setFilter(item.key)}
                 className={cn(
-                  "inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-9 shrink-0 snap-start items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors sm:min-h-8",
                   active
                     ? "bg-surface text-copy-primary shadow-xs"
                     : "text-copy-secondary hover:text-copy-primary",
@@ -112,8 +112,8 @@ export function BrandCampaignsList({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-52 flex-1 sm:flex-initial">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-52">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-copy-muted"
               aria-hidden="true"
@@ -124,11 +124,11 @@ export function BrandCampaignsList({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title or ref code..."
               aria-label="Search campaigns"
-              className="h-9 w-full rounded-xl border border-surface-border bg-base pl-8 pr-3 text-xs text-copy-primary placeholder:text-copy-muted focus:border-brand focus:outline-none"
+              className="h-10 w-full rounded-xl border border-surface-border bg-base pl-8 pr-3 text-xs text-copy-primary placeholder:text-copy-muted focus:border-brand focus:outline-none sm:h-9"
             />
           </div>
 
-          <Button asChild className="h-9 rounded-xl bg-brand px-3.5 text-xs font-semibold text-on-brand hover:bg-brand-hover">
+          <Button asChild className="min-h-10 w-full rounded-xl bg-brand px-3.5 text-xs font-semibold text-on-brand hover:bg-brand-hover sm:h-9 sm:min-h-9 sm:w-auto">
             <Link href="/brand/campaigns/new">
               <Plus className="size-3.5" aria-hidden="true" />
               New campaign

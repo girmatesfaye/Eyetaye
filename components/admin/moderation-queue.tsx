@@ -258,12 +258,12 @@ function SubmissionCard({
               />
             )}
 
-            <div className="flex gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button
                 type="submit"
                 size="sm"
                 variant="destructive"
-                className="flex-1 gap-1.5"
+                className="min-h-10 w-full gap-1.5 sm:flex-1"
                 disabled={loading !== null || !effectiveReason.trim()}
               >
                 {loading === "reject" ? (
@@ -277,6 +277,7 @@ function SubmissionCard({
                 type="button"
                 size="sm"
                 variant="ghost"
+                className="min-h-10 w-full sm:w-auto"
                 onClick={() => { setShowReject(false); setRejectionReason(""); setCustomReason(""); setError(null); }}
                 disabled={loading !== null}
               >

@@ -91,7 +91,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
 
       {/* Primary Settled Balance + Estimated Pending Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-1.5">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-4 space-y-1.5 sm:p-6">
           <p className="text-sm font-medium text-copy-secondary">Settled Balance</p>
           <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-copy-primary sm:text-4xl">
             {formatEtb(balances.availableSantim)}

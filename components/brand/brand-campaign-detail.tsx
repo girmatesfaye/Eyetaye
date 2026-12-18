@@ -350,9 +350,9 @@ export function BrandCampaignDetail({
         </div>
 
         {(campaign.canEdit || campaign.canSubmit || campaign.stage === "REJECTED") && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
             {campaign.canEdit ? (
-              <Button asChild variant="outline" className="min-h-10 rounded-xl">
+              <Button asChild variant="outline" className="min-h-11 w-full rounded-xl sm:w-auto">
                 <Link href={`/brand/campaigns/${campaign.id}/edit`}>
                   <Pencil className="size-4" aria-hidden="true" />
                   Edit draft
@@ -365,7 +365,7 @@ export function BrandCampaignDetail({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmitForReview()}
-                className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
               >
                 {submitting ? (
                   <Loading size="sm" aria-hidden="true" />
@@ -381,7 +381,7 @@ export function BrandCampaignDetail({
             {campaign.stage === "REJECTED" ? (
               <Button
                 asChild
-                className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
               >
                 <Link href="/brand/campaigns/new">
                   <Plus className="size-4" aria-hidden="true" />
@@ -608,14 +608,14 @@ export function BrandCampaignDetail({
                         Pay the remaining {formatEtb(Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim))} campaign balance using Brand Credit or JamiDev checkout. Any excess is credited to your Brand Wallet.
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row sm:items-center">
                       {availableBrandCreditSantim > 0 && (
                         <Button
                           type="button"
                           variant="outline"
                           disabled={applyingCredit || startingCheckout}
                           onClick={() => void handleApplyBrandCredit()}
-                          className="min-h-10 rounded-xl"
+                          className="min-h-11 w-full rounded-xl sm:w-auto"
                         >
                           {applyingCredit ? (
                             <>
@@ -634,7 +634,7 @@ export function BrandCampaignDetail({
                         type="button"
                         disabled={startingCheckout || applyingCredit}
                         onClick={() => void handleOnlineCheckout()}
-                        className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                        className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
                       >
                         {startingCheckout ? (
                           <>

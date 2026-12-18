@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Heart,
   ImageIcon,
   Link2,
@@ -249,6 +250,7 @@ export function BrandCampaignForm({
   // Track Brand Credit wallet balance for all-or-nothing campaign funding.
   const [walletBalanceSantim, setWalletBalanceSantim] = useState<number>(0);
   const [useBrandCredit, setUseBrandCredit] = useState(false);
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
   const isUnfunded = !isAdminMode && fundingMode === "UNFUNDED";
   const canShowFundingModeSelector =
@@ -667,7 +669,7 @@ export function BrandCampaignForm({
         aria-label="Campaign builder steps"
         className="rounded-2xl border border-surface-border bg-surface p-2"
       >
-        <div className="grid gap-2 sm:grid-cols-4">
+        <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0">
           {STEPS.map((item) => {
             const active = step === item.id;
             const completed = step > item.id;
@@ -678,7 +680,7 @@ export function BrandCampaignForm({
                 onClick={() => setStep(item.id)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all",
+                  "flex min-w-[10.5rem] shrink-0 snap-start items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all active:scale-[0.98] sm:min-w-0 sm:px-4 sm:py-3",
                   active
                     ? "bg-brand text-on-brand shadow-sm"
                     : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
@@ -719,8 +721,28 @@ export function BrandCampaignForm({
         </div>
       </nav>
 
+      <div className="flex items-center justify-between rounded-2xl border border-surface-border bg-surface px-4 py-3 lg:hidden">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-copy-primary">Creator preview</p>
+          <p className="truncate text-xs text-copy-muted">
+            {form.title.trim() || "Live Discover card & payout split"}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setMobilePreviewOpen((open) => !open)}
+          aria-expanded={mobilePreviewOpen}
+          className="min-h-10 shrink-0 gap-1.5 rounded-xl"
+        >
+          <Eye className="size-4" aria-hidden="true" />
+          {mobilePreviewOpen ? "Hide" : "Preview"}
+        </Button>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)] lg:items-start">
-        <div className="rounded-2xl border border-surface-border bg-surface p-6">
+        <div className="rounded-2xl border border-surface-border bg-surface p-4 sm:p-6">
           {step === 0 ? (
             <div className="space-y-6">
               <div>
@@ -1725,9 +1747,9 @@ export function BrandCampaignForm({
             </div>
           ) : null}
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" className="min-h-10 rounded-xl">
+          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border-subtle pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className={cn("grid gap-2 sm:flex sm:items-center", step > 0 ? "grid-cols-2" : "grid-cols-1")}>
+              <Button asChild variant="outline" className="min-h-11 w-full rounded-xl sm:w-auto">
                 <Link
                   href={
                     isAdminMode
@@ -1745,7 +1767,7 @@ export function BrandCampaignForm({
                   type="button"
                   variant="outline"
                   onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2 | 3)}
-                  className="min-h-10 rounded-xl"
+                  className="min-h-11 w-full rounded-xl sm:w-auto"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
                   Back
@@ -1753,13 +1775,13 @@ export function BrandCampaignForm({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
               {!isAdminMode && (
                 <Button
                   type="submit"
                   variant="outline"
                   disabled={busyAction !== null}
-                  className="min-h-10 rounded-xl"
+                  className="min-h-11 w-full rounded-xl sm:w-auto"
                 >
                   {busyAction === "draft" ? (
                     <Loading size="sm" aria-hidden="true" />
@@ -1792,7 +1814,7 @@ export function BrandCampaignForm({
                       toast.error(err instanceof Error ? err.message : "Check required fields before continuing.");
                     }
                   }}
-                  className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                  className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
                 >
                   Continue
                   <ChevronRight className="size-4" aria-hidden="true" />
@@ -1802,7 +1824,7 @@ export function BrandCampaignForm({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void saveCampaign(true)}
-                  className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                  className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
                 >
                   {busyAction === "submit" ? (
                     <Loading size="sm" aria-hidden="true" />
@@ -1825,7 +1847,7 @@ export function BrandCampaignForm({
         </div>
 
         {/* Visual Live Card Preview + Budget Split */}
-        <aside className="space-y-6 lg:sticky lg:top-6">
+        <aside className={cn("space-y-6 lg:sticky lg:top-6", !mobilePreviewOpen && "hidden lg:block")}>
           <header className="space-y-1">
             <h2 className="text-base font-bold text-copy-primary">Creator preview</h2>
           </header>

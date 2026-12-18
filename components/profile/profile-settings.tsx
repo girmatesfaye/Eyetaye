@@ -671,14 +671,14 @@ export function ProfileSettings({
             </div>
           </section>
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-3 rounded-2xl border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <p className="text-xs text-copy-muted">
               Changes to your matching preferences take effect immediately after saving.
             </p>
             <Button
               type="submit"
               disabled={saving}
-              className="h-11 shrink-0 gap-2 bg-brand px-6 text-on-brand hover:bg-brand-hover"
+              className="h-11 w-full shrink-0 gap-2 bg-brand px-6 text-on-brand hover:bg-brand-hover sm:w-auto"
             >
               {saving ? (
                 <Loading size="sm" aria-hidden="true" />

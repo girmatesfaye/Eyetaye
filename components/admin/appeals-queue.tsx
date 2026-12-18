@@ -128,10 +128,10 @@ function AppealCard({
           <p className="text-xs text-destructive bg-destructive/10 rounded px-3 py-2">{error}</p>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Button
             size="sm"
-            className="flex-1 gap-1.5"
+            className="min-h-10 w-full gap-1.5 sm:flex-1"
             onClick={() => resolve("OVERRULED")}
             disabled={loading !== null}
           >
@@ -145,7 +145,7 @@ function AppealCard({
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 gap-1.5 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+            className="min-h-10 w-full gap-1.5 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground sm:flex-1"
             onClick={() => resolve("UPHELD")}
             disabled={loading !== null}
           >
