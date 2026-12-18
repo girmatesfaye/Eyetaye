@@ -4,7 +4,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, LoaderCircle, Send, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Send, XCircle } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import type { SocialPlatform } from "@prisma/client";
 import {
   Dialog,
@@ -269,7 +270,7 @@ export function ClipSubmissionDialog({
               <div className="flex items-center justify-between text-xs font-semibold">
                 {isChecking ? (
                   <span className="flex items-center gap-1.5 text-copy-secondary">
-                    <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loading size="xs" aria-hidden="true" />
                     Running submission checks…
                   </span>
                 ) : preflight?.ready ? (

@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   ExternalLink,
   ImageIcon,
-  LoaderCircle,
   Pencil,
   Plus,
   Send,
@@ -23,6 +22,7 @@ import type { CampaignFundingMode, CampaignType, ModerationMode, SocialPlatform 
 import type { BrandCampaignLifecycleStage } from "@/lib/brand/campaigns-math";
 import { BrandStageBadge } from "@/components/brand/campaign-status-badge";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { formatEtb, cn } from "@/lib/utils";
 
 export interface BrandCampaignDetailData {
@@ -368,7 +368,7 @@ export function BrandCampaignDetail({
                 className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
               >
                 {submitting ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  <Loading size="sm" aria-hidden="true" />
                 ) : (
                   <Send className="size-4" aria-hidden="true" />
                 )}
@@ -586,7 +586,7 @@ export function BrandCampaignDetail({
 
               {checkingPayment && !campaign.funding.depositVerified && (
                 <div className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-dim/20 px-4 py-3 text-xs font-medium text-copy-primary">
-                  <LoaderCircle className="size-4 animate-spin text-brand" aria-hidden="true" />
+                  <Loading size="sm" className="text-brand" aria-hidden="true" />
                   Confirming your payment with JamiDev...
                 </div>
               )}
@@ -619,7 +619,7 @@ export function BrandCampaignDetail({
                         >
                           {applyingCredit ? (
                             <>
-                              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                              <Loading size="sm" aria-hidden="true" />
                               Applying credit...
                             </>
                           ) : (
@@ -638,7 +638,7 @@ export function BrandCampaignDetail({
                       >
                         {startingCheckout ? (
                           <>
-                            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                            <Loading size="sm" aria-hidden="true" />
                             Redirecting to checkout...
                           </>
                         ) : (

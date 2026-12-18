@@ -16,7 +16,6 @@ import {
   Heart,
   ImageIcon,
   Link2,
-  LoaderCircle,
   Music2,
   Pencil,
   Plus,
@@ -32,6 +31,7 @@ import {
 } from "lucide-react";
 import type { CampaignType, SocialPlatform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatEtb } from "@/lib/utils";
@@ -143,6 +143,13 @@ function parsePositiveInt(raw: string, label: string): number {
   return num;
 }
 
+function defaultCreatorCapEtb(budgetRaw: string): string {
+  const santim = parseEtbToSantim(budgetRaw);
+  if (!santim || santim <= 0) return "";
+  const twentyPctSantim = Math.max(100, Math.floor((santim * 20) / 100));
+  return (twentyPctSantim / 100).toFixed(2).replace(/\.00$/, "");
+}
+
 function splitRuleLinesSafe(raw: string): string[] {
   return raw.split("\n").map((rule) => rule.trim()).filter(Boolean).slice(0, 10);
 }
@@ -221,6 +228,9 @@ export function BrandCampaignForm({
   const router = useRouter();
   const [form, setForm] = useState<BrandCampaignFormInitial>(
     () => initial ?? createEmptyBrandCampaignForm(),
+  );
+  const [capPerCreatorTouched, setCapPerCreatorTouched] = useState(
+    () => Boolean(initial?.capPerCreatorEtb),
   );
   const [fundingMode, setFundingMode] = useState<"PREPAID" | "UNFUNDED">(
     () => initial?.fundingMode ?? "PREPAID",
@@ -883,7 +893,7 @@ export function BrandCampaignForm({
                       />
                       <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
                         {uploadingField === "assets" ? (
-                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                          <Loading size="xs" aria-hidden="true" />
                         ) : (
                           <Upload className="h-3.5 w-3.5" />
                         )}
@@ -930,7 +940,7 @@ export function BrandCampaignForm({
                         />
                         <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
                           {uploadingField === "cover" ? (
-                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                            <Loading size="xs" aria-hidden="true" />
                           ) : (
                             <Upload className="h-3.5 w-3.5" />
                           )}
@@ -1479,7 +1489,16 @@ export function BrandCampaignForm({
                       readOnly={isUnfunded}
                       inputMode="decimal"
                       value={isUnfunded ? "0" : form.budgetEtb}
-                      onChange={(e) => setForm((prev) => ({ ...prev, budgetEtb: e.target.value }))}
+                      onChange={(e) => {
+                        const nextBudget = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          budgetEtb: nextBudget,
+                          ...(!capPerCreatorTouched
+                            ? { capPerCreatorEtb: defaultCreatorCapEtb(nextBudget) }
+                            : {}),
+                        }));
+                      }}
                       placeholder={isUnfunded ? "0 (Free)" : "50000"}
                       className="h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
                     />
@@ -1490,7 +1509,15 @@ export function BrandCampaignForm({
                         key={preset}
                         type="button"
                         disabled={isUnfunded}
-                        onClick={() => setForm((prev) => ({ ...prev, budgetEtb: preset }))}
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            budgetEtb: preset,
+                            ...(!capPerCreatorTouched
+                              ? { capPerCreatorEtb: defaultCreatorCapEtb(preset) }
+                              : {}),
+                          }))
+                        }
                         className={cn(
                           "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
                           !isUnfunded && form.budgetEtb === preset
@@ -1599,14 +1626,25 @@ export function BrandCampaignForm({
                   />
                 </Field>
 
-                <Field label="Maximum per creator (ETB)" hint={isUnfunded ? "Disabled for free campaign" : "Optional limit"}>
+                <Field
+                  label="Maximum per creator (ETB)"
+                  hint={
+                    isUnfunded
+                      ? "Disabled for free campaign"
+                      : "Required (defaults to 20%, max 50% of budget) so multiple creators share the pool"
+                  }
+                >
                   <Input
+                    required={!isUnfunded}
                     disabled={isUnfunded}
                     readOnly={isUnfunded}
                     inputMode="decimal"
                     value={isUnfunded ? "" : form.capPerCreatorEtb}
-                    onChange={(e) => setForm((prev) => ({ ...prev, capPerCreatorEtb: e.target.value }))}
-                    placeholder={isUnfunded ? "Not required" : "15000"}
+                    onChange={(e) => {
+                      setCapPerCreatorTouched(true);
+                      setForm((prev) => ({ ...prev, capPerCreatorEtb: e.target.value }));
+                    }}
+                    placeholder={isUnfunded ? "Not required" : "2000"}
                     className="h-10 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
                   />
                 </Field>
@@ -1724,7 +1762,7 @@ export function BrandCampaignForm({
                   className="min-h-10 rounded-xl"
                 >
                   {busyAction === "draft" ? (
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    <Loading size="sm" aria-hidden="true" />
                   ) : (
                     <Save className="size-4" aria-hidden="true" />
                   )}
@@ -1767,7 +1805,7 @@ export function BrandCampaignForm({
                   className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
                 >
                   {busyAction === "submit" ? (
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    <Loading size="sm" aria-hidden="true" />
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}

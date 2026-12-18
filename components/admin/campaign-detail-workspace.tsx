@@ -13,12 +13,12 @@ import {
   ExternalLink,
   ImageIcon,
   Link2,
-  LoaderCircle,
   Pencil,
   Send,
   Sparkles,
   X,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -796,7 +796,7 @@ export function CampaignDetailWorkspace({
                     }}
                   >
                     {busy ? (
-                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                      <Loading size="sm" aria-hidden="true" />
                     ) : (
                       <Check className="size-4" aria-hidden="true" />
                     )}
@@ -834,7 +834,7 @@ export function CampaignDetailWorkspace({
                           setConfirmingClose(false);
                         }}
                       >
-                        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
+                        {busy ? <Loading size="sm" aria-hidden="true" /> : null}
                         Confirm close
                       </Button>
                       <Button
@@ -923,7 +923,7 @@ export function CampaignDetailWorkspace({
                   disabled={busy}
                 >
                   {busy ? (
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    <Loading size="sm" aria-hidden="true" />
                   ) : (
                     <Check className="size-4" aria-hidden="true" />
                   )}
@@ -970,7 +970,7 @@ export function CampaignDetailWorkspace({
                 disabled={busy}
               >
                 {busy ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  <Loading size="sm" aria-hidden="true" />
                 ) : (
                   <Send className="size-4" aria-hidden="true" />
                 )}

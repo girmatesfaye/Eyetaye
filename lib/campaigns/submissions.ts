@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Prisma, type SocialPlatform } from "@prisma/client";
+import { estimateSubmissionEarningsSantim } from "@/lib/campaigns/live-stats-math";
 import { prisma } from "@/lib/prisma";
 import { socialStatsClients } from "@/lib/social/stats";
 import { notifyAdminNewSubmission, notifyClipApproved } from "@/lib/telegram/notify";
@@ -98,6 +99,11 @@ export async function runSubmissionPreflight(input: {
         spentSantim: true,
         platforms: true,
         maxSubsPerDay: true,
+        capPerCreatorSantim: true,
+        capPerPostSantim: true,
+        cpmSantim: true,
+        flatFeeSantim: true,
+        minViews: true,
         moderationMode: true,
       },
     }),
@@ -160,7 +166,7 @@ export async function runSubmissionPreflight(input: {
   } else if (!parsed) {
     rulesDetail = "Enter a valid post URL to check 24-hour window and limits.";
   } else {
-    const [duplicate, submissionsToday] = await Promise.all([
+    const [duplicate, submissionsToday, creatorSubmissions] = await Promise.all([
       prisma.submission.findFirst({
         where: { campaignId: input.campaignId, platformPostId: parsed.postId },
         select: { id: true },
@@ -174,10 +180,46 @@ export async function runSubmissionPreflight(input: {
             },
           })
         : Promise.resolve(0),
+      campaign.capPerCreatorSantim !== null
+        ? prisma.submission.findMany({
+            where: {
+              campaignId: input.campaignId,
+              userId: input.userId,
+              status: { in: ["APPROVED", "SETTLED"] },
+            },
+            select: {
+              status: true,
+              baselineViews: true,
+              latestViews: true,
+              finalViews: true,
+              payoutSantim: true,
+            },
+          })
+        : Promise.resolve([]),
     ]);
+
+    const creatorEarnedSantim = creatorSubmissions.reduce((sum, sub) => {
+      if (sub.status === "SETTLED") return sum + (sub.payoutSantim ?? 0);
+      return (
+        sum +
+        estimateSubmissionEarningsSantim({
+          baselineViews: sub.baselineViews,
+          latestViews: sub.latestViews,
+          minViews: campaign.minViews,
+          flatFeeSantim: campaign.flatFeeSantim,
+          cpmSantim: campaign.cpmSantim,
+          capPerPostSantim: campaign.capPerPostSantim,
+        }).estimatedSantim
+      );
+    }, 0);
 
     if (duplicate) {
       rulesDetail = "This post has already been submitted to this campaign.";
+    } else if (
+      campaign.capPerCreatorSantim !== null &&
+      creatorEarnedSantim >= campaign.capPerCreatorSantim
+    ) {
+      rulesDetail = "You have already reached this campaign's max per-creator payout.";
     } else if (campaign.maxSubsPerDay !== null && submissionsToday >= campaign.maxSubsPerDay) {
       rulesDetail = `Daily limit of ${campaign.maxSubsPerDay} submission(s) reached for today.`;
     } else if (!stats) {

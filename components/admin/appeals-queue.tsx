@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import {
   Check,
   ExternalLink,
-  LoaderCircle,
   X,
   MessageSquare,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -136,7 +136,7 @@ function AppealCard({
             disabled={loading !== null}
           >
             {loading === "overruled" ? (
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              <Loading size="xs" aria-hidden="true" />
             ) : (
               <Check className="h-3.5 w-3.5" />
             )}
@@ -150,7 +150,7 @@ function AppealCard({
             disabled={loading !== null}
           >
             {loading === "upheld" ? (
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              <Loading size="xs" aria-hidden="true" />
             ) : (
               <X className="h-3.5 w-3.5" />
             )}
@@ -193,11 +193,7 @@ export function AppealsQueue() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-muted-foreground">
-        <LoaderCircle className="h-5 w-5 animate-spin mr-2" /> Loading appeals…
-      </div>
-    );
+    return <Loading variant="section" label="Loading appeals…" className="min-h-0 py-20" />;
   }
 
   if (error) {

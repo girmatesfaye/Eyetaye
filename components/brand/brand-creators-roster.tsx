@@ -9,10 +9,10 @@ import {
   ChevronRight,
   Eye,
   Film,
-  Loader2,
   RotateCcw,
   Users,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import type { BrandCreatorsResponse } from "@/lib/brand/creators-math";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -250,7 +250,7 @@ export function BrandCreatorsRoster({
           aria-live="polite"
           className="flex items-center gap-2 text-sm text-copy-secondary"
         >
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <Loading size="sm" aria-hidden="true" />
           <span>Updating creator roster…</span>
         </div>
       )}

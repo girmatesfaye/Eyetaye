@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellRing, ExternalLink, LoaderCircle, X } from "lucide-react";
+import { BellRing, ExternalLink, X } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Button } from "@/components/ui/button";
 
 type BannerProfileResponse = {
@@ -76,7 +77,7 @@ export function TelegramConnectBanner() {
       </div>
       <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
         <Button type="button" onClick={connectTelegram} disabled={connecting} className="h-10 gap-2 bg-brand px-3 text-on-brand hover:bg-brand-hover">
-          {connecting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ExternalLink className="size-4" aria-hidden="true" />}
+          {connecting ? <Loading size="sm" aria-hidden="true" /> : <ExternalLink className="size-4" aria-hidden="true" />}
           Connect Telegram
         </Button>
         <Button type="button" variant="ghost" size="icon" onClick={dismiss} aria-label="Dismiss Telegram connection banner" title="Dismiss" className="size-10 text-copy-secondary">

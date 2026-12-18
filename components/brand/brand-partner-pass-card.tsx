@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, HeartHandshake, LoaderCircle, Sparkles, Ticket } from "lucide-react";
+import { CheckCircle2, HeartHandshake, Sparkles, Ticket } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -190,7 +191,7 @@ export function BrandPartnerPassCard({
             >
               {submitting ? (
                 <>
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  <Loading size="sm" aria-hidden="true" />
                   Redeeming...
                 </>
               ) : (

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ArrowRight, CircleHelp, Filter, LayoutGrid, LogIn, Search } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
+import { Loading } from "@/components/ui/loading";
 import { getSession } from "@/lib/auth/server";
 import {
   campaignListQuerySchema,
@@ -86,7 +87,7 @@ export default function DiscoverPage({
   searchParams: Promise<{ type?: string; platform?: string; compensation?: string; language?: string; category?: string; q?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-48 animate-pulse rounded-2xl bg-subtle/60" aria-hidden="true" />}>
+    <Suspense fallback={<Loading variant="page" label="Loading campaigns…" />}>
       <DiscoverContent searchParams={searchParams} />
     </Suspense>
   );

@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { ExternalLink, LoaderCircle, MessageSquare, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { ExternalLink, MessageSquare, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -135,7 +136,7 @@ function SubmissionRow({
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" size="sm" className="gap-1.5" disabled={loading || reason.trim().length < 10}>
-              {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <MessageSquare className="h-3.5 w-3.5" />}
+              {loading ? <Loading size="xs" aria-hidden="true" /> : <MessageSquare className="h-3.5 w-3.5" />}
               Submit appeal
             </Button>
             <Button
@@ -189,11 +190,7 @@ export function CreatorAppealsView() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-muted-foreground">
-        <LoaderCircle className="h-5 w-5 animate-spin mr-2" /> Loading…
-      </div>
-    );
+    return <Loading variant="section" label="Loading…" className="min-h-0 py-20" />;
   }
 
   if (error) {

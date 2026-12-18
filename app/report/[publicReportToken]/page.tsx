@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicReportView } from "@/components/reports/public-report-view";
+import { Loading } from "@/components/ui/loading";
 import { isTransientDatabaseConnectionError } from "@/lib/campaigns/public";
 import { getPublicCampaignReport } from "@/lib/reports/public-report";
 import { formatEtb } from "@/lib/utils";
@@ -54,16 +55,7 @@ export default function PublicReportPage({
     <Suspense
       fallback={
         <div className="min-h-screen bg-base px-4 py-10">
-          <div className="mx-auto max-w-3xl space-y-6">
-            <div className="h-24 animate-pulse rounded-2xl bg-subtle/60" />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="h-24 animate-pulse rounded-2xl bg-subtle/60" />
-              <div className="h-24 animate-pulse rounded-2xl bg-subtle/60" />
-              <div className="h-24 animate-pulse rounded-2xl bg-subtle/60" />
-              <div className="h-24 animate-pulse rounded-2xl bg-subtle/60" />
-            </div>
-            <div className="h-56 animate-pulse rounded-2xl bg-subtle/60" />
-          </div>
+          <Loading variant="page" label="Loading campaign report…" />
         </div>
       }
     >

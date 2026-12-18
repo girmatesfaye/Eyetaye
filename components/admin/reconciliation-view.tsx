@@ -13,11 +13,11 @@ import {
   Coins,
   Download,
   Filter,
-  LoaderCircle,
   RefreshCw,
   Scale,
   Wallet,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -335,10 +335,11 @@ export function ReconciliationView() {
       ) : null}
 
       {loading && !summary ? (
-        <div className="flex items-center justify-center rounded-xl border border-surface-border bg-surface py-16 text-sm text-copy-muted">
-          <LoaderCircle className="mr-2 size-4 animate-spin" />
-          Calculating ledger totals...
-        </div>
+        <Loading
+          variant="section"
+          label="Calculating ledger totals..."
+          className="min-h-0 rounded-xl border border-surface-border bg-surface py-16"
+        />
       ) : summary ? (
         <>
           {/* Top KPI Cards */}

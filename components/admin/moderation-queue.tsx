@@ -4,11 +4,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Check,
   ExternalLink,
-  LoaderCircle,
   X,
   ShieldAlert,
   MessageSquare,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -183,7 +183,7 @@ function SubmissionCard({
                 disabled={loading !== null}
               >
                 {loading === "approve" ? (
-                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  <Loading size="xs" aria-hidden="true" />
                 ) : (
                   <Check className="h-3.5 w-3.5" />
                 )}
@@ -209,7 +209,7 @@ function SubmissionCard({
               title="Ban user"
             >
               {loading === "ban" ? (
-                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                <Loading size="xs" aria-hidden="true" />
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" />
               )}
@@ -267,7 +267,7 @@ function SubmissionCard({
                 disabled={loading !== null || !effectiveReason.trim()}
               >
                 {loading === "reject" ? (
-                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  <Loading size="xs" aria-hidden="true" />
                 ) : (
                   <X className="h-3.5 w-3.5" />
                 )}
@@ -349,9 +349,7 @@ export function ModerationQueue() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-muted-foreground">
-          <LoaderCircle className="h-5 w-5 animate-spin mr-2" /> Loading queue…
-        </div>
+        <Loading variant="section" label="Loading queue…" className="min-h-0 py-20" />
       ) : error ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}

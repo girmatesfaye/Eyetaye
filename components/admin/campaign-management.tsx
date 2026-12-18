@@ -11,12 +11,12 @@ import {
   ChevronRight,
   Clipboard,
   ExternalLink,
-  LoaderCircle,
   Pencil,
   Plus,
   Search,
   X,
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { toast } from "sonner";
 import {
   CampaignDetailWorkspace,
@@ -720,7 +720,7 @@ export function CampaignManagement({
 
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={busy || (!selected && !form.brandId)}>
-                {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+                {busy ? <Loading size="sm" aria-hidden="true" /> : <Check aria-hidden="true" />}
                 {selected ? "Save changes" : "Create and submit"}
               </Button>
               <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>

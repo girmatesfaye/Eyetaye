@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Check,
   ExternalLink,
-  LoaderCircle,
   Save,
   Send,
   ShieldCheck,
@@ -16,6 +15,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { Input } from "@/components/ui/input";
 import { CreatorLeaderboard } from "@/components/profile/creator-leaderboard";
 import type { CreatorLeaderboardSummary } from "@/lib/profile/leaderboard-math";
@@ -469,7 +469,7 @@ export function ProfileSettings({
                           className="h-9 border-surface-border text-xs"
                         >
                           {socialConnecting === platform ? (
-                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                            <Loading size="xs" aria-hidden="true" />
                           ) : null}
                           Reconnect
                         </Button>
@@ -487,7 +487,7 @@ export function ProfileSettings({
                           )}
                         >
                           {socialConnecting === platform ? (
-                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                            <Loading size="xs" aria-hidden="true" />
                           ) : (
                             <ExternalLink className="size-3.5" aria-hidden="true" />
                           )}
@@ -545,7 +545,7 @@ export function ProfileSettings({
                     className="h-11 w-full gap-2 bg-brand px-4 text-on-brand hover:bg-brand-hover"
                   >
                     {connecting ? (
-                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                      <Loading size="sm" aria-hidden="true" />
                     ) : (
                       <ExternalLink className="size-4" aria-hidden="true" />
                     )}
@@ -681,7 +681,7 @@ export function ProfileSettings({
               className="h-11 shrink-0 gap-2 bg-brand px-6 text-on-brand hover:bg-brand-hover"
             >
               {saving ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <Loading size="sm" aria-hidden="true" />
               ) : (
                 <Save className="size-4" aria-hidden="true" />
               )}

@@ -179,11 +179,17 @@ function validatePricingAndSchedule(input: {
       );
     }
     if (
-      input.capPerCreatorSantim != null &&
-      input.capPerCreatorSantim > input.budgetSantim
+      input.capPerCreatorSantim == null ||
+      input.capPerCreatorSantim <= 0
     ) {
       throw new BrandOperationError(
-        "Per-creator payout cap cannot exceed the campaign budget.",
+        "Set a maximum payout per creator so multiple creators can share the budget.",
+        400,
+      );
+    }
+    if (input.capPerCreatorSantim > Math.floor(input.budgetSantim / 2)) {
+      throw new BrandOperationError(
+        "Per-creator payout cap cannot exceed 50% of the campaign budget.",
         400,
       );
     }

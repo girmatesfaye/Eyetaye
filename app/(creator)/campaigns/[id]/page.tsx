@@ -23,6 +23,7 @@ import { ClipSubmissionDialog } from "@/components/campaigns/clip-submission-dia
 import { CopyBioLinkButton } from "@/components/campaigns/copy-bio-link-button";
 import { ReferralCapture } from "@/components/campaigns/referral-capture";
 import { ShareCampaignButton } from "@/components/campaigns/share-campaign-button";
+import { Loading } from "@/components/ui/loading";
 import { getSession } from "@/lib/auth/server";
 import { getPublicCampaignDetails, isTransientDatabaseConnectionError } from "@/lib/campaigns/public";
 import { safeHttpsUrl } from "@/lib/campaigns/references";
@@ -104,7 +105,7 @@ function PlatformBadge({ platform }: { platform: SocialPlatform }) {
 
 export default function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="min-h-96 animate-pulse rounded-2xl bg-subtle/60" aria-hidden="true" />}>
+    <Suspense fallback={<Loading variant="page" label="Loading campaign…" />}>
       <CampaignDetailContent params={params} />
     </Suspense>
   );

@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, LoaderCircle, Mail, Save } from "lucide-react";
+import { CheckCircle2, Mail, Save } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -111,7 +112,7 @@ export function BrandAccountPanel({
                       className="h-8 rounded-lg text-xs"
                     >
                       {resending ? (
-                        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                        <Loading size="xs" aria-hidden="true" />
                       ) : (
                         <Mail className="size-3.5" aria-hidden="true" />
                       )}
@@ -183,7 +184,7 @@ export function BrandAccountPanel({
           <div className="sm:col-span-2 flex justify-end pt-2">
             <Button type="submit" disabled={saving} className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover">
               {saving ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <Loading size="sm" aria-hidden="true" />
               ) : (
                 <Save className="size-4" aria-hidden="true" />
               )}
