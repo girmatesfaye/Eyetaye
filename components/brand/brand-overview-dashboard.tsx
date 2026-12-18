@@ -120,10 +120,11 @@ export function BrandOverviewDashboard({
           c.stage === "DRAFT" ||
           c.stage === "CHANGES_REQUESTED" ||
           c.stage === "SUBMITTED" ||
-          c.stage === "AWAITING_DEPOSIT"
+          c.stage === "AWAITING_DEPOSIT" ||
+          c.stage === "REJECTED"
         );
       }
-      return c.stage === "CLOSED" || c.stage === "REJECTED";
+      return c.stage === "CLOSED";
     });
   }, [campaigns, stageFilter]);
 
@@ -772,7 +773,7 @@ export function BrandOverviewDashboard({
           {filteredCampaigns.length === 0 ? (
             <div className="mt-5 space-y-3">
               <p className="text-sm text-copy-secondary">
-                No campaigns in this stage yet. Create a draft to get your bank transfer reference.
+                No campaigns in this stage yet. Create a draft to get started.
               </p>
               <Button asChild variant="outline" className="rounded-xl">
                 <Link href="/brand/campaigns/new">Create first campaign</Link>

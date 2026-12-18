@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Briefcase, Building2, ImagePlus, Link2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -51,7 +52,7 @@ export default function OnboardingCompanyPage() {
   const [logoMode, setLogoMode] = useState<"upload" | "url">("upload");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoFileName, setLogoFileName] = useState<string | null>(null);
-  const [industry, setIndustry] = useState(INDUSTRIES[0]);
+  const [industry, setIndustry] = useState("");
   const [referralSource, setReferralSource] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -230,7 +231,12 @@ export default function OnboardingCompanyPage() {
               <nav aria-label="Logo source" className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
                 <button
                   type="button"
-                  onClick={() => setLogoMode("upload")}
+                  onClick={() => {
+                    setLogoMode("upload");
+                    if (logoUrl && !logoUrl.startsWith("data:")) {
+                      setLogoUrl("");
+                    }
+                  }}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${logoMode === "upload"
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -241,7 +247,13 @@ export default function OnboardingCompanyPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLogoMode("url")}
+                  onClick={() => {
+                    setLogoMode("url");
+                    if (logoUrl.startsWith("data:")) {
+                      setLogoUrl("");
+                      setLogoFileName(null);
+                    }
+                  }}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${logoMode === "url"
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -328,6 +340,7 @@ export default function OnboardingCompanyPage() {
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 required
               >
+                <option value="">Select an industry</option>
                 {INDUSTRIES.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -365,7 +378,17 @@ export default function OnboardingCompanyPage() {
               className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
               required
             />
-            <small className="text-sm">I agree to Eyetaye’s Terms of Service and Privacy Policy.</small>
+            <small className="text-sm">
+              I agree to Eyetaye’s{" "}
+              <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-4">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-4">
+                Privacy Policy
+              </Link>
+              .
+            </small>
           </label>
 
           <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={loading || !acceptedTerms}>

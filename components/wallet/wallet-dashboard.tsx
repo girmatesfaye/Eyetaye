@@ -59,6 +59,8 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
       if (!response.ok) return;
       const next = (await response.json()) as CreatorWalletSnapshot;
       setSnapshot(next);
+    } catch {
+      // Ignore transient network errors on manual refresh.
     } finally {
       setRefreshing(false);
     }
@@ -87,45 +89,32 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
         )}
       />
 
-      {/* Primary Settled Balance Hero Card */}
-      <section className="rounded-2xl border border-border-subtle bg-surface p-6">
-        <div className="space-y-1.5">
+      {/* Primary Settled Balance + Estimated Pending Grid */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-1.5">
           <p className="text-sm font-medium text-copy-secondary">Settled Balance</p>
           <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-copy-primary sm:text-4xl">
             {formatEtb(balances.availableSantim)}
           </p>
           <p className="text-xs text-copy-muted">
-            Read-only record of settled creator earnings across closed campaigns.
+            Lifetime settled earnings across closed campaigns. Automated payouts are coming soon.
           </p>
         </div>
-      </section>
 
-      {/* Secondary Balance Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium text-copy-secondary">Estimated Pending</p>
             <Link href="/clips" className="text-xs font-semibold text-brand hover:underline">
               View clips
             </Link>
           </div>
-          <p className="font-mono text-2xl font-bold tabular-nums text-brand">
+          <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-brand sm:text-4xl">
             {formatEtb(estimatedPendingSantim)}
           </p>
           <p className="text-xs text-copy-muted">
             {activeApprovedClipsCount === 0
               ? "No active approved clips yet"
               : `From ${activeApprovedClipsCount} active ${activeApprovedClipsCount === 1 ? "clip" : "clips"} (settles at close)`}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
-          <p className="text-sm font-medium text-copy-secondary">Total Earned</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">
-            {formatEtb(balances.totalEarnedSantim)}
-          </p>
-          <p className="text-xs text-copy-muted">
-            Lifetime settled earnings from completed campaigns
           </p>
         </div>
       </section>

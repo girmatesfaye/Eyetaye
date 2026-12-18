@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieOptions, signSession } from "@/lib/auth/session";
 import { getBrandSetupDestination } from "@/lib/auth/brand-setup";
+import { REFERRAL_COOKIE_NAME, resolveReferrerUserId } from "@/lib/referrals";
 
 function clearStateCookie(response: NextResponse) {
   response.cookies.set("google_auth_state", "", {
@@ -79,11 +80,23 @@ export async function GET(request: Request) {
       return redirectWithError("Your account has been suspended.");
     }
 
+    const cookieStore = await cookies();
+    const referredByUserId = existing
+      ? null
+      : await resolveReferrerUserId(cookieStore.get(REFERRAL_COOKIE_NAME)?.value);
+
     const user = existing
       ? existing.emailVerifiedAt
         ? existing
         : await prisma.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date() } })
-      : await prisma.user.create({ data: { email, emailVerifiedAt: new Date(), role: "CREATOR" } });
+      : await prisma.user.create({
+          data: {
+            email,
+            emailVerifiedAt: new Date(),
+            role: "CREATOR",
+            ...(referredByUserId ? { referredByUserId } : {}),
+          },
+        });
 
     const isAdmin = user.role === "ADMIN";
     const twoFactorRequired = isAdmin && process.env.NODE_ENV === "production";

@@ -23,6 +23,8 @@ const TRANSACTION_LABEL: Record<string, string> = {
 const FUNDING_LABEL: Record<string, string> = {
   JAMI: "JamiDev",
   CREDIT: "Brand Credit",
+  BANK: "Bank",
+  MIXED: "Credit + JamiDev",
 };
 
 function formatDate(iso: string): string {

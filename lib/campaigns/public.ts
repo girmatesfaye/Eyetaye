@@ -1,7 +1,8 @@
 // Public campaign discovery queries, availability filtering, and campaign detail payloads.
 import "server-only";
 
-import { CampaignType, type Prisma } from "@prisma/client";
+import { CampaignStatus, CampaignType, type Prisma } from "@prisma/client";
+import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { publicCampaignAvailabilityWhere } from "@/lib/campaigns/availability";
@@ -42,6 +43,7 @@ const publicCampaignDetailSelect = {
   brief: true,
   assetsUrl: true,
   exampleVideoUrl: true,
+  status: true,
   minViews: true,
   capPerPostSantim: true,
   capPerCreatorSantim: true,
@@ -108,6 +110,8 @@ export async function listPublicCampaigns(
   } = { type: "ALL", platform: "ALL" },
 ) {
   "use cache";
+  cacheTag("public-campaigns");
+  cacheLife({ revalidate: 60 });
   const campaigns = await prisma.campaign.findMany({
     where: {
       ...publicCampaignAvailabilityWhere(new Date()),
@@ -135,6 +139,8 @@ export async function listPublicCampaigns(
 
 export async function getPublicCampaignFacets() {
   "use cache";
+  cacheTag("public-campaigns");
+  cacheLife({ revalidate: 60 });
   const campaigns = await prisma.campaign.findMany({
     where: publicCampaignAvailabilityWhere(new Date()),
     select: { categories: true, languages: true },
@@ -184,7 +190,10 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
 
   const [campaign, mySubmissions, topClips, submissionStats] = await Promise.all([
     prisma.campaign.findFirst({
-      where: { id, ...publicCampaignAvailabilityWhere(new Date()) },
+      where: {
+        id,
+        status: { in: [CampaignStatus.LIVE, CampaignStatus.SETTLING, CampaignStatus.CLOSED] },
+      },
       select: publicCampaignDetailSelect,
     }),
     submissionsPromise,
@@ -216,7 +225,6 @@ export async function getPublicCampaignDetails(id: string, creatorId?: string) {
   if (!campaign) return null;
 
   const availableCampaign = withRemainingBudget(campaign);
-  if (availableCampaign.fundingMode !== "UNFUNDED" && availableCampaign.remainingBudgetSantim <= 0) return null;
 
   const creatorCount = submissionStats.length;
   const postCount = submissionStats.reduce((sum, row) => sum + row._count._all, 0);

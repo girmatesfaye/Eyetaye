@@ -9,6 +9,7 @@ import {
   LedgerEntryType,
   Prisma,
 } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
@@ -74,7 +75,7 @@ export const reviewCampaignSchema = z.object({
   explanation: z.string().trim().max(1000).optional(),
   rightsConfirmed: z.boolean().optional(),
 }).strict().superRefine((value, context) => {
-  if (!value.explanation) {
+  if (value.status !== "APPROVED" && !value.explanation) {
     context.addIssue({ code: "custom", path: ["explanation"], message: "An explanation is required." });
   }
 });
@@ -113,17 +114,26 @@ type AdminCampaignRow = Prisma.CampaignGetPayload<{ include: typeof adminCampaig
 
 function serializeAdminCampaign({ brand, submittedBy, _count, references, ledgerEntries, ...campaign }: AdminCampaignRow) {
   const owner = brand.memberships[0]?.user ?? null;
-  const hasDirectDeposit = ledgerEntries.some(
-    (entry) =>
-      entry.entryType === LedgerEntryType.BRAND_DEPOSIT &&
-      entry.depositRefCode === campaign.depositRefCode &&
-      entry.amountSantim === campaign.budgetSantim,
-  );
-  const hasBrandCreditFunding = ledgerEntries.some(
-    (entry) =>
-      entry.entryType === LedgerEntryType.BRAND_CREDIT &&
-      entry.amountSantim === -campaign.budgetSantim,
-  );
+  let depositFundedSantim = 0;
+  let creditFundedSantim = 0;
+  for (const entry of ledgerEntries) {
+    if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
+      depositFundedSantim += entry.amountSantim;
+    } else if (entry.entryType === LedgerEntryType.BRAND_CREDIT && entry.amountSantim < 0) {
+      creditFundedSantim += Math.abs(entry.amountSantim);
+    }
+  }
+  const totalFundedSantim = depositFundedSantim + creditFundedSantim;
+  const depositVerified =
+    campaign.fundingMode === "UNFUNDED" || totalFundedSantim >= campaign.budgetSantim;
+  const fundingSource =
+    creditFundedSantim > 0 && depositFundedSantim > 0
+      ? ("MIXED" as const)
+      : creditFundedSantim > 0
+        ? ("BRAND_CREDIT" as const)
+        : depositFundedSantim > 0
+          ? ("JAMI_CHECKOUT" as const)
+          : null;
   const submitter =
     submittedBy && submittedBy.role !== "ADMIN"
       ? {
@@ -145,12 +155,8 @@ function serializeAdminCampaign({ brand, submittedBy, _count, references, ledger
     submitter,
     submissionCount: _count.submissions,
     references,
-    depositVerified: hasDirectDeposit || hasBrandCreditFunding,
-    fundingSource: hasBrandCreditFunding
-      ? ("BRAND_CREDIT" as const)
-      : hasDirectDeposit
-        ? ("BANK_DEPOSIT" as const)
-        : null,
+    depositVerified,
+    fundingSource,
   };
 }
 
@@ -537,14 +543,15 @@ export async function publishAdminCampaign(id: string) {
         alreadyFundedSantim += Math.abs(entry.amountSantim);
       }
     }
-    const verifiedFunding = alreadyFundedSantim >= current.budgetSantim;
+    const remainingToFundSantim = Math.max(0, current.budgetSantim - alreadyFundedSantim);
+    const verifiedFunding = remainingToFundSantim === 0;
     if (!verifiedFunding) {
       const walletBalance = await transaction.brandWalletTransaction.aggregate({
         where: { brandId: current.brandId },
         _sum: { amountSantim: true },
       });
-      if ((walletBalance._sum.amountSantim ?? 0) < current.budgetSantim) {
-        throw new CampaignOperationError("Verified Brand Credit must cover the full campaign budget before publishing.", 400);
+      if ((walletBalance._sum.amountSantim ?? 0) < remainingToFundSantim) {
+        throw new CampaignOperationError("Verified Brand Credit must cover the remaining campaign budget before publishing.", 400);
       }
       // Reserves previously verified top-ups atomically when an approved campaign is launched later.
       await transaction.brandWalletTransaction.create({
@@ -552,7 +559,7 @@ export async function publishAdminCampaign(id: string) {
           brandId: current.brandId,
           campaignId: current.id,
           type: BrandWalletTxType.DEBIT_TO_CAMPAIGN,
-          amountSantim: -current.budgetSantim,
+          amountSantim: -remainingToFundSantim,
           fundingMethod: "CREDIT",
           note: `Campaign budget reserved: ${current.title}`,
           actorId: "SYSTEM",
@@ -563,7 +570,7 @@ export async function publishAdminCampaign(id: string) {
           brandId: current.brandId,
           campaignId: current.id,
           entryType: LedgerEntryType.BRAND_CREDIT,
-          amountSantim: -current.budgetSantim,
+          amountSantim: -remainingToFundSantim,
           note: "Funded from verified Brand Credit",
         },
       });
@@ -596,11 +603,12 @@ export async function publishAdminCampaign(id: string) {
     };
   });
 
+  revalidateTag("public-campaigns", "max");
   return campaign;
 }
 
 export async function closeAdminCampaign(id: string) {
-  return prisma.$transaction(async (transaction) => {
+  const closed = await prisma.$transaction(async (transaction) => {
     const current = await transaction.campaign.findUnique({ where: { id } });
     if (!current) throw new CampaignOperationError("Campaign not found.", 404);
     if (current.status === CampaignStatus.CLOSED) {
@@ -625,4 +633,6 @@ export async function closeAdminCampaign(id: string) {
     }
     return { ...current, status: CampaignStatus.SETTLING };
   });
+  revalidateTag("public-campaigns", "max");
+  return closed;
 }

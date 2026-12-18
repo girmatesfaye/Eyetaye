@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -6,9 +7,8 @@ import {
   BrandOperationError,
   getBrandCampaignDetail,
 } from "@/lib/brand/campaigns";
-// Reads the runtime JAMI_BRAND_CHECKOUT_ENABLED system setting to gate online checkout UI.
-import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
 import { BrandCampaignDetail } from "@/components/brand/brand-campaign-detail";
+import { getBrandWalletBalance } from "@/lib/brand/refunds";
 
 export const instant = false;
 
@@ -30,8 +30,7 @@ export default async function BrandCampaignDetailPage(props: {
     throw error;
   }
 
-  // Checks whether JamiDev online checkout is enabled in SystemSetting.
-  const jamiCheckoutEnabled = await isFeatureEnabled(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED);
+  const availableBrandCreditSantim = await getBrandWalletBalance(detail.brand.id);
 
   return (
     <div className="space-y-8">
@@ -45,18 +44,20 @@ export default async function BrandCampaignDetailPage(props: {
         </Link>
       </div>
 
-      <BrandCampaignDetail
-        jamiCheckoutEnabled={jamiCheckoutEnabled}
-        campaign={{
-          ...detail,
-          reviewedAt: detail.reviewedAt ? detail.reviewedAt.toISOString() : null,
-          rightsConfirmedAt: detail.rightsConfirmedAt
-            ? detail.rightsConfirmedAt.toISOString()
-            : null,
-          endsAt: detail.endsAt.toISOString(),
-          createdAt: detail.createdAt.toISOString(),
-        }}
-      />
+      <Suspense fallback={null}>
+        <BrandCampaignDetail
+          availableBrandCreditSantim={availableBrandCreditSantim}
+          campaign={{
+            ...detail,
+            reviewedAt: detail.reviewedAt ? detail.reviewedAt.toISOString() : null,
+            rightsConfirmedAt: detail.rightsConfirmedAt
+              ? detail.rightsConfirmedAt.toISOString()
+              : null,
+            endsAt: detail.endsAt.toISOString(),
+            createdAt: detail.createdAt.toISOString(),
+          }}
+        />
+      </Suspense>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { escapeTelegramHtml } from "@/lib/telegram/escape-html";
 const telegramUpdateSchema = z.object({
   message: z.object({
     chat: z.object({ id: z.union([z.number(), z.string()]) }),
+    from: z.object({ username: z.string().optional() }).optional(),
     text: z.string().optional(),
   }).optional(),
   callback_query: z.object({
@@ -81,9 +82,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    const telegramUsername = parsed.data.message?.from?.username?.trim() || undefined;
     await prisma.user.update({
       where: { id: userId },
-      data: { telegramChatId: chatId, alertsEnabled: true },
+      data: {
+        telegramChatId: chatId,
+        alertsEnabled: true,
+        ...(telegramUsername ? { telegramUsername } : {}),
+      },
     });
     await sendTelegramMessage(
       chatId,

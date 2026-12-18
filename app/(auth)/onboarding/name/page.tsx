@@ -42,7 +42,7 @@ export default function OnboardingNamePage() {
         <BrandOnboardingProgress step={1} />
         <CardTitle className="text-2xl font-bold tracking-tight">Your personal details</CardTitle>
         <CardDescription>
-          Enter your name as the workspace owner. Admins use it to identify who requested a cash refund; creators see your company name instead.
+          Enter your name as the workspace owner. Admins use it to identify your team; creators see your company name instead.
         </CardDescription>
       </CardHeader>
       <CardContent>

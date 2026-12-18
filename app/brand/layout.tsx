@@ -14,7 +14,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
     where: { userId: session.userId, role: { in: ["OWNER", "MEMBER"] } },
     include: { brand: true },
   });
-  if (!membership) redirect("/sign-in");
+  if (!membership) redirect("/onboarding/company");
 
   return <BrandShell brandName={membership.brand.name}>{children}</BrandShell>;
 }

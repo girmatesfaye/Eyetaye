@@ -35,6 +35,7 @@ export default async function EditBrandCampaignPage(props: {
 
   const initial = formFromBrandCampaign({
     ...detail,
+    depositVerified: detail.funding.depositVerified,
     endsAt: detail.endsAt.toISOString(),
     rightsConfirmedAt: detail.rightsConfirmedAt
       ? detail.rightsConfirmedAt.toISOString()

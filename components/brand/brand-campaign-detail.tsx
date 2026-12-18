@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -16,6 +16,7 @@ import {
   Plus,
   Send,
   Share2,
+  Wallet,
   X,
 } from "lucide-react";
 import type { CampaignFundingMode, CampaignType, ModerationMode, SocialPlatform } from "@prisma/client";
@@ -92,18 +93,71 @@ export interface BrandCampaignDetailData {
 
 export function BrandCampaignDetail({
   campaign,
-  jamiCheckoutEnabled = false,
+  availableBrandCreditSantim = 0,
 }: {
   campaign: BrandCampaignDetailData;
-  jamiCheckoutEnabled?: boolean;
+  availableBrandCreditSantim?: number;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const checkoutSessionId = searchParams.get("checkout_session");
   const [rightsChecked, setRightsChecked] = useState(Boolean(campaign.rightsConfirmedAt));
   const [submitting, setSubmitting] = useState(false);
   // Tracks loading state while creating a JamiDev online checkout session.
   const [startingCheckout, setStartingCheckout] = useState(false);
+  const [applyingCredit, setApplyingCredit] = useState(false);
+  const [checkingPayment, setCheckingPayment] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!checkoutSessionId || campaign.funding.depositVerified) return;
+    let cancelled = false;
+    let attempts = 0;
+
+    async function pollStatus() {
+      if (cancelled) return;
+      setCheckingPayment(true);
+      try {
+        const res = await fetch(
+          `/api/brand/campaigns/${encodeURIComponent(campaign.id)}/checkout-status?sessionId=${encodeURIComponent(checkoutSessionId ?? "")}`,
+          { cache: "no-store" },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          campaignStatus?: string;
+          checkoutStatus?: string;
+          orderStatus?: string;
+        } | null;
+
+        if (!cancelled && res.ok && data) {
+          const isPaid =
+            data.orderStatus === "COMPLETED" ||
+            data.orderStatus === "PAID" ||
+            data.checkoutStatus === "COMPLETED" ||
+            data.campaignStatus === "LIVE";
+          if (isPaid) {
+            toast.success("Payment confirmed.");
+            router.replace(`/brand/campaigns/${campaign.id}`);
+            router.refresh();
+            return;
+          }
+        }
+      } catch {
+        // Retry silently while webhook settles.
+      }
+      attempts += 1;
+      if (!cancelled && attempts < 8) {
+        setTimeout(() => void pollStatus(), 2500);
+      } else if (!cancelled) {
+        setCheckingPayment(false);
+      }
+    }
+
+    void pollStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [checkoutSessionId, campaign.id, campaign.funding.depositVerified, router]);
 
   async function copyText(key: string, text: string) {
     try {
@@ -114,6 +168,40 @@ export function BrandCampaignDetail({
       }, 2000);
     } catch {
       toast.error("Unable to copy to clipboard.");
+    }
+  }
+
+  // Applies available Brand Credit toward an unfunded or partially funded campaign.
+  async function handleApplyBrandCredit() {
+    setError(null);
+    setApplyingCredit(true);
+    try {
+      const res = await fetch(
+        `/api/brand/campaigns/${encodeURIComponent(campaign.id)}/apply-credit`,
+        { method: "POST" },
+      );
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        appliedSantim?: number;
+        fullyFunded?: boolean;
+        publishedLive?: boolean;
+      } | null;
+      if (!res.ok) {
+        setError(data?.error ?? "Unable to apply Brand Credit.");
+        return;
+      }
+      toast.success(
+        data?.publishedLive
+          ? "Brand Credit applied — campaign is now live!"
+          : data?.fullyFunded
+            ? "Brand Credit applied — campaign is fully funded."
+            : `Applied ${formatEtb(data?.appliedSantim ?? 0)} from Brand Credit.`,
+      );
+      router.refresh();
+    } catch {
+      setError("Network error while applying Brand Credit.");
+    } finally {
+      setApplyingCredit(false);
     }
   }
 
@@ -496,38 +584,71 @@ export function BrandCampaignDetail({
                 Campaigns are funded using your available Brand Credit or JamiDev online checkout. Any unspent budget at campaign close is returned to your Brand Credit.
               </p>
 
-              {jamiCheckoutEnabled &&
-                (campaign.stage === "DRAFT" || campaign.stage === "AWAITING_DEPOSIT") &&
+              {checkingPayment && !campaign.funding.depositVerified && (
+                <div className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-dim/20 px-4 py-3 text-xs font-medium text-copy-primary">
+                  <LoaderCircle className="size-4 animate-spin text-brand" aria-hidden="true" />
+                  Confirming your payment with JamiDev...
+                </div>
+              )}
+
+              {(campaign.stage === "DRAFT" ||
+                campaign.stage === "AWAITING_DEPOSIT" ||
+                campaign.stage === "CHANGES_REQUESTED") &&
                 !campaign.funding.depositVerified && (
                   <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-dim/30 p-5">
                     <div>
                       <p className="text-sm font-bold text-copy-primary">
                         {campaign.stage === "DRAFT"
                           ? "Fund campaign to submit for review"
-                          : "Ready to launch — payment required"}
+                          : campaign.stage === "CHANGES_REQUESTED"
+                            ? "Fund remaining balance before resubmitting"
+                            : "Ready to launch — payment required"}
                       </p>
                       <p className="mt-0.5 text-xs text-copy-secondary">
-                        Pay the remaining {formatEtb(Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim))} campaign balance via JamiDev checkout. Any excess is credited to your Brand Wallet.
+                        Pay the remaining {formatEtb(Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim))} campaign balance using Brand Credit or JamiDev checkout. Any excess is credited to your Brand Wallet.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      disabled={startingCheckout}
-                      onClick={() => void handleOnlineCheckout()}
-                      className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
-                    >
-                      {startingCheckout ? (
-                        <>
-                          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                          Redirecting to checkout...
-                        </>
-                      ) : (
-                        <>
-                          <ExternalLink className="size-4" aria-hidden="true" />
-                          Pay Online (Telebirr / M-PESA / CBE)
-                        </>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {availableBrandCreditSantim > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={applyingCredit || startingCheckout}
+                          onClick={() => void handleApplyBrandCredit()}
+                          className="min-h-10 rounded-xl"
+                        >
+                          {applyingCredit ? (
+                            <>
+                              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                              Applying credit...
+                            </>
+                          ) : (
+                            <>
+                              <Wallet className="size-4" aria-hidden="true" />
+                              Apply Brand Credit ({formatEtb(Math.min(availableBrandCreditSantim, Math.max(0, campaign.funding.budgetSantim - campaign.funding.verifiedFundingSantim)))})
+                            </>
+                          )}
+                        </Button>
                       )}
-                    </Button>
+                      <Button
+                        type="button"
+                        disabled={startingCheckout || applyingCredit}
+                        onClick={() => void handleOnlineCheckout()}
+                        className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
+                      >
+                        {startingCheckout ? (
+                          <>
+                            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                            Redirecting to checkout...
+                          </>
+                        ) : (
+                          <>
+                            <ExternalLink className="size-4" aria-hidden="true" />
+                            Pay Online (Telebirr / M-PESA / CBE)
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </section>
                 )}
             </>

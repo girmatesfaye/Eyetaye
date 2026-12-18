@@ -9,6 +9,8 @@ export async function getCreatorProfile(userId: string) {
     where: { id: userId, role: "CREATOR" },
     select: {
       id: true,
+      name: true,
+      username: true,
       email: true,
       passwordHash: true,
       languages: true,
@@ -32,6 +34,8 @@ export async function getCreatorProfile(userId: string) {
 
   return {
     id: user.id,
+    name: user.name,
+    username: user.username,
     email: user.email,
     emailRegistered: user.email !== null && user.passwordHash !== null,
     languages: user.languages,
@@ -58,6 +62,8 @@ export async function updateCreatorProfile(
     where: { id: userId },
     data,
     select: {
+      name: true,
+      username: true,
       languages: true,
       categories: true,
       alertsEnabled: true,

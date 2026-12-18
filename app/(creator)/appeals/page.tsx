@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CreatorAppealsView } from "@/components/creator/creator-appeals-view";
 
 export default function AppealsPage() {
@@ -10,7 +11,9 @@ export default function AppealsPage() {
           Each submission can be appealed once.
         </p>
       </div>
-      <CreatorAppealsView />
+      <Suspense fallback={null}>
+        <CreatorAppealsView />
+      </Suspense>
     </div>
   );
 }

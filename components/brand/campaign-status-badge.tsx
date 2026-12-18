@@ -28,7 +28,7 @@ const STAGE_META: Record<
   },
   AWAITING_DEPOSIT: {
     label: "Approved · Awaiting deposit",
-    description: "Content approved. Transfer the campaign budget with your deposit reference code to go live.",
+    description: "Content approved. Fund the campaign via Brand Credit or JamiDev checkout to go live.",
     badgeClass: "border-state-warning/40 bg-state-warning/10 text-state-warning",
   },
   LIVE: {

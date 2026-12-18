@@ -34,10 +34,15 @@ function SignInContent() {
         setBusy(false);
         return;
       }
+      const rawNext = searchParams.get("next");
+      const safeNext =
+        rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+          ? rawNext
+          : null;
       if (data.user.twoFactorRequired) router.replace("/admin/2fa");
-      else if (data.user.role === "ADMIN") router.replace("/admin");
-      else if (data.user.role === "BRAND") router.replace(data.user.brandSetupDestination ?? "/brand");
-      else router.replace(data.user.creatorSetupDestination ?? "/discover");
+      else if (data.user.role === "ADMIN") router.replace(safeNext ?? "/admin");
+      else if (data.user.role === "BRAND") router.replace(data.user.brandSetupDestination ?? safeNext ?? "/brand");
+      else router.replace(data.user.creatorSetupDestination ?? safeNext ?? "/discover");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -161,13 +166,6 @@ function SignInContent() {
               Create an account
             </Link>
           </div>
-
-          <p className="text-center text-xs text-copy-muted lg:hidden">
-            Don&apos;t have an account?{" "}
-            <Link href="/sign-up" className="text-brand hover:underline underline-offset-4 font-medium">
-              Sign up
-            </Link>
-          </p>
         </div>
       </div>
     </main>

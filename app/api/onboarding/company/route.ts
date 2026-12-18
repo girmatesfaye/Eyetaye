@@ -10,8 +10,8 @@ const isValidLogo = (val: string) => {
     return val.length <= 2_800_000; // ~2MB base64 limit
   }
   try {
-    new URL(val);
-    return true;
+    const parsed = new URL(val);
+    return parsed.protocol === "https:";
   } catch {
     return false;
   }
@@ -41,6 +41,16 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role === "ADMIN") {
+    return NextResponse.json({ error: "Admin accounts cannot onboard as a brand." }, { status: 403 });
+  }
+  const currentUser = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { role: true, onboardingCompletedAt: true },
+  });
+  if (currentUser?.onboardingCompletedAt && currentUser.role !== "BRAND") {
+    return NextResponse.json({ error: "Onboarding is already completed." }, { status: 409 });
   }
 
   try {

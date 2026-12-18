@@ -79,14 +79,14 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
 
     const result = await upsertSocialIdentity(session.userId, identity);
     if (result.conflict) {
-      return NextResponse.json(
-        { error: "This social account is already linked to another Eyetaye user." },
-        { status: 409 },
-      );
+      return profileUrl("This social account is already linked to another Eyetaye user.");
     }
 
     const response = NextResponse.redirect(`${origin}/profile?oauth=linked&platform=${parsed.data}`);
     response.cookies.set(`oauth_state_${parsed.data}`, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+    if (parsed.data === "tiktok") {
+      response.cookies.set("oauth_verifier_tiktok", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+    }
     return response;
   } catch (error) {
     return profileUrl(error instanceof Error ? error.message : "Could not link this social account.");

@@ -122,7 +122,7 @@ export type AdminCampaignDetail = {
   submitter: AdminPerson | null;
   submissionCount: number;
   depositVerified: boolean;
-  fundingSource?: "BRAND_CREDIT" | "JAMI_CHECKOUT" | null;
+  fundingSource?: "BRAND_CREDIT" | "JAMI_CHECKOUT" | "MIXED" | null;
   fundingMode?: "PREPAID" | "UNFUNDED";
   perksSummary?: string | null;
 };
@@ -920,7 +920,7 @@ export function CampaignDetailWorkspace({
                   type="button"
                   className="w-full"
                   onClick={() => void onReview("APPROVED")}
-                  disabled={busy || !reviewExplanation.trim()}
+                  disabled={busy}
                 >
                   {busy ? (
                     <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -1114,7 +1114,9 @@ export function CampaignDetailWorkspace({
                   <span className="font-semibold text-copy-primary">
                     {campaign.fundingSource === "BRAND_CREDIT"
                       ? "Funded via Brand Credit"
-                      : "Funded via JamiDev checkout"}
+                      : campaign.fundingSource === "MIXED"
+                        ? "Funded via Brand Credit + JamiDev checkout"
+                        : "Funded via JamiDev checkout"}
                   </span>
                   <CheckCircle2 className="size-4 text-state-success" aria-hidden="true" />
                 </div>

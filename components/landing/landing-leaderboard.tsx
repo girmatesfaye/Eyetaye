@@ -170,7 +170,7 @@ export function LandingLeaderboard({
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
               Every approved clip earns verified views. Climb the rankings, build your public
-              portfolio, and turn views into ETB settled straight to Telebirr.
+              portfolio, and turn views into verified ETB earnings.
             </p>
 
             {/* #1 Spotlight Card */}

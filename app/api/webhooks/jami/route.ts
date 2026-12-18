@@ -6,6 +6,7 @@ import {
   CampaignStatus,
   LedgerEntryType,
 } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
 import { isJamiLiveToken, verifyJamiWebhookSignature } from "@/lib/payments/jami";
@@ -111,21 +112,22 @@ export async function POST(request: Request) {
       };
     }
 
-    const existingByRef = await tx.ledgerEntry.findUnique({
-      where: { depositRefCode: campaign.depositRefCode },
-      select: { id: true },
-    });
-    if (existingByRef) {
-      return { duplicate: true, publishedCampaignId: null as string | null };
-    }
-
     const priorEntries = await tx.ledgerEntry.findMany({
       where: {
         campaignId: campaign.id,
         entryType: { in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT] },
       },
-      select: { entryType: true, amountSantim: true },
+      select: { entryType: true, amountSantim: true, jamiOrderId: true, jamiSessionId: true },
     });
+    const duplicatePayment = priorEntries.some(
+      (entry) =>
+        (orderId && entry.jamiOrderId === orderId) ||
+        (sessionId && entry.jamiSessionId === sessionId),
+    );
+    if (duplicatePayment) {
+      return { duplicate: true, publishedCampaignId: null as string | null };
+    }
+
     let alreadyFundedSantim = 0;
     for (const entry of priorEntries) {
       if (entry.entryType === LedgerEntryType.BRAND_DEPOSIT && entry.amountSantim > 0) {
@@ -135,6 +137,9 @@ export async function POST(request: Request) {
       }
     }
     const remainingSantim = Math.max(0, campaign.budgetSantim - alreadyFundedSantim);
+    if (remainingSantim <= 0) {
+      return { duplicate: true, publishedCampaignId: null as string | null };
+    }
 
     if (
       typeof data?.amount === "number" &&
@@ -193,7 +198,8 @@ export async function POST(request: Request) {
 
     if (
       campaign.status === CampaignStatus.DRAFT &&
-      campaign.reviewStatus === CampaignReviewStatus.DRAFT &&
+      (campaign.reviewStatus === CampaignReviewStatus.DRAFT ||
+        campaign.reviewStatus === CampaignReviewStatus.CHANGES_REQUESTED) &&
       campaign.rightsConfirmedAt
     ) {
       const liveFeePercent = await getBrandServiceFeePercent();
@@ -257,6 +263,7 @@ export async function POST(request: Request) {
   }
 
   if (outcome.publishedCampaignId) {
+    revalidateTag("public-campaigns", "max");
     try {
       await enqueueTelegramCampaignBroadcast(outcome.publishedCampaignId);
     } catch {

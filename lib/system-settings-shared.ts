@@ -5,14 +5,6 @@ export type BrandServiceFeePercent = 0 | 5 | 10;
 
 // Registry of all supported runtime syscodes with their descriptions, allowed values, and safe defaults.
 export const SYSTEM_SETTING_DEFINITIONS = {
-  JAMI_BRAND_CHECKOUT_ENABLED: {
-    syscode: "JAMI_BRAND_CHECKOUT_ENABLED",
-    defaultValue: "0",
-    allowedValues: ["0", "1"] as readonly string[],
-    valueType: "boolean" as const,
-    description:
-      "When 1, approved unfunded brand campaigns can pay online via JamiDev (Telebirr, M-PESA, CBE Birr).",
-  },
   BRAND_SERVICE_FEE_PERCENT: {
     syscode: "BRAND_SERVICE_FEE_PERCENT",
     defaultValue: "0",
@@ -25,7 +17,6 @@ export const SYSTEM_SETTING_DEFINITIONS = {
 
 // Type-safe map of syscode constants so callers never pass raw magic strings.
 export const SYSCODES = {
-  JAMI_BRAND_CHECKOUT_ENABLED: "JAMI_BRAND_CHECKOUT_ENABLED",
   BRAND_SERVICE_FEE_PERCENT: "BRAND_SERVICE_FEE_PERCENT",
 } as const;
 

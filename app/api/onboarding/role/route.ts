@@ -21,6 +21,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid role selection." }, { status: 400 });
     }
 
+    if (session.role === "ADMIN") {
+      return NextResponse.json({ error: "Admin accounts cannot change role." }, { status: 403 });
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { onboardingCompletedAt: true },
+    });
+    if (existingUser?.onboardingCompletedAt) {
+      return NextResponse.json({ error: "Onboarding is already completed." }, { status: 409 });
+    }
+
     const { role } = parsed.data;
     const user = await prisma.user.update({
       where: { id: session.userId },

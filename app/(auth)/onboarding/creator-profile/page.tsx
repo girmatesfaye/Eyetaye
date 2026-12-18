@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 export default function CreatorProfileSetupPage() {
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -19,7 +20,11 @@ export default function CreatorProfileSetupPage() {
       const response = await fetch("/api/onboarding/creator-profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(includeName ? { displayName } : {}),
+        body: JSON.stringify(
+          includeName
+            ? { displayName, ...(username.trim() ? { username: username.trim().toLowerCase() } : {}) }
+            : {},
+        ),
       });
       const data = (await response.json()) as { error?: string; next?: string };
       if (!response.ok || !data.next) {
@@ -68,6 +73,20 @@ export default function CreatorProfileSetupPage() {
               autoComplete="nickname"
               placeholder="e.g. Hana Creates"
             />
+          </section>
+
+          <section className="space-y-2">
+            <label htmlFor="username" className="text-sm font-medium">Portfolio username (optional)</label>
+            <Input
+              id="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value.replace(/^@+/, "").toLowerCase())}
+              maxLength={20}
+              placeholder="e.g. hana_creates"
+            />
+            <p className="text-xs text-muted-foreground">
+              3–20 lowercase letters, numbers, or underscores. Used for your public /u/handle link.
+            </p>
           </section>
 
           <Button type="submit" className="w-full" disabled={loading || displayName.trim().length > 80}>

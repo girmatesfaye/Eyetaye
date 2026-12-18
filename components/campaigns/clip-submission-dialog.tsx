@@ -53,28 +53,43 @@ function platformLabel(platform: SocialPlatform) {
   return platform === "TIKTOK" ? "TikTok" : platform === "INSTAGRAM" ? "Instagram Reels" : "YouTube Shorts";
 }
 
+function isTikTokShortLink(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "vm.tiktok.com" || host === "vt.tiktok.com";
+  } catch {
+    return false;
+  }
+}
+
 export function ClipSubmissionDialog({
   campaignId,
   accounts,
   canSubmit,
   fundingMode = "PREPAID",
+  requiresBioLink = false,
+  bioLinkUrl = null,
 }: {
   campaignId: string;
   accounts: LinkedAccount[];
   canSubmit: boolean;
   fundingMode?: "PREPAID" | "UNFUNDED";
+  requiresBioLink?: boolean;
+  bioLinkUrl?: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [postUrl, setPostUrl] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [unpaidOptIn, setUnpaidOptIn] = useState(false);
+  const [bioLinkOptIn, setBioLinkOptIn] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isUnfunded = fundingMode === "UNFUNDED";
   const detectedPlatform = detectPlatform(postUrl);
+  const shortTikTokLink = !detectedPlatform && isTikTokShortLink(postUrl);
   const matchingAccounts = detectedPlatform ? accounts.filter((account) => account.platform === detectedPlatform) : [];
   const selectedAccount = matchingAccounts.find((account) => account.id === selectedAccountId) ?? matchingAccounts[0];
   const canSend =
@@ -82,18 +97,21 @@ export function ClipSubmissionDialog({
     Boolean(postUrl && detectedPlatform && selectedAccount) &&
     Boolean(preflight?.ready) &&
     (!isUnfunded || unpaidOptIn) &&
+    (!requiresBioLink || bioLinkOptIn) &&
     !isChecking &&
     !isSubmitting;
 
   useEffect(() => {
     const trimmed = postUrl.trim();
-    if (!open || !trimmed) {
+    if (!open || !trimmed || !detectedPlatform || matchingAccounts.length === 0) {
+      setPreflight(null);
       return;
     }
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setIsChecking(true);
+      setError(null);
       try {
         const res = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/submissions/preflight`, {
           method: "POST",
@@ -107,10 +125,15 @@ export function ClipSubmissionDialog({
         if (res.ok) {
           const data = await res.json() as PreflightResult;
           setPreflight(data);
+        } else {
+          const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+          setPreflight(null);
+          setError(errData?.error ?? "Unable to run preflight checks for this link.");
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setPreflight(null);
+          setError("Network error while checking link.");
         }
       } finally {
         if (!controller.signal.aborted) setIsChecking(false);
@@ -121,7 +144,7 @@ export function ClipSubmissionDialog({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, campaignId, postUrl, selectedAccount?.id]);
+  }, [open, campaignId, postUrl, detectedPlatform, matchingAccounts.length, selectedAccount?.id]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -280,6 +303,27 @@ export function ClipSubmissionDialog({
                 </ul>
               )}
             </div>
+          )}
+
+          {shortTikTokLink && (
+            <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-copy-secondary">
+              Short TikTok links (<code className="font-mono">vm.tiktok.com</code> / <code className="font-mono">vt.tiktok.com</code>) aren&apos;t supported. Open the link in your browser and paste the full <code className="font-mono">/video/...</code> URL.
+            </p>
+          )}
+
+          {requiresBioLink && (
+            <label className="flex items-start gap-2.5 rounded-xl border border-brand/30 bg-brand-dim/20 p-3 text-xs leading-5 text-copy-primary">
+              <input
+                type="checkbox"
+                checked={bioLinkOptIn}
+                onChange={(event) => setBioLinkOptIn(event.target.checked)}
+                required
+                className="mt-0.5 size-4 shrink-0 rounded border-surface-border accent-brand"
+              />
+              <span>
+                I added the required link{bioLinkUrl ? ` (${bioLinkUrl})` : ""} to my social bio
+              </span>
+            </label>
           )}
 
           {isUnfunded && (

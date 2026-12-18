@@ -29,7 +29,7 @@ export function TelegramConnectBanner() {
         setVisible(Boolean(
           !dismissed &&
           response.ok &&
-          data.profile?.emailRegistered &&
+          data.profile &&
           !data.profile.telegram.connected,
         ));
       } catch {
@@ -55,6 +55,7 @@ export function TelegramConnectBanner() {
         return;
       }
       window.location.assign(data.url);
+      setTimeout(() => setConnecting(false), 3000);
     } catch {
       setConnecting(false);
     }

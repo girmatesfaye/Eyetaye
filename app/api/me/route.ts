@@ -21,13 +21,19 @@ export async function PATCH(request: Request) {
 
   const parsed = profileUpdateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    const emptyUpdate = parsed.error.issues.some((issue) => issue.message === "Choose at least one profile setting to update.");
     return NextResponse.json({
-      error: emptyUpdate ? "Choose at least one profile setting to update." : "Profile settings are invalid.",
+      error: parsed.error.issues[0]?.message ?? "Profile settings are invalid.",
     }, { status: 400 });
   }
 
-  const updated = await updateCreatorProfile(session.userId, parsed.data);
-
-  return NextResponse.json({ profile: updated });
+  try {
+    const updated = await updateCreatorProfile(session.userId, parsed.data);
+    return NextResponse.json({ profile: updated });
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === "P2002") {
+      return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
+    }
+    throw error;
+  }
 }

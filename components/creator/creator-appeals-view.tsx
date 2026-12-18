@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { ExternalLink, LoaderCircle, MessageSquare, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,16 @@ function AppealStatusBadge({ status }: { status: AppealData["status"] }) {
   return <Badge variant="destructive" className="text-xs gap-1"><AlertCircle className="h-3 w-3" />Upheld</Badge>;
 }
 
-function SubmissionRow({ submission, onAppealed }: { submission: RejectedSubmission; onAppealed: (id: string, appeal: AppealData) => void }) {
-  const [showForm, setShowForm] = useState(false);
+function SubmissionRow({
+  submission,
+  initialOpen = false,
+  onAppealed,
+}: {
+  submission: RejectedSubmission;
+  initialOpen?: boolean;
+  onAppealed: (id: string, appeal: AppealData) => void;
+}) {
+  const [showForm, setShowForm] = useState(initialOpen);
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,14 +126,15 @@ function SubmissionRow({ submission, onAppealed }: { submission: RejectedSubmiss
           </label>
           <Textarea
             className="text-xs min-h-[80px] resize-none"
-            placeholder="Describe why you believe this rejection was incorrect…"
+            placeholder="Describe why you believe this rejection was incorrect (at least 10 characters)…"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            minLength={10}
             autoFocus
           />
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit" size="sm" className="gap-1.5" disabled={loading || !reason.trim()}>
+            <Button type="submit" size="sm" className="gap-1.5" disabled={loading || reason.trim().length < 10}>
               {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <MessageSquare className="h-3.5 w-3.5" />}
               Submit appeal
             </Button>
@@ -145,6 +155,8 @@ function SubmissionRow({ submission, onAppealed }: { submission: RejectedSubmiss
 }
 
 export function CreatorAppealsView() {
+  const searchParams = useSearchParams();
+  const targetSubmissionId = searchParams.get("submissionId");
   const [submissions, setSubmissions] = useState<RejectedSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +217,12 @@ export function CreatorAppealsView() {
   return (
     <div className="space-y-3">
       {submissions.map((s) => (
-        <SubmissionRow key={s.id} submission={s} onAppealed={handleAppealed} />
+        <SubmissionRow
+          key={s.id}
+          submission={s}
+          initialOpen={targetSubmissionId === s.id}
+          onAppealed={handleAppealed}
+        />
       ))}
     </div>
   );

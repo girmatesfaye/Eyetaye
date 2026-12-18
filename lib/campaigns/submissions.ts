@@ -316,8 +316,7 @@ export async function createClipSubmission(input: {
         }
       }
 
-      // Auto-approve all new clip submissions for immediate tracking; admins post-moderate before settlement.
-      const isAuto = true;
+      const isAuto = campaign.moderationMode === "AUTO";
       const submission = await transaction.submission.create({
         data: {
           campaignId: input.campaignId,

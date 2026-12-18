@@ -1,26 +1,30 @@
 // Brand API endpoint to create a JamiDev checkout session for an unfunded draft campaign.
 import { CampaignFundingMode, CampaignStatus, LedgerEntryType } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { isEmailVerificationEnforced } from "@/lib/auth/email-verification";
 import { requireBrandApi } from "@/lib/brand/http";
 import { createJamiCheckoutSession } from "@/lib/payments/jami";
 import { prisma } from "@/lib/prisma";
-import { isFeatureEnabled, SYSCODES } from "@/lib/system-settings";
 
-// Creates a JamiDev hosted checkout URL when JAMI_BRAND_CHECKOUT_ENABLED is "1" and rights are confirmed.
+// Creates a JamiDev hosted checkout URL when rights are confirmed and email verification (if enforced) passes.
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const enabled = await isFeatureEnabled(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED);
-  if (!enabled) {
+  const auth = await requireBrandApi();
+  if (auth.response) return auth.response;
+
+  const brandUser = await prisma.user.findUnique({
+    where: { id: auth.session.userId },
+    select: { email: true, emailVerifiedAt: true },
+  });
+
+  if (isEmailVerificationEnforced() && !brandUser?.emailVerifiedAt) {
     return NextResponse.json(
-      { error: "Online checkout is currently disabled." },
+      { error: "Verify your email address before funding and submitting a campaign." },
       { status: 403 },
     );
   }
-
-  const auth = await requireBrandApi();
-  if (auth.response) return auth.response;
 
   const { id } = await context.params;
   const campaign = await prisma.campaign.findFirst({
@@ -100,12 +104,6 @@ export async function POST(
       { status: 409 },
     );
   }
-
-  // Fetches the brand user's email for the optional JamiDev checkout receipt field.
-  const brandUser = await prisma.user.findUnique({
-    where: { id: auth.session.userId },
-    select: { email: true },
-  });
 
   const appUrl =
     process.env.APP_URL?.replace(/\/+$/, "") || new URL(request.url).origin;

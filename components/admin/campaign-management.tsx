@@ -267,8 +267,12 @@ export function CampaignManagement({
     setError("");
     setNotice("");
     try {
-      const budgetSantim = parseEtb(form.budgetEtb, "Budget");
-      if (!budgetSantim || budgetSantim <= 0) throw new Error("Budget must be greater than zero.");
+      const editingCampaign = selectedId ? campaigns.find((c) => c.id === selectedId) : null;
+      const isEditingUnfunded = editingCampaign?.fundingMode === "UNFUNDED";
+      const budgetSantim = parseEtb(form.budgetEtb, "Budget") ?? 0;
+      if (!isEditingUnfunded && budgetSantim <= 0) {
+        throw new Error("Budget must be greater than zero.");
+      }
 
       const fullPayload = {
         title: form.title,
@@ -554,6 +558,21 @@ export function CampaignManagement({
           <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Live</p>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-state-success">{liveCount}</p>
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("CLOSED");
+            setCurrentPage(1);
+          }}
+          className={`rounded-xl border p-4 text-left transition-colors ${
+            statusFilter === "CLOSED"
+              ? "border-brand/50 bg-brand-dim/20"
+              : "border-surface-border bg-card hover:bg-subtle/50"
+          }`}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-copy-muted">Closed</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-copy-secondary">{closedCount}</p>
+        </button>
       </section>
       )}
 
@@ -636,10 +655,10 @@ export function CampaignManagement({
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Field label="Budget (ETB)"><Input className={controlClass} type="number" min="0.01" step="0.01" value={form.budgetEtb} onChange={(event) => updateForm("budgetEtb", event.target.value)} required /></Field>
+                  <Field label="Budget (ETB)"><Input className={controlClass} type="number" min="0" step="0.01" value={form.budgetEtb} onChange={(event) => updateForm("budgetEtb", event.target.value)} required /></Field>
                   <Field label="CPM (ETB, optional)"><Input className={controlClass} type="number" min="0" step="0.01" value={form.cpmEtb} onChange={(event) => updateForm("cpmEtb", event.target.value)} /></Field>
                   <Field label="Flat fee per post (ETB)"><Input className={controlClass} type="number" min="0" step="0.01" value={form.flatFeeEtb} onChange={(event) => updateForm("flatFeeEtb", event.target.value)} required /></Field>
-                  <Field label="Minimum views per post"><Input className={controlClass} type="number" min="1" step="1" value={form.minViews} onChange={(event) => updateForm("minViews", event.target.value)} required /></Field>
+                  <Field label="Minimum views per post"><Input className={controlClass} type="number" min="0" step="1" value={form.minViews} onChange={(event) => updateForm("minViews", event.target.value)} required /></Field>
                   <Field label="Per-post cap (ETB, optional)"><Input className={controlClass} type="number" min="0.01" step="0.01" value={form.capPerPostEtb} onChange={(event) => updateForm("capPerPostEtb", event.target.value)} /></Field>
                   <Field label="Per-creator cap (ETB, optional)"><Input className={controlClass} type="number" min="0.01" step="0.01" value={form.capPerCreatorEtb} onChange={(event) => updateForm("capPerCreatorEtb", event.target.value)} /></Field>
                   <Field label="Maximum submissions per day"><Input className={controlClass} type="number" min="1" step="1" value={form.maxSubsPerDay} onChange={(event) => updateForm("maxSubsPerDay", event.target.value)} /></Field>

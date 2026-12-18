@@ -16,6 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CreatorLeaderboard } from "@/components/profile/creator-leaderboard";
 import type { CreatorLeaderboardSummary } from "@/lib/profile/leaderboard-math";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "@/lib/profile/options";
@@ -30,6 +31,8 @@ type SocialAccount = {
 
 type CreatorProfile = {
   id: string;
+  name: string | null;
+  username: string | null;
   email: string | null;
   emailRegistered: boolean;
   languages: string[];
@@ -161,6 +164,8 @@ export function ProfileSettings({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name: profile.name?.trim() || null,
+          username: profile.username?.trim().toLowerCase() || null,
           languages: profile.languages,
           categories: profile.categories,
           alertsEnabled: profile.alertsEnabled,
@@ -189,6 +194,7 @@ export function ProfileSettings({
       if (!response.ok || !data.url) throw new Error(data.error ?? "Could not create a Telegram link.");
       toast.info("Opening Telegram to link your account...");
       window.location.assign(data.url);
+      setTimeout(() => setConnecting(false), 3000);
     } catch (connectError) {
       const message = connectError instanceof Error ? connectError.message : "Could not create a Telegram link.";
       setError(message);
@@ -197,11 +203,36 @@ export function ProfileSettings({
     }
   }
 
+  async function disconnectTelegram() {
+    setConnecting(true);
+    setError("");
+    try {
+      const response = await fetch("/api/me/telegram", { method: "DELETE" });
+      if (!response.ok) throw new Error("Could not unlink Telegram.");
+      setProfile((current) =>
+        current
+          ? {
+              ...current,
+              alertsEnabled: false,
+              telegram: { connected: false, username: null },
+            }
+          : current,
+      );
+      toast.success("Telegram unlinked.");
+    } catch (disconnectError) {
+      const message = disconnectError instanceof Error ? disconnectError.message : "Could not unlink Telegram.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setConnecting(false);
+    }
+  }
+
   async function connectSocial(platform: SocialAccount["platform"]) {
     setSocialConnecting(platform);
     setError("");
     toast.info(`Connecting ${platformMeta[platform].name}...`);
-    router.push(`/api/oauth/${platform.toLowerCase()}/start`);
+    window.location.assign(`/api/oauth/${platform.toLowerCase()}/start`);
   }
 
   async function unlinkSocial(accountId: string) {
@@ -233,10 +264,14 @@ export function ProfileSettings({
   }
 
   const activeSocials = profile.socialAccounts.filter((acc) => acc.isActive);
-  const displayIdentity = profile.telegram.username
-    ? `@${profile.telegram.username}`
-    : activeSocials[0]?.handle ?? profile.email ?? "Creator Studio";
-  const portfolioHandle = profile.telegram.username ?? activeSocials[0]?.handle ?? null;
+  const displayIdentity = profile.name?.trim()
+    ? profile.name.trim()
+    : profile.username
+      ? `@${profile.username}`
+      : profile.telegram.username
+        ? `@${profile.telegram.username}`
+        : activeSocials[0]?.handle ?? profile.email ?? "Creator Studio";
+  const portfolioHandle = profile.username ?? profile.telegram.username ?? activeSocials[0]?.handle ?? null;
   const userStats = leaderboard?.currentUser;
 
   return (
@@ -369,14 +404,18 @@ export function ProfileSettings({
 
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {(["TIKTOK", "INSTAGRAM", "YOUTUBE"] as const).map((platform) => {
-                const account = profile.socialAccounts.find((item) => item.platform === platform);
+                const platformAccounts = profile.socialAccounts.filter((item) => item.platform === platform);
+                const activePlatformAccounts = platformAccounts.filter((item) => item.isActive);
+                const visibleAccounts =
+                  activePlatformAccounts.length > 0 ? activePlatformAccounts : platformAccounts;
+                const primaryAccount = visibleAccounts[0];
                 const meta = platformMeta[platform];
                 return (
                   <article
                     key={platform}
                     className={cn(
                       "flex flex-col justify-between rounded-2xl border p-4 transition-colors",
-                      account?.isActive
+                      activePlatformAccounts.length > 0
                         ? "border-brand/40 bg-base"
                         : "border-border-subtle bg-base",
                     )}
@@ -387,66 +426,72 @@ export function ProfileSettings({
                           <PlatformIcon platform={platform} />
                           {meta.name}
                         </span>
-                        {account?.isActive && (
+                        {activePlatformAccounts.length > 0 && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
                             <Check className="size-3" aria-hidden="true" />
-                            Active
+                            {activePlatformAccounts.length > 1 ? `${activePlatformAccounts.length} Active` : "Active"}
                           </span>
                         )}
                       </div>
-                      <p className="mt-3 truncate text-sm font-semibold text-copy-primary">
-                        {account?.isActive
-                          ? account.handle
-                          : account
-                            ? "Reconnect required"
-                            : "Not connected"}
-                      </p>
+                      {visibleAccounts.length > 0 ? (
+                        <ul className="mt-3 space-y-1.5">
+                          {visibleAccounts.map((acc) => (
+                            <li key={acc.id} className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate font-semibold text-copy-primary">
+                                {acc.isActive ? acc.handle : `${acc.handle} (Reconnect)`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void unlinkSocial(acc.id)}
+                                disabled={socialUnlinking === acc.id}
+                                className="shrink-0 font-semibold text-error hover:underline disabled:opacity-50"
+                              >
+                                {socialUnlinking === acc.id ? "Removing..." : "Unlink"}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-3 truncate text-sm font-semibold text-copy-primary">
+                          Not connected
+                        </p>
+                      )}
                       <p className="mt-1 text-xs text-copy-muted">{meta.hint}</p>
                     </div>
 
                     <div className="mt-4 flex flex-col gap-2">
-                      {account ? (
-                        <>
-                          {!account.isActive && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => void connectSocial(platform)}
-                              disabled={socialConnecting === platform}
-                              className="h-9 border-surface-border text-xs"
-                            >
-                              {socialConnecting === platform ? (
-                                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                              ) : null}
-                              Reconnect
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => void unlinkSocial(account.id)}
-                            disabled={socialUnlinking === account.id}
-                            className="h-9 border-error/40 text-xs text-error hover:bg-error/10"
-                          >
-                            {socialUnlinking === account.id ? (
-                              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                            ) : null}
-                            Unlink
-                          </Button>
-                        </>
+                      {primaryAccount && !primaryAccount.isActive ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void connectSocial(platform)}
+                          disabled={socialConnecting === platform}
+                          className="h-9 border-surface-border text-xs"
+                        >
+                          {socialConnecting === platform ? (
+                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          ) : null}
+                          Reconnect
+                        </Button>
                       ) : (
                         <Button
                           type="button"
+                          variant={activePlatformAccounts.length > 0 ? "outline" : "default"}
                           onClick={() => void connectSocial(platform)}
                           disabled={socialConnecting === platform}
-                          className="h-9 w-full gap-1.5 bg-brand text-xs text-on-brand hover:bg-brand-hover"
+                          className={cn(
+                            "h-9 w-full gap-1.5 text-xs",
+                            activePlatformAccounts.length > 0
+                              ? "border-surface-border"
+                              : "bg-brand text-on-brand hover:bg-brand-hover",
+                          )}
                         >
                           {socialConnecting === platform ? (
                             <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
                           ) : (
                             <ExternalLink className="size-3.5" aria-hidden="true" />
                           )}
-                          Connect
+                          {activePlatformAccounts.length > 0 ? "Connect another" : "Connect"}
                         </Button>
                       )}
                     </div>
@@ -475,12 +520,23 @@ export function ProfileSettings({
               </p>
             </div>
 
-              <div className="mt-5">
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 {profile.telegram.connected ? (
-                  <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-3.5 text-xs font-semibold text-success">
-                    <Check className="size-4" aria-hidden="true" />
-                    Connected{profile.telegram.username ? ` · @${profile.telegram.username}` : ""}
-                  </div>
+                  <>
+                    <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-3.5 text-xs font-semibold text-success">
+                      <Check className="size-4" aria-hidden="true" />
+                      Connected{profile.telegram.username ? ` · @${profile.telegram.username}` : ""}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void disconnectTelegram()}
+                      disabled={connecting}
+                      className="h-10 border-error/40 text-xs text-error hover:bg-error/10"
+                    >
+                      Unlink
+                    </Button>
+                  </>
                 ) : (
                   <Button
                     type="button"
@@ -525,6 +581,34 @@ export function ProfileSettings({
             </div>
 
             <div className="mt-5 space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label htmlFor="creatorDisplayName" className="text-xs font-semibold text-copy-secondary">
+                    Display name
+                  </label>
+                  <Input
+                    id="creatorDisplayName"
+                    value={profile.name ?? ""}
+                    onChange={(event) => updateProfile("name", event.target.value)}
+                    maxLength={80}
+                    placeholder="e.g. Hana Creates"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="creatorUsername" className="text-xs font-semibold text-copy-secondary">
+                    Public handle (@username)
+                  </label>
+                  <Input
+                    id="creatorUsername"
+                    value={profile.username ?? ""}
+                    onChange={(event) =>
+                      updateProfile("username", event.target.value.replace(/^@+/, "").toLowerCase())
+                    }
+                    maxLength={20}
+                    placeholder="e.g. hana_creates"
+                  />
+                </div>
+              </div>
               <div>
                 <h3 className="text-xs font-semibold text-copy-secondary">Content categories</h3>
                 <div className="mt-3 flex flex-wrap gap-2">

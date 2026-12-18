@@ -156,7 +156,10 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
     .filter((item): item is { id: string; label: string; url: string } => item !== null);
   const isUnfunded = campaign.fundingMode === "UNFUNDED";
   const urgent = !isUnfunded && campaign.remainingBudgetPercent < 25;
-  const isActive = (isUnfunded || campaign.remainingBudgetSantim > 0) && campaign.endsAt > new Date();
+  const isActive =
+    campaign.status === "LIVE" &&
+    (isUnfunded || campaign.remainingBudgetSantim > 0) &&
+    campaign.endsAt > new Date();
   const platforms: SocialPlatform[] = campaign.platforms.length > 0
     ? campaign.platforms
     : ["TIKTOK", "INSTAGRAM", "YOUTUBE"];
@@ -637,6 +640,8 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
                 accounts={creator?.socialAccounts ?? []}
                 canSubmit={isActive}
                 fundingMode={campaign.fundingMode}
+                requiresBioLink={campaign.requiresBioLink}
+                bioLinkUrl={bioLinkUrl}
               />
             ) : (
               <Link

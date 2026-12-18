@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashEmailVerificationToken } from "@/lib/auth/email-verification";
+import { getBrandSetupDestination } from "@/lib/auth/brand-setup";
 import { getCreatorSetupDestination } from "@/lib/auth/creator-setup";
 
 const schema = z.object({ token: z.string().trim().min(32).max(128) });
@@ -22,17 +23,19 @@ export async function POST(request: Request) {
     prisma.user.update({
       where: { id: record.userId },
       data: { emailVerifiedAt: new Date() },
-      select: { role: true, onboardingCompletedAt: true },
+      select: { role: true, name: true, onboardingCompletedAt: true },
     }),
     prisma.emailVerificationToken.deleteMany({ where: { userId: record.userId } }),
   ]);
 
+  const next =
+    user.role === "BRAND"
+      ? getBrandSetupDestination(user) ?? "/brand"
+      : getCreatorSetupDestination(user) ?? "/discover";
+
   return NextResponse.json({
     ok: true,
     message: "Your email has been verified.",
-    next:
-      user.role === "BRAND" || getCreatorSetupDestination(user)
-        ? "/sign-in"
-        : "/discover",
+    next,
   });
 }

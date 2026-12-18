@@ -5,7 +5,7 @@ import { HelpCircle, Link2, MessageCircle, ShieldCheck, Wallet } from "lucide-re
 const faqs = [
   {
     q: "How are my clip views counted and paid?",
-    a: "When you submit a clip, Eyetaye records its current view count as a baseline. At campaign settlement, only views gained after submission (final views minus baseline) above the campaign's minimum view threshold count toward your payout.",
+    a: "When you submit a clip, Eyetaye records its current view count as a baseline. At campaign settlement, once your clip's total views meet the campaign's minimum view threshold, all views gained after submission (final views minus baseline) count toward your payout.",
   },
   {
     q: "Why does an approved clip show 0 ETB before the campaign ends?",
@@ -20,7 +20,7 @@ const faqs = [
 const oauthGuides = [
   {
     platform: "TikTok",
-    steps: "Sign in with the TikTok account that owns the video. Only public videos published after the campaign start date from your linked account can be submitted.",
+    steps: "Sign in with the TikTok account that owns the video. Only public videos published within the last 24 hours from your linked account can be submitted.",
   },
   {
     platform: "Instagram Reels",

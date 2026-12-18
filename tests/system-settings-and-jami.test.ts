@@ -13,12 +13,6 @@ import {
   SYSTEM_SETTING_DEFINITIONS,
 } from "../lib/system-settings";
 
-test("SYSTEM_SETTING_DEFINITIONS registers JAMI_BRAND_CHECKOUT_ENABLED with default 0", () => {
-  const def = SYSTEM_SETTING_DEFINITIONS[SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED];
-  assert.equal(def.syscode, "JAMI_BRAND_CHECKOUT_ENABLED");
-  assert.equal(def.defaultValue, "0");
-});
-
 test("BRAND_SERVICE_FEE_PERCENT defaults to 0, accepts 0/5/10, and fails closed on invalid values", () => {
   const def = SYSTEM_SETTING_DEFINITIONS[SYSCODES.BRAND_SERVICE_FEE_PERCENT];
   assert.equal(def.syscode, "BRAND_SERVICE_FEE_PERCENT");
@@ -37,8 +31,6 @@ test("BRAND_SERVICE_FEE_PERCENT defaults to 0, accepts 0/5/10, and fails closed 
   assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "5"), true);
   assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "10"), true);
   assert.equal(isValidSettingValue(SYSCODES.BRAND_SERVICE_FEE_PERCENT, "1"), false);
-  assert.equal(isValidSettingValue(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED, "1"), true);
-  assert.equal(isValidSettingValue(SYSCODES.JAMI_BRAND_CHECKOUT_ENABLED, "5"), false);
 });
 
 test("isJamiLiveToken distinguishes live and sandbox tokens", () => {

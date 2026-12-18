@@ -111,9 +111,9 @@ const CPM_PRESETS = ["80", "120", "180"] as const;
 
 const STEPS = [
   { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
-  { id: 1, title: "Targeting & Rules", subtitle: "Channels & targeting" },
-  { id: 2, title: "Budget & Launch", subtitle: "ETB pricing & rights" },
-  { id: 3, title: "Budget & review", subtitle: "Set budget and submit" },
+  { id: 1, title: "Targeting & Rules", subtitle: "Channels & rules" },
+  { id: 2, title: "Budget & Rights", subtitle: "ETB pricing & rights" },
+  { id: 3, title: "Review & Fund", subtitle: "Confirm & submit" },
 ] as const;
 
 function parseNonNegativeEtb(raw: string, label: string): number {
@@ -143,6 +143,9 @@ function parsePositiveInt(raw: string, label: string): number {
   return num;
 }
 
+function splitRuleLinesSafe(raw: string): string[] {
+  return raw.split("\n").map((rule) => rule.trim()).filter(Boolean).slice(0, 10);
+}
 function splitList(raw: string): string[] {
   return raw
     .split(",")
@@ -203,6 +206,7 @@ export function BrandCampaignForm({
   initial,
   mode,
   platformFeePercent = 0,
+  isFeeLocked = false,
   submitLabel = "Save & submit for review",
   adminBrands,
 }: {
@@ -532,8 +536,10 @@ export function BrandCampaignForm({
         setForm((previous) => ({ ...previous, id: campaignId }));
       }
       if (shouldSubmit && !isAdminMode) {
+        const isAlreadyFunded = Boolean(initial?.depositVerified);
         const needsJamiCheckout =
           !isUnfunded &&
+          !isAlreadyFunded &&
           (!payload.useBrandCredit || walletBalanceSantim < payload.budgetSantim);
         if (needsJamiCheckout) {
           const checkoutRes = await fetch(
@@ -994,7 +1000,7 @@ export function BrandCampaignForm({
                     <ul className="mt-2 flex flex-wrap gap-2 text-xs text-copy-secondary">
                       <li className="rounded-md bg-subtle px-2 py-1">{selectedTypeMeta.label}</li>
                       <li className="rounded-md bg-subtle px-2 py-1">Public</li>
-                      <li className="rounded-md bg-subtle px-2 py-1">{form.moderationMode === "AUTO" ? "No application needed" : "Application required"}</li>
+                      <li className="rounded-md bg-subtle px-2 py-1">{form.moderationMode === "AUTO" ? "Auto-approve clips" : "Manual clip review"}</li>
                     </ul>
                   </section>
                 </section>
@@ -1037,6 +1043,15 @@ export function BrandCampaignForm({
                     <dd className="text-xs text-copy-muted">estimated at this CPM</dd>
                   </section>
                 </dl>
+                {!isUnfunded ? (
+                  <p className="text-xs text-copy-secondary">
+                    <span className="font-semibold text-copy-primary">Flat fee per post:</span>{" "}
+                    {formatEtb(parseEtbToSantim(form.flatFeeEtb) ?? 0)}
+                    {" · "}
+                    <span className="font-semibold text-copy-primary">Platform fee:</span>{" "}
+                    {platformFeePercent}%{isFeeLocked ? " (locked)" : " (locks on submit)"}
+                  </p>
+                ) : null}
                 {isUnfunded && perksSummary.trim() ? (
                   <p className="text-xs text-copy-secondary">
                     <span className="font-semibold text-copy-primary">Creator perks:</span> {perksSummary.trim()}
@@ -1062,15 +1077,17 @@ export function BrandCampaignForm({
                 <section className="grid gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
                   <section className="rounded-xl bg-brand-dim/40 p-3">
                     <h4 className="text-sm font-semibold text-copy-primary">Do</h4>
-                    {splitRuleLines(form.dosRules, "Do").length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLines(form.dosRules, "Do").map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No extra instructions</p>}
+                    {splitRuleLinesSafe(form.dosRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLinesSafe(form.dosRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No extra instructions</p>}
                   </section>
                   <section className="rounded-xl bg-state-error/10 p-3">
                     <h4 className="text-sm font-semibold text-copy-primary">Don’t</h4>
-                    {splitRuleLines(form.dontsRules, "Don’t").length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLines(form.dontsRules, "Don’t").map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No restrictions added</p>}
+                    {splitRuleLinesSafe(form.dontsRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLinesSafe(form.dontsRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No restrictions added</p>}
                   </section>
                 </section>
                 <section className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-sm">
-                  <p><span className="text-copy-muted">TikTok content: </span><span className="font-medium">Videos and slideshows</span></p>
+                  {(form.platforms.length === 0 || form.platforms.includes("TIKTOK")) ? (
+                    <p><span className="text-copy-muted">TikTok content: </span><span className="font-medium">Videos and slideshows</span></p>
+                  ) : null}
                   {form.assetsUrl ? <a href={form.assetsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Brand assets</a> : null}
                   {form.exampleVideoUrl ? <a href={form.exampleVideoUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Example video</a> : null}
                   {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">{reference.label}</a>)}
@@ -1718,7 +1735,25 @@ export function BrandCampaignForm({
               {step < 3 ? (
                 <Button
                   type="button"
-                  onClick={() => setStep((s) => (s + 1) as 0 | 1 | 2 | 3)}
+                  onClick={() => {
+                    try {
+                      if (step === 0) {
+                        if (form.title.trim().length < 3) throw new Error("Title must be at least 3 characters.");
+                        if (form.brief.trim().length < 10) throw new Error("Brief must be at least 10 characters.");
+                      } else if (step === 1) {
+                        splitRuleLines(form.dosRules, "Do");
+                        splitRuleLines(form.dontsRules, "Don’t");
+                        if (form.requiresBioLink && !form.bioLinkUrl.trim().startsWith("https://")) {
+                          throw new Error("Bio link URL must start with https://.");
+                        }
+                      } else if (step === 2) {
+                        buildPayload();
+                      }
+                      setStep((s) => (s + 1) as 0 | 1 | 2 | 3);
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : "Check required fields before continuing.");
+                    }
+                  }}
                   className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover"
                 >
                   Continue

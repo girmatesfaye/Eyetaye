@@ -10,6 +10,9 @@ export interface BrandCampaignFormInitial {
   exampleVideoUrl: string;
   coverImageUrl: string;
   type: CampaignType;
+  fundingMode?: "PREPAID" | "UNFUNDED";
+  perksSummary?: string;
+  depositVerified?: boolean;
   moderationMode: ModerationMode;
   budgetEtb: string;
   cpmEtb: string;
@@ -72,6 +75,9 @@ export function formFromBrandCampaign(campaign: {
   exampleVideoUrl?: string | null;
   coverImageUrl: string | null;
   type: CampaignType;
+  fundingMode?: "PREPAID" | "UNFUNDED";
+  perksSummary?: string | null;
+  depositVerified?: boolean;
   moderationMode: ModerationMode;
   budgetSantim: number;
   cpmSantim: number | null;
@@ -99,6 +105,9 @@ export function formFromBrandCampaign(campaign: {
     exampleVideoUrl: campaign.exampleVideoUrl ?? "",
     coverImageUrl: campaign.coverImageUrl ?? "",
     type: campaign.type,
+    fundingMode: campaign.fundingMode ?? "PREPAID",
+    perksSummary: campaign.perksSummary ?? "",
+    depositVerified: Boolean(campaign.depositVerified),
     moderationMode: campaign.moderationMode,
     budgetEtb: formatEtbInput(campaign.budgetSantim),
     cpmEtb: campaign.cpmSantim === null ? "" : formatEtbInput(campaign.cpmSantim),

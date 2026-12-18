@@ -17,21 +17,28 @@ export default function BrandSignUpPage() {
     setBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/auth/register/brand", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: form.get("email"),
-        password: form.get("password"),
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error ?? "Registration failed.");
+    try {
+      const response = await fetch("/api/auth/register/brand", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.get("email"),
+          password: form.get("password"),
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!response.ok) {
+        setError(data?.error ?? "Registration failed.");
+        setBusy(false);
+        return;
+      }
+      router.replace("/onboarding/name");
+    } catch {
+      setError("Network error. Please try again.");
       setBusy(false);
-      return;
     }
-    router.replace("/onboarding/name");
   }
 
   return (

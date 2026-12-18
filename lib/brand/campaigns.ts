@@ -163,6 +163,40 @@ function validatePricingAndSchedule(input: {
         400,
       );
     }
+    if (input.flatFeeSantim > input.budgetSantim) {
+      throw new BrandOperationError(
+        "Flat fee per post cannot exceed the campaign budget.",
+        400,
+      );
+    }
+    if (
+      input.capPerPostSantim != null &&
+      input.capPerPostSantim > input.budgetSantim
+    ) {
+      throw new BrandOperationError(
+        "Per-post payout cap cannot exceed the campaign budget.",
+        400,
+      );
+    }
+    if (
+      input.capPerCreatorSantim != null &&
+      input.capPerCreatorSantim > input.budgetSantim
+    ) {
+      throw new BrandOperationError(
+        "Per-creator payout cap cannot exceed the campaign budget.",
+        400,
+      );
+    }
+    if (
+      input.capPerPostSantim != null &&
+      input.capPerCreatorSantim != null &&
+      input.capPerPostSantim > input.capPerCreatorSantim
+    ) {
+      throw new BrandOperationError(
+        "Per-post payout cap cannot exceed the per-creator payout cap.",
+        400,
+      );
+    }
   }
   if (input.endsAt.getTime() <= Date.now()) {
     throw new BrandOperationError("Campaign end date must be in the future.", 400);
@@ -282,6 +316,7 @@ export async function createBrandCampaign(
     budgetSantim: input.budgetSantim,
     cpmSantim: input.cpmSantim,
     flatFeeSantim: input.flatFeeSantim,
+    minViews: input.minViews,
     capPerPostSantim: input.capPerPostSantim,
     capPerCreatorSantim: input.capPerCreatorSantim,
     endsAt: input.endsAt,
@@ -593,7 +628,9 @@ export async function getBrandCampaignDetail(userId: string, campaignId: string)
       campaign.fundingMode,
     ),
     canEdit: canBrandEditCampaign(campaign.status, campaign.reviewStatus),
-    canSubmit: canBrandSubmitCampaign(campaign.status, campaign.reviewStatus),
+    canSubmit:
+      canBrandSubmitCampaign(campaign.status, campaign.reviewStatus) &&
+      (campaign.fundingMode === "UNFUNDED" || financials.depositVerified),
     publicReportPath: `/report/${encodeURIComponent(campaign.publicReportToken)}`,
     funding: {
       depositRefCode: campaign.depositRefCode,
@@ -1068,5 +1105,139 @@ export async function submitBrandCampaign(
       updated.fundingMode,
     ),
   };
+}
+
+export async function applyBrandCreditToCampaign(
+  userId: string,
+  campaignId: string,
+) {
+  const brandId = await requirePrimaryBrandId(userId);
+
+  return prisma.$transaction(
+    async (tx) => {
+      const campaign = await tx.campaign.findFirst({
+        where: { id: campaignId, brandId },
+        select: {
+          id: true,
+          title: true,
+          fundingMode: true,
+          status: true,
+          reviewStatus: true,
+          budgetSantim: true,
+          rightsConfirmedAt: true,
+          endsAt: true,
+        },
+      });
+      if (!campaign) {
+        throw new BrandOperationError("Campaign not found.", 404);
+      }
+      if (campaign.fundingMode === CampaignFundingMode.UNFUNDED) {
+        throw new BrandOperationError(
+          "Community (Unfunded) campaigns do not require funding.",
+          400,
+        );
+      }
+      if (campaign.status !== CampaignStatus.DRAFT) {
+        throw new BrandOperationError(
+          "Only draft or awaiting-deposit campaigns can be funded.",
+          409,
+        );
+      }
+
+      const ledgerEntries = await tx.ledgerEntry.findMany({
+        where: {
+          campaignId: campaign.id,
+          entryType: {
+            in: [LedgerEntryType.BRAND_DEPOSIT, LedgerEntryType.BRAND_CREDIT],
+          },
+        },
+        select: { entryType: true, amountSantim: true },
+      });
+      let alreadyFundedSantim = 0;
+      for (const entry of ledgerEntries) {
+        if (
+          entry.entryType === LedgerEntryType.BRAND_DEPOSIT &&
+          entry.amountSantim > 0
+        ) {
+          alreadyFundedSantim += entry.amountSantim;
+        } else if (
+          entry.entryType === LedgerEntryType.BRAND_CREDIT &&
+          entry.amountSantim < 0
+        ) {
+          alreadyFundedSantim += Math.abs(entry.amountSantim);
+        }
+      }
+
+      const remainingSantim = Math.max(
+        0,
+        campaign.budgetSantim - alreadyFundedSantim,
+      );
+      if (remainingSantim <= 0) {
+        throw new BrandOperationError("Campaign is already fully funded.", 409);
+      }
+
+      const agg = await tx.brandWalletTransaction.aggregate({
+        where: { brandId },
+        _sum: { amountSantim: true },
+      });
+      const walletBalanceSantim = agg._sum.amountSantim ?? 0;
+      if (walletBalanceSantim <= 0) {
+        throw new BrandOperationError(
+          "No Brand Credit available to apply.",
+          400,
+        );
+      }
+
+      const appliedSantim = Math.min(walletBalanceSantim, remainingSantim);
+      const newRemainingSantim = remainingSantim - appliedSantim;
+
+      await tx.brandWalletTransaction.create({
+        data: {
+          brandId,
+          campaignId: campaign.id,
+          type: "DEBIT_TO_CAMPAIGN",
+          amountSantim: -appliedSantim,
+          fundingMethod: "CREDIT",
+          note: `Funded campaign: ${campaign.title}`,
+          actorId: userId,
+        },
+      });
+      await tx.ledgerEntry.create({
+        data: {
+          brandId,
+          actorId: userId,
+          entryType: LedgerEntryType.BRAND_CREDIT,
+          campaignId: campaign.id,
+          amountSantim: -appliedSantim,
+          note:
+            newRemainingSantim === 0
+              ? "Funded via Brand Credit"
+              : "Partial funding via Brand Credit",
+        },
+      });
+
+      let publishedLive = false;
+      if (
+        newRemainingSantim === 0 &&
+        campaign.reviewStatus === CampaignReviewStatus.APPROVED &&
+        campaign.rightsConfirmedAt &&
+        campaign.endsAt > new Date()
+      ) {
+        await tx.campaign.update({
+          where: { id: campaign.id },
+          data: { status: CampaignStatus.LIVE },
+        });
+        publishedLive = true;
+      }
+
+      return {
+        appliedSantim,
+        remainingSantim: newRemainingSantim,
+        fullyFunded: newRemainingSantim === 0,
+        publishedLive,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }
 

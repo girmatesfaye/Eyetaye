@@ -12,36 +12,36 @@ KlipET is an Ethiopia-first pay-per-view creator clipping marketplace. Brands fu
 2. Let creators sign up effortlessly via Email + Password or Telegram, link social accounts via OAuth, and submit clips on low-bandwidth mobile connections.
 3. Verify views strictly through official platform APIs (no manual screenshot claims) and enforce anti-fraud rules before money moves.
 4. Settle earnings cleanly at campaign close using an append-only financial ledger.
-5. Let creators withdraw available earnings on demand via Telebirr once they reach a 200 ETB minimum.
+5. Let creators track settled ETB earnings in a read-only Wallet (automated Telebirr/Bank/M-PESA payouts coming soon).
 
 ## Roles & End-to-End Flows
 
 ### 1. Creator (Clipper)
 
 1. Registers via Email + Password or Continue with Telegram.
-2. Connects Telegram (if email-registered) for instant English-language campaign alerts and sets campaign content-language preferences, niches, and Telebirr phone number.
+2. Connects Telegram for instant English-language campaign alerts and sets display name, `@username`, campaign content-language preferences, and niches.
 3. Links at least one TikTok, Instagram (Professional), or YouTube account via OAuth.
 4. Discovers live campaigns via the feed or Telegram Bot alerts.
 5. Downloads brand assets, posts the clip externally, and submits the post URL within 24 hours.
 6. Receives Approve or Reject (with written reason) via Telegram. Approved posts earn 0 ETB until settlement.
-7. At campaign close, API-verified views settle into the creator's Available Balance.
-8. Requests an on-demand Telebirr withdrawal anytime Available Balance >= 200 ETB.
+7. At campaign close, API-verified views (once `minViews` is reached) settle into the creator's Wallet.
+8. Views settled earnings and settlement history in `/wallet` (automated payout providers to be wired).
 
 ### 2. Brand (Advertiser)
 
 1. Registers with email and password; registration creates a brand workspace with the registering user as its owner.
 2. Creates a campaign with the brief, assets, targeting, pricing, budget, and written copyright/ownership confirmation, then reviews a creator preview and funding summary.
-3. Uses existing Brand Credit or adds funds to the reusable wallet. New bank top-ups are verified by an admin before becoming spendable; the campaign remains saved while funding is arranged.
-4. Admins review campaign content and funding evidence together, request content changes or payment clarification as needed, and launch only when both the campaign and full budget are ready.
-5. Tracks campaign review, wallet funding, publishing, performance, and settlement from the authenticated brand workspace; may also share the read-only public report link. Unspent or canceled pre-launch campaign funds return to Brand Credit, with cash refund available by request.
+3. Funds `PREPAID` campaigns before admin review using existing Brand Credit, JamiDev online checkout, or split funding (Brand Credit + JamiDev remainder).
+4. Admins review submitted, fully funded campaigns, request content changes as needed, and approve eligible campaigns directly to `LIVE` (triggering Telegram alerts).
+5. Tracks campaign review, wallet funding, publishing, performance, and settlement from the authenticated brand workspace; may also share the read-only public report link. Unspent or rejected pre-launch campaign funds return automatically to Brand Credit.
 
 ### 3. Admin (Platform Operator)
 
 1. Logs into `/admin` with email, password, and TOTP 2FA.
-2. Reviews the submitted campaign content and funding evidence together, verifies wallet top-ups or legacy campaign deposits, and publishes eligible, fully funded campaigns `LIVE` (triggering Telegram alerts).
+2. Reviews submitted, funded campaign content, approves eligible campaigns to `LIVE` (triggering Telegram alerts), or requests changes / rejects (returning funds to Brand Credit).
 3. Moderates submitted clips (Approve/Reject with written reason), handles appeals, and bans fraudulent accounts.
 4. Reviews campaign-end settlement results and closes campaigns.
-5. Processes the on-demand Telebirr withdrawal queue (marks `PAID` with Telebirr ref or `FAILED` to auto-reverse) and reconciles weekly ledger exports.
+5. Reviews ledger reconciliation exports and manages Brand Partner Passes and system settings.
 
 ## Campaign Types & Pricing Parity
 

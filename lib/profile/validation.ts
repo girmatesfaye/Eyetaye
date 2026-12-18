@@ -1,7 +1,15 @@
 import { z } from "zod";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "./options";
 
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9_]{3,20}$/, "Username must be 3–20 characters (letters, numbers, underscores).");
+
 export const profileUpdateSchema = z.object({
+  name: z.string().trim().max(80).nullable().optional(),
+  username: usernameSchema.nullable().optional(),
   languages: z.array(z.enum(CONTENT_LANGUAGES)).max(CONTENT_LANGUAGES.length).optional(),
   categories: z.array(z.enum(CREATOR_CATEGORIES)).max(CREATOR_CATEGORIES.length).optional(),
   alertsEnabled: z.boolean().optional(),

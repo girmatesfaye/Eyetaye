@@ -10,6 +10,40 @@ async function findPublicCreator(rawHandle: string) {
   const clean = decodeURIComponent(rawHandle).trim().replace(/^@/, "");
   if (!clean || clean.length > 100) return null;
 
+  const creatorSelect = {
+    id: true,
+    name: true,
+    username: true,
+    telegramUsername: true,
+    createdAt: true,
+    socialAccounts: {
+      where: { isActive: true },
+      select: { platform: true, handle: true },
+    },
+    submissions: {
+      where: { status: "SETTLED" as const },
+      orderBy: [{ finalViews: "desc" as const }, { settledAt: "desc" as const }],
+      take: 12,
+      select: {
+        id: true,
+        platform: true,
+        postUrl: true,
+        finalViews: true,
+        campaign: { select: { id: true, title: true } },
+      },
+    },
+  };
+
+  const byUsername = await prisma.user.findFirst({
+    where: {
+      role: "CREATOR",
+      isBanned: false,
+      username: { equals: clean, mode: "insensitive" },
+    },
+    select: creatorSelect,
+  });
+  if (byUsername) return byUsername;
+
   return prisma.user.findFirst({
     where: {
       role: "CREATOR",
@@ -21,28 +55,8 @@ async function findPublicCreator(rawHandle: string) {
         { socialAccounts: { some: { isActive: true, handle: { equals: `@${clean}`, mode: "insensitive" } } } },
       ],
     },
-    select: {
-      id: true,
-      name: true,
-      telegramUsername: true,
-      createdAt: true,
-      socialAccounts: {
-        where: { isActive: true },
-        select: { platform: true, handle: true },
-      },
-      submissions: {
-        where: { status: "SETTLED" },
-        orderBy: [{ finalViews: "desc" }, { settledAt: "desc" }],
-        take: 12,
-        select: {
-          id: true,
-          platform: true,
-          postUrl: true,
-          finalViews: true,
-          campaign: { select: { id: true, title: true } },
-        },
-      },
-    },
+    orderBy: { createdAt: "asc" },
+    select: creatorSelect,
   });
 }
 
@@ -56,9 +70,11 @@ export async function generateMetadata({
   if (!creator) {
     return { title: "Creator Portfolio" };
   }
-  const displayHandle = creator.telegramUsername
-    ? `@${creator.telegramUsername}`
-    : creator.socialAccounts[0]?.handle ?? "Creator";
+  const displayHandle = creator.username
+    ? `@${creator.username}`
+    : creator.telegramUsername
+      ? `@${creator.telegramUsername}`
+      : creator.socialAccounts[0]?.handle ?? "Creator";
   const display = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
   return {
@@ -88,9 +104,11 @@ async function CreatorPortfolioContent({
   const creator = await findPublicCreator(handle);
   if (!creator) notFound();
 
-  const displayHandle = creator.telegramUsername
-    ? `@${creator.telegramUsername}`
-    : creator.socialAccounts[0]?.handle ?? "Verified Creator";
+  const displayHandle = creator.username
+    ? `@${creator.username}`
+    : creator.telegramUsername
+      ? `@${creator.telegramUsername}`
+      : creator.socialAccounts[0]?.handle ?? "Verified Creator";
   const displayName = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
 
