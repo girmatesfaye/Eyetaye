@@ -5,29 +5,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CircleHelp,
-  ChevronLeft,
   Compass,
-  Menu,
-  PanelLeft,
   Scale,
   WalletCards,
   UserRound,
   Video,
 } from "lucide-react";
-import { Suspense, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Suspense, type ReactNode } from "react";
+import { SheetClose } from "@/components/ui/sheet";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import { TelegramConnectBanner } from "@/components/layout/telegram-connect-banner";
-import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
+import {
+  WorkspaceMain,
+  WorkspaceMobileHeader,
+  WorkspaceSidebar,
+  WorkspaceSidebarLink,
+  useSidebarCollapsed,
+} from "@/components/layout/workspace-sidebar";
 import { cn } from "@/lib/utils";
 
 const creatorLinks = [
@@ -37,39 +32,61 @@ const creatorLinks = [
   { href: "/profile", label: "Profile", icon: UserRound },
 ] as const;
 
-function BrandMark({ compact = false }: { compact?: boolean }) {
-  return (
-    <Link href="/discover" className="flex min-w-0 items-center gap-3" aria-label="Eyetaye">
-      <EyetayeIcon className="size-10" />
-      <span className={cn("min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-opacity duration-150 ease-out motion-reduce:transition-none", compact ? "w-0 opacity-0" : "max-w-28 opacity-100")}>
-        <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">Eyetaye</span>
-      </span>
-    </Link>
-  );
-}
-
-function CreatorLinks({ mobile = false, collapsed = false, onNavigate }: { mobile?: boolean; collapsed?: boolean; onNavigate?: () => void }) {
+function CreatorLinks({
+  mobile = false,
+  collapsed = false,
+}: {
+  mobile?: boolean;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
-  return creatorLinks.map(({ href, label, icon: Icon }) => {
-    const active = pathname === href;
+
+  if (mobile) {
+    return creatorLinks.map(({ href, label, icon: Icon }) => {
+      const active = pathname === href || pathname.startsWith(`${href}/`);
+      return (
+        <Link
+          key={href}
+          href={href}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-all duration-200 ease-out active:scale-95 motion-reduce:transition-none",
+            active
+              ? "bg-brand-dim/70 text-brand"
+              : "text-copy-secondary hover:bg-subtle/80 hover:text-copy-primary",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute top-0 h-0.5 w-6 rounded-full bg-brand transition-all duration-200 ease-out motion-reduce:transition-none",
+              active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0",
+            )}
+          />
+          <Icon
+            className={cn(
+              "size-5 shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transition-none",
+              active && "text-brand",
+            )}
+            aria-hidden="true"
+          />
+          <span className="max-w-full truncate">{label}</span>
+        </Link>
+      );
+    });
+  }
+
+  return creatorLinks.map(({ href, label, icon }) => {
+    const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
-      <Link
+      <WorkspaceSidebarLink
         key={href}
         href={href}
-        onClick={onNavigate}
-        aria-current={active ? "page" : undefined}
-        title={collapsed ? label : undefined}
-        className={cn(
-          "flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ease-out",
-          collapsed && "mx-auto w-11 justify-center px-0",
-          active ? "bg-brand-dim text-brand" : "text-copy-secondary",
-          "hover:bg-subtle hover:text-copy-primary",
-          mobile && "min-w-0 flex-1 flex-col justify-center gap-1 px-1 py-2 text-[11px]",
-        )}
-      >
-        <Icon className="size-5 shrink-0" aria-hidden="true" />
-        <span className={cn("truncate overflow-hidden whitespace-nowrap transition-opacity duration-150 ease-out motion-reduce:transition-none", collapsed ? "w-0 opacity-0" : "max-w-32 opacity-100", mobile && "max-w-32 opacity-100")}>{label}</span>
-      </Link>
+        label={label}
+        icon={icon}
+        active={active}
+        collapsed={collapsed}
+      />
     );
   });
 }
@@ -78,103 +95,113 @@ function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
   return (
     <div aria-hidden="true" className={mobile ? "grid h-full grid-cols-4 gap-1" : "space-y-1"}>
       {creatorLinks.map(({ label }) => (
-        <span key={label} className={mobile ? "mx-1 h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"} />
+        <span
+          key={label}
+          className={mobile ? "mx-1 h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"}
+        />
       ))}
     </div>
   );
 }
 
-function SecondaryMenu() {
-  return (
-    <div className="space-y-1 border-t border-surface-border pt-4">
-      <SheetClose asChild>
-        <Link href="/appeals" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle">
-          <Scale className="size-5" aria-hidden="true" />
-          Appeals
-        </Link>
-      </SheetClose>
-      <SheetClose asChild>
-        <Link href="/support" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle">
-          <CircleHelp className="size-5" aria-hidden="true" />
-          Support
-        </Link>
-      </SheetClose>
-      <SignOutButton className="h-11 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
-    </div>
-  );
-}
-
 export function CreatorShell({ children }: { children: ReactNode }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const pathname = usePathname();
+  const { collapsed, toggle } = useSidebarCollapsed();
+
   return (
     <div data-creator-shell className="min-h-dvh bg-base text-copy-primary">
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-surface-border bg-surface/95 px-4 backdrop-blur md:hidden">
-        <BrandMark />
-        <div className="flex shrink-0 items-center gap-2">
-          <ThemeToggle />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button type="button" variant="outline" size="icon" className="size-10 border-surface-border bg-surface" aria-label="Open menu" title="Open menu">
-                <Menu aria-hidden="true" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="bg-surface text-copy-primary">
-              <SheetHeader className="border-b border-surface-border px-5 py-5">
-                <SheetTitle className="text-left">Navigation</SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-1 flex-col justify-between px-4 pb-5">
-                <div className="space-y-2 py-4">
-                  <BrandMark />
-                </div>
-                <SecondaryMenu />
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </header>
+      <WorkspaceMobileHeader
+        brandHref="/discover"
+        brandTitle="Eyetaye"
+        brandAriaLabel="Eyetaye"
+        sheetTitle="Creator menu"
+        menuAriaLabel="Open menu"
+        sheetContent={
+          <nav aria-label="Secondary navigation" className="space-y-1">
+            <SheetClose asChild>
+              <WorkspaceSidebarLink
+                href="/appeals"
+                label="Appeals"
+                icon={Scale}
+                active={pathname === "/appeals"}
+              />
+            </SheetClose>
+            <SheetClose asChild>
+              <WorkspaceSidebarLink
+                href="/support"
+                label="Support"
+                icon={CircleHelp}
+                active={pathname === "/support"}
+              />
+            </SheetClose>
+          </nav>
+        }
+        sheetFooter={
+          <SignOutButton className="h-11 w-full justify-start px-3 text-copy-muted hover:text-copy-primary" />
+        }
+      />
 
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-surface-border bg-surface px-3 py-6 md:flex", sidebarCollapsed ? "w-[4.5rem]" : "w-60")}>
-        <div className={cn("mb-4 flex", sidebarCollapsed ? "justify-center" : "justify-end")}>
-          <button type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid size-9 place-items-center rounded-lg text-copy-muted transition-colors hover:bg-subtle hover:text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-            <span className="relative grid size-5 place-items-center" aria-hidden="true">
-              <PanelLeft className="size-5" />
-              <ChevronLeft className={cn("absolute right-0 size-3 bg-surface transition-transform duration-150 ease-out motion-reduce:transition-none", sidebarCollapsed && "rotate-180")} />
-            </span>
-          </button>
-        </div>
-        <BrandMark compact={sidebarCollapsed} />
-        <p className={cn("mb-3 mt-6 overflow-hidden whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-copy-muted transition-[opacity,height] duration-200", sidebarCollapsed ? "h-0 opacity-0" : "h-4 opacity-100 px-3")}>
-          Creator workspace
-        </p>
-        <nav aria-label="Creator navigation" className="mt-6 space-y-1">
+      <WorkspaceSidebar
+        collapsed={collapsed}
+        onToggle={toggle}
+        brandHref="/discover"
+        brandTitle="Eyetaye"
+        brandSubtitle="Creator workspace"
+        brandAriaLabel="Eyetaye"
+        footer={
+          <>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+            </div>
+            <div
+              className={cn(
+                "space-y-1 border-t border-surface-border pt-3",
+                collapsed && "flex flex-col items-center",
+              )}
+            >
+              <WorkspaceSidebarLink
+                href="/appeals"
+                label="Appeals"
+                icon={Scale}
+                active={pathname === "/appeals"}
+                collapsed={collapsed}
+                compact
+              />
+              <WorkspaceSidebarLink
+                href="/support"
+                label="Support"
+                icon={CircleHelp}
+                active={pathname === "/support"}
+                collapsed={collapsed}
+                compact
+              />
+              <SignOutButton
+                iconOnly={collapsed}
+                className={cn(
+                  "h-10 w-full justify-start rounded-xl px-3 text-copy-muted transition-all duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]",
+                  collapsed && "w-11 justify-center px-0",
+                )}
+              />
+            </div>
+          </>
+        }
+      >
+        <nav aria-label="Creator navigation" className="space-y-1">
           <Suspense fallback={<CreatorLinksFallback />}>
-            <CreatorLinks collapsed={sidebarCollapsed} />
+            <CreatorLinks collapsed={collapsed} />
           </Suspense>
         </nav>
-        <div className="mt-auto space-y-4">
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-          </div>
-          <div className={cn("space-y-1 border-t border-surface-border pt-4", sidebarCollapsed && "flex flex-col items-center")}>
-            <Link href="/appeals" title={sidebarCollapsed ? "Appeals" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "mx-auto w-11 justify-center px-0")}>
-              <Scale className="size-4 shrink-0" aria-hidden="true" />
-              <span className={sidebarCollapsed ? "sr-only" : undefined}>Appeals</span>
-            </Link>
-            <Link href="/support" title={sidebarCollapsed ? "Support" : undefined} className={cn("flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold text-copy-secondary hover:bg-subtle hover:text-copy-primary", sidebarCollapsed && "mx-auto w-11 justify-center px-0")}>
-              <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
-              <span className={sidebarCollapsed ? "sr-only" : undefined}>Support</span>
-            </Link>
-            <SignOutButton iconOnly={sidebarCollapsed} className={cn("h-10 w-full justify-start px-3 text-copy-muted hover:text-copy-primary", sidebarCollapsed && "w-11 justify-center px-0")} />
-          </div>
-        </div>
-      </aside>
+      </WorkspaceSidebar>
 
-      <main className={cn("mx-auto min-h-[calc(100dvh-4rem)] max-w-6xl px-4 pb-24 pt-6 sm:px-6 md:min-h-dvh md:px-10 md:pb-10 md:pt-10", sidebarCollapsed ? "md:ml-[4.5rem]" : "md:ml-60")}>
+      <WorkspaceMain collapsed={collapsed} className="pb-24 md:pb-10">
         <TelegramConnectBanner />
         {children}
-      </main>
+      </WorkspaceMain>
 
-      <nav aria-label="Creator navigation" className="fixed inset-x-0 bottom-0 z-40 grid h-[4.5rem] grid-cols-4 border-t border-surface-border bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav
+        aria-label="Creator navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid h-[4.5rem] grid-cols-4 gap-1 border-t border-surface-border bg-surface/95 px-2 py-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
         <Suspense fallback={<CreatorLinksFallback mobile />}>
           <CreatorLinks mobile />
         </Suspense>
