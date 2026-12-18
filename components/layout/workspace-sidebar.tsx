@@ -124,15 +124,15 @@ export function WorkspaceSidebar({
         href={brandHref}
         aria-label={brandAriaLabel ?? brandTitle}
         className={cn(
-          "group flex min-w-0 items-center gap-3 rounded-xl py-1 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none",
-          collapsed && "justify-center",
+          "group flex min-w-0 items-center rounded-xl py-1 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none",
+          collapsed ? "justify-center gap-0" : "gap-3",
         )}
       >
         <EyetayeIcon className="size-10 shrink-0 transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
         <span
           className={cn(
             "min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-all duration-200 ease-out motion-reduce:transition-none",
-            collapsed ? "w-0 opacity-0" : "max-w-40 opacity-100",
+            collapsed ? "sr-only" : "max-w-40 opacity-100",
           )}
         >
           <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">
@@ -183,9 +183,10 @@ export function WorkspaceSidebarLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all duration-200 ease-out active:scale-[0.98] motion-reduce:transition-none",
-        compact ? "min-h-10" : "min-h-11",
-        collapsed && "mx-auto w-11 justify-center px-0",
+        "group relative flex items-center rounded-xl text-sm font-semibold transition-all duration-200 ease-out active:scale-[0.98] motion-reduce:transition-none",
+        collapsed
+          ? "mx-auto size-10 justify-center gap-0 px-0"
+          : cn("gap-3 px-3", compact ? "min-h-10" : "min-h-11"),
         active
           ? "bg-brand-dim text-brand shadow-[inset_0_0_0_1px_rgba(56,102,65,0.14)]"
           : "text-copy-secondary hover:bg-subtle/85 hover:text-copy-primary",
@@ -209,7 +210,7 @@ export function WorkspaceSidebarLink({
         className={cn(
           "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
           collapsed
-            ? "w-0 overflow-hidden opacity-0"
+            ? "sr-only"
             : "max-w-40 opacity-100 group-hover:translate-x-0.5",
         )}
       >

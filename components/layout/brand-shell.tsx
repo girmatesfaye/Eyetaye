@@ -95,8 +95,8 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
               onClick={logout}
               aria-label="Log out"
               className={cn(
-                "group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-copy-muted transition-all duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none",
-                collapsed && "w-11 justify-center px-0",
+                "group relative flex w-full items-center rounded-xl text-sm font-semibold text-copy-muted transition-all duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none",
+                collapsed ? "mx-auto size-10 justify-center gap-0 px-0" : "min-h-11 gap-3 px-3",
               )}
             >
               <LogOut
@@ -107,7 +107,7 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
                 className={cn(
                   "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
                   collapsed
-                    ? "w-0 overflow-hidden opacity-0"
+                    ? "sr-only"
                     : "opacity-100 group-hover:translate-x-0.5",
                 )}
               >

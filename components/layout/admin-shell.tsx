@@ -87,7 +87,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               iconOnly={collapsed}
               className={cn(
                 "h-11 w-full justify-start rounded-xl px-3 text-copy-muted transition-all duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]",
-                collapsed && "w-11 justify-center px-0",
+                collapsed && "mx-auto size-10 justify-center gap-0 px-0",
               )}
             />
           </>
