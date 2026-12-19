@@ -303,7 +303,7 @@ export function BrandOverviewDashboard({
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <section className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-surface-border bg-surface p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -696,7 +696,7 @@ export function BrandOverviewDashboard({
         )}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <section className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-surface-border bg-surface p-6">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-lg font-bold text-copy-primary">

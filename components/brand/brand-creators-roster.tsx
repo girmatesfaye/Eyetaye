@@ -153,7 +153,7 @@ export function BrandCreatorsRoster({
         aria-label="Filter and sort creators"
         className="flex flex-col gap-3 rounded-2xl border border-surface-border bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end"
       >
-        <div className="min-w-48 flex-1">
+        <div className="w-full min-w-0 sm:min-w-48 sm:flex-1">
           <label
             htmlFor="creators-campaign-filter"
             className="mb-1.5 block text-xs font-semibold text-copy-secondary"

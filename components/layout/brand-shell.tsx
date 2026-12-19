@@ -88,7 +88,7 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
   }
 
   return (
-    <div className="min-h-dvh bg-base text-copy-primary">
+    <div className="min-h-dvh overflow-x-clip bg-base text-copy-primary">
       <WorkspaceMobileActionHeader
         brandHref="/brand"
         brandTitle={brandName}

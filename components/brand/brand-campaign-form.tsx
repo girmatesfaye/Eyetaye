@@ -1201,7 +1201,7 @@ export function BrandCampaignForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
       {restoredDraftAt ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-brand-dim/40 px-4 py-3 text-sm">
           <p className="text-copy-primary">
@@ -1225,9 +1225,56 @@ export function BrandCampaignForm({
       {/* Visual Stepper */}
       <nav
         aria-label="Campaign builder steps"
-        className="rounded-2xl border border-surface-border bg-surface p-2"
+        className="min-w-0 rounded-2xl border border-surface-border bg-surface p-3 sm:p-2"
       >
-        <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0">
+        {/* Compact zero-overflow stepper on mobile */}
+        <div className="space-y-3 sm:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-copy-muted">
+                Step {step + 1} of {STEPS.length}
+              </p>
+              <p className="truncate text-sm font-bold text-copy-primary">
+                {STEPS[step].title}
+              </p>
+            </div>
+            <span className="shrink-0 truncate text-xs text-copy-secondary">
+              {STEPS[step].subtitle}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {STEPS.map((item) => {
+              const active = step === item.id;
+              const completed = step > item.id || (item.id < 3 && stepReady[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setStep(item.id)}
+                  aria-current={active ? "step" : undefined}
+                  aria-label={`Step ${item.id + 1}: ${item.title}`}
+                  className={cn(
+                    "flex h-9 items-center justify-center gap-1 rounded-xl font-mono text-xs font-bold transition-all active:scale-[0.98]",
+                    active
+                      ? "bg-brand text-on-brand shadow-sm"
+                      : completed
+                        ? "bg-brand-dim text-brand"
+                        : "bg-subtle text-copy-secondary",
+                  )}
+                >
+                  {completed && !active ? (
+                    <Check className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    item.id + 1
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Full 4-column stepper on tablet and desktop */}
+        <div className="hidden gap-2 sm:grid sm:grid-cols-4">
           {STEPS.map((item) => {
             const active = step === item.id;
             const completed = step > item.id || (item.id < 3 && stepReady[item.id]);
@@ -1238,7 +1285,7 @@ export function BrandCampaignForm({
                 onClick={() => setStep(item.id)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "flex min-w-[10.5rem] shrink-0 snap-start items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all active:scale-[0.98] sm:min-w-0 sm:px-4 sm:py-3",
+                  "flex min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-left transition-all active:scale-[0.98]",
                   active
                     ? "bg-brand text-on-brand shadow-sm"
                     : "text-copy-secondary hover:bg-subtle hover:text-copy-primary",
@@ -1309,8 +1356,8 @@ export function BrandCampaignForm({
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)] lg:items-start">
-        <div className="rounded-2xl border border-surface-border bg-surface p-4 sm:p-6">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)] lg:items-start">
+        <div className="min-w-0 rounded-2xl border border-surface-border bg-surface p-4 sm:p-6">
           {step === 0 ? (
             <div className="space-y-6">
               <div>
@@ -1389,7 +1436,7 @@ export function BrandCampaignForm({
               )}
 
               {/* Visual Format Cards */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {CAMPAIGN_TYPES.map((option) => {
                   const selected = form.type === option.value;
                   const Icon = option.icon;
@@ -1399,28 +1446,39 @@ export function BrandCampaignForm({
                       type="button"
                       onClick={() => setForm((prev) => ({ ...prev, type: option.value }))}
                       className={cn(
-                        "group relative flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all",
+                        "group relative flex min-w-0 flex-col items-start gap-2.5 rounded-2xl border p-3 text-left transition-all sm:flex-row sm:gap-3.5 sm:p-4",
                         selected
                           ? "border-brand bg-brand-dim shadow-sm"
                           : "border-surface-border bg-base hover:border-brand/40 hover:bg-subtle/60",
                       )}
                     >
-                      <span
-                        className={cn(
-                          "grid size-10 shrink-0 place-items-center rounded-xl transition-colors",
-                          selected
-                            ? "bg-brand text-on-brand"
-                            : "bg-subtle text-copy-primary group-hover:bg-brand-dim group-hover:text-brand",
+                      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                        <span
+                          className={cn(
+                            "grid size-9 shrink-0 place-items-center rounded-xl transition-colors sm:size-10",
+                            selected
+                              ? "bg-brand text-on-brand"
+                              : "bg-subtle text-copy-primary group-hover:bg-brand-dim group-hover:text-brand",
+                          )}
+                        >
+                          <Icon className="size-4 sm:size-5" aria-hidden="true" />
+                        </span>
+                        {selected && (
+                          <Check className="size-4 shrink-0 text-brand sm:hidden" aria-hidden="true" />
                         )}
-                      >
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0 flex-1">
+                      </div>
+                      <div className="min-w-0 w-full flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-bold text-copy-primary">{option.label}</p>
-                          {selected && <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />}
+                          <p className="truncate text-sm font-bold text-copy-primary sm:text-base">
+                            {option.label}
+                          </p>
+                          {selected && (
+                            <Check className="hidden size-4 shrink-0 text-brand sm:block" aria-hidden="true" />
+                          )}
                         </div>
-                        <p className="mt-0.5 text-xs leading-5 text-copy-secondary">{option.tagline}</p>
+                        <p className="mt-0.5 text-[11px] leading-4 text-copy-secondary sm:text-xs sm:leading-5">
+                          {option.tagline}
+                        </p>
                       </div>
                     </button>
                   );
@@ -1691,18 +1749,18 @@ export function BrandCampaignForm({
                 </section>
               ) : null}
               {/* Campaign overview is grouped into the same three review sections shown in the reference flow. */}
-              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
-                <header className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold text-copy-primary">Campaign details</h3>
+              <section className="min-w-0 space-y-5 rounded-2xl border border-surface-border bg-base p-4 sm:p-6">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-copy-primary sm:text-lg">Campaign details</h3>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setStep(0)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
                 </header>
-                <section className="flex items-center gap-4">
+                <section className="flex min-w-0 items-center gap-3 sm:gap-4">
                   {validCoverUrl ? <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={validCoverUrl} alt="Campaign cover" className="size-20 shrink-0 rounded-xl object-cover" />
-                  </> : <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-brand-dim text-brand"><SelectedTypeIcon className="size-9" aria-hidden="true" /></span>}
-                  <section className="min-w-0">
-                    <h4 className="truncate text-lg font-semibold text-copy-primary">{form.title || "Untitled campaign"}</h4>
+                    <img src={validCoverUrl} alt="Campaign cover" className="size-16 shrink-0 rounded-xl object-cover sm:size-20" />
+                  </> : <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-brand-dim text-brand sm:size-20"><SelectedTypeIcon className="size-8 sm:size-9" aria-hidden="true" /></span>}
+                  <section className="min-w-0 flex-1">
+                    <h4 className="break-words text-base font-semibold text-copy-primary sm:truncate sm:text-lg">{form.title || "Untitled campaign"}</h4>
                     <ul className="mt-2 flex flex-wrap gap-2 text-xs text-copy-secondary">
                       <li className="rounded-md bg-subtle px-2 py-1">{selectedTypeMeta.label}</li>
                       <li className="rounded-md bg-subtle px-2 py-1">Public</li>
@@ -1712,38 +1770,38 @@ export function BrandCampaignForm({
                 </section>
               </section>
 
-              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
-                <header className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold text-copy-primary">Pricing &amp; reach</h3>
+              <section className="min-w-0 space-y-5 rounded-2xl border border-surface-border bg-base p-4 sm:p-6">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-copy-primary sm:text-lg">Pricing &amp; reach</h3>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setStep(2)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
                 </header>
                 <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                  <section className="rounded-xl bg-subtle p-3">
+                  <section className="min-w-0 rounded-xl bg-subtle p-3">
                     <dt className="text-xs text-copy-muted">Total budget</dt>
-                    <dd className="mt-1 text-xl font-bold text-copy-primary">
+                    <dd className="mt-1 break-words text-lg font-bold tabular-nums text-copy-primary sm:text-xl">
                       {isUnfunded ? "0 ETB (Free)" : formatEtb(estimator.budgetSantim)}
                     </dd>
                     <dd className="text-xs text-copy-muted">
                       {isUnfunded ? "Partner Pass · Just for Love" : "Campaign funding"}
                     </dd>
                   </section>
-                  <section className="rounded-xl bg-subtle p-3">
+                  <section className="min-w-0 rounded-xl bg-subtle p-3">
                     <dt className="text-xs text-copy-muted">CPM</dt>
-                    <dd className="mt-1 text-xl font-bold text-copy-primary">
+                    <dd className="mt-1 break-words text-lg font-bold tabular-nums text-copy-primary sm:text-xl">
                       {isUnfunded ? "—" : estimator.cpmSantim ? formatEtb(estimator.cpmSantim) : "—"}
                     </dd>
                     <dd className="text-xs text-copy-muted">per 1K views</dd>
                   </section>
-                  <section className="rounded-xl bg-subtle p-3">
+                  <section className="min-w-0 rounded-xl bg-subtle p-3">
                     <dt className="text-xs text-copy-muted">Max per post</dt>
-                    <dd className="mt-1 text-xl font-bold text-copy-primary">
+                    <dd className="mt-1 break-words text-lg font-bold tabular-nums text-copy-primary sm:text-xl">
                       {isUnfunded ? "—" : form.capPerPostEtb ? formatEtb(parseEtbToSantim(form.capPerPostEtb) ?? 0) : "No cap"}
                     </dd>
                     <dd className="text-xs text-copy-muted">per video</dd>
                   </section>
-                  <section className="rounded-xl bg-subtle p-3">
+                  <section className="min-w-0 rounded-xl bg-subtle p-3">
                     <dt className="text-xs text-copy-muted">Expected views</dt>
-                    <dd className="mt-1 text-xl font-bold text-copy-primary">
+                    <dd className="mt-1 break-words text-lg font-bold tabular-nums text-copy-primary sm:text-xl">
                       {isUnfunded || estimatedViews === null ? "—" : `~${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(estimatedViews)}`}
                     </dd>
                     <dd className="text-xs text-copy-muted">estimated at this CPM</dd>
@@ -1765,26 +1823,26 @@ export function BrandCampaignForm({
                 </dl>
               </section>
 
-              <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
-                <header className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold text-copy-primary">Brief &amp; assets</h3>
+              <section className="min-w-0 space-y-5 rounded-2xl border border-surface-border bg-base p-4 sm:p-6">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-copy-primary sm:text-lg">Brief &amp; assets</h3>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setStep(0)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
                 </header>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-copy-secondary">{form.brief || "Your campaign brief appears here."}</p>
+                <p className="break-words whitespace-pre-wrap text-sm leading-6 text-copy-secondary">{form.brief || "Your campaign brief appears here."}</p>
                 <section className="grid gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
-                  <section className="rounded-xl bg-brand-dim/40 p-3">
+                  <section className="min-w-0 rounded-xl bg-brand-dim/40 p-3">
                     <h4 className="text-sm font-semibold text-copy-primary">Do</h4>
-                    {splitRuleLinesSafe(form.dosRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLinesSafe(form.dosRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No extra instructions</p>}
+                    {splitRuleLinesSafe(form.dosRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 break-words text-sm text-copy-secondary">{splitRuleLinesSafe(form.dosRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No extra instructions</p>}
                   </section>
-                  <section className="rounded-xl bg-state-error/10 p-3">
+                  <section className="min-w-0 rounded-xl bg-state-error/10 p-3">
                     <h4 className="text-sm font-semibold text-copy-primary">Don’t</h4>
-                    {splitRuleLinesSafe(form.dontsRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-copy-secondary">{splitRuleLinesSafe(form.dontsRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No restrictions added</p>}
+                    {splitRuleLinesSafe(form.dontsRules).length ? <ol className="mt-2 list-inside list-decimal space-y-1 break-words text-sm text-copy-secondary">{splitRuleLinesSafe(form.dontsRules).map((rule, index) => <li key={`${index}-${rule}`}>{rule}</li>)}</ol> : <p className="mt-2 text-sm text-copy-muted">No restrictions added</p>}
                   </section>
                 </section>
                 <section className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-sm">
-                  {form.assetsUrl ? <a href={form.assetsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Brand assets</a> : null}
-                  {form.exampleVideoUrl ? <a href={form.exampleVideoUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Example video</a> : null}
-                  {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">{reference.label}</a>)}
+                  {form.assetsUrl ? <a href={form.assetsUrl} target="_blank" rel="noreferrer" className="break-all font-medium text-brand underline">Brand assets</a> : null}
+                  {form.exampleVideoUrl ? <a href={form.exampleVideoUrl} target="_blank" rel="noreferrer" className="break-all font-medium text-brand underline">Example video</a> : null}
+                  {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="break-words font-medium text-brand underline">{reference.label}</a>)}
                   {form.requiresBioLink ? <p className="basis-full"><span className="text-copy-muted">Link in bio: </span><a href={form.bioLinkUrl} target="_blank" rel="noreferrer" className="break-all font-medium text-brand underline">{form.bioLinkUrl}</a></p> : null}
                 </section>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}><Pencil className="size-4" aria-hidden="true" />Edit creator rules</Button>
@@ -2352,7 +2410,7 @@ export function BrandCampaignForm({
                       }}
                       aria-invalid={Boolean(fieldErrors.endsAt)}
                       className={cn(
-                        "h-11 rounded-xl bg-base font-mono",
+                        "h-11 w-full min-w-0 max-w-full rounded-xl bg-base font-mono",
                         fieldErrors.endsAt && "border-error focus-visible:ring-error/30",
                       )}
                     />
@@ -2697,7 +2755,7 @@ export function BrandCampaignForm({
         </div>
 
         {/* Visual Live Card Preview + Budget Split */}
-        <aside className={cn("space-y-6 lg:sticky lg:top-6", step < 3 && !mobilePreviewOpen && "hidden lg:block")}>
+        <aside className={cn("min-w-0 space-y-6 lg:sticky lg:top-6", step < 3 && !mobilePreviewOpen && "hidden lg:block")}>
           {step < 3 ? (
             <>
               <header className="space-y-1">
@@ -2731,7 +2789,7 @@ export function BrandCampaignForm({
               </div>
             </div>
 
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 p-4 sm:p-6">
               <div>
                 <h3 className="line-clamp-2 text-base font-bold text-copy-primary">
                   {form.title.trim() || "Your campaign title"}
@@ -2822,33 +2880,33 @@ export function BrandCampaignForm({
                 </p>
               </section>
             ) : (
-            <section className="space-y-4 rounded-2xl border border-surface-border bg-surface p-5">
-              <header className="flex items-start justify-between gap-3">
-                <section>
+            <section className="min-w-0 space-y-4 rounded-2xl border border-surface-border bg-surface p-4 sm:p-5">
+              <header className="flex flex-wrap items-start justify-between gap-2">
+                <section className="min-w-0">
                   <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
                   <p className="mt-1 text-xs text-copy-muted">Pay with Brand Credit or per-campaign JamiDev checkout</p>
                 </section>
-                <p className="font-mono text-2xl font-bold tabular-nums text-copy-primary">{formatEtb(estimator.budgetSantim)}</p>
+                <p className="font-mono text-xl font-bold tabular-nums text-copy-primary sm:text-2xl">{formatEtb(estimator.budgetSantim)}</p>
               </header>
               <dl className="space-y-2 border-t border-border-subtle pt-3 text-sm">
-                <p className="flex items-center justify-between gap-3"><dt className="text-copy-muted">Available Brand Credit</dt><dd className="font-mono font-semibold">{formatEtb(walletBalanceSantim)}</dd></p>
+                <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Available Brand Credit</dt><dd className="font-mono font-semibold tabular-nums">{formatEtb(walletBalanceSantim)}</dd></p>
                 {useBrandCredit && walletBalanceSantim > 0 && estimator.budgetSantim > 0 ? (
                   <>
-                    <p className="flex items-center justify-between gap-3">
+                    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                       <dt className="text-copy-muted">Brand Credit applied</dt>
-                      <dd className="font-mono font-semibold text-brand">
+                      <dd className="font-mono font-semibold tabular-nums text-brand">
                         -{formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))}
                       </dd>
                     </p>
-                    <p className="flex items-center justify-between gap-3">
+                    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                       <dt className="text-copy-muted">Due via JamiDev</dt>
-                      <dd className="font-mono font-semibold">
+                      <dd className="font-mono font-semibold tabular-nums">
                         {formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))}
                       </dd>
                     </p>
                   </>
                 ) : (
-                  <p className="flex items-center justify-between gap-3"><dt className="text-copy-muted">Funding source</dt><dd className="font-semibold">JamiDev checkout</dd></p>
+                  <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Funding source</dt><dd className="font-semibold">JamiDev checkout</dd></p>
                 )}
               </dl>
               {useBrandCredit && walletBalanceSantim >= estimator.budgetSantim ? (

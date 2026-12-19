@@ -233,7 +233,7 @@ export function WorkspaceMain({
   return (
     <main
       className={cn(
-        "mx-auto min-h-[calc(100dvh-4rem)] max-w-6xl px-4 pb-10 pt-6 transition-[margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 md:min-h-dvh md:px-10 md:pt-10",
+        "mx-auto min-h-[calc(100dvh-4rem)] w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-10 pt-6 transition-[margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 md:min-h-dvh md:w-auto md:px-10 md:pt-10",
         collapsed ? "md:ml-[4.5rem]" : "md:ml-60",
         className,
       )}

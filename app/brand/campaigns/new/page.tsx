@@ -13,8 +13,8 @@ export default async function NewBrandCampaignPage() {
   const platformFeePercent = await getBrandServiceFeePercent();
 
   return (
-    <div className="space-y-6">
-      <header className="border-b border-surface-border pb-6">
+    <div className="min-w-0 space-y-6">
+      <header className="border-b border-surface-border pb-5 sm:pb-6">
         <Link
           href="/brand/campaigns"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-copy-secondary hover:text-copy-primary"
@@ -22,7 +22,7 @@ export default async function NewBrandCampaignPage() {
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to campaigns
         </Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-copy-primary">
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-copy-primary sm:text-3xl">
           Launch a campaign
         </h1>
         <p className="mt-1.5 text-sm text-copy-secondary">

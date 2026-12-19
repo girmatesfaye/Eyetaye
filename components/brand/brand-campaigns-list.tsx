@@ -82,7 +82,7 @@ export function BrandCampaignsList({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-xl border border-surface-border bg-subtle/50 p-1 sm:flex-wrap sm:overflow-visible">
+        <div className="flex min-w-0 max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-xl border border-surface-border bg-subtle/50 p-1 sm:flex-wrap sm:overflow-visible">
           {FILTERS.map((item) => {
             const count = campaigns.filter((c) => matchesFilter(c.stage, item.key)).length;
             const active = filter === item.key;
