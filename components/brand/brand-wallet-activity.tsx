@@ -42,9 +42,6 @@ export function BrandWalletActivity({
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-brand">Wallet history</p>
           <h2 className="mt-1 text-xl font-bold tracking-tight text-copy-primary">Credit activity</h2>
-          <p className="mt-1 text-sm text-copy-secondary">
-            Follow every Brand Credit return and campaign funding deduction.
-          </p>
         </div>
         <span className="rounded-full bg-subtle px-3 py-1 font-mono text-xs font-semibold tabular-nums text-copy-muted">
           {transactions.length} {transactions.length === 1 ? "entry" : "entries"}

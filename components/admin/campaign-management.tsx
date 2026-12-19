@@ -491,7 +491,6 @@ export function CampaignManagement({
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-5">
           <div>
             <h1 className="text-2xl font-bold">Campaigns</h1>
-            <p className="mt-1 text-sm text-copy-secondary">Review submissions, verify funding, and manage live campaigns.</p>
           </div>
           {brands.length > 0 ? (
             <Button asChild>

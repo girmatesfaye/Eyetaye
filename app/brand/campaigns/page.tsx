@@ -39,9 +39,6 @@ export default async function BrandCampaignsPage() {
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
             Manage campaigns
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-copy-secondary">
-            Create drafts, submit for review, fund with Brand Credit or JamiDev checkout, and monitor performance.
-          </p>
         </div>
       </header>
 

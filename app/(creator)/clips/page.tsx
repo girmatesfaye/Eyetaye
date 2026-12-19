@@ -160,7 +160,6 @@ async function ClipsContent({
     <div className="space-y-6 pb-10">
       <CreatorWorkspacePageHeader
         title="My clips"
-        description="Track your submissions, verified views, and earnings."
         action={(
           <Link href="/discover" className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-surface-border px-3 text-sm font-semibold text-copy-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:self-auto">
             Find a campaign <ArrowUpRight className="size-4" aria-hidden="true" />

@@ -109,9 +109,6 @@ export function BrandPartnerPassCard({
               Community Partner Pass
             </h2>
           </div>
-          <p className="text-sm text-copy-secondary">
-            Redeem a Partner Pass code to launch free, community (&ldquo;Just for Love&rdquo;) campaigns without a prepaid ETB budget.
-          </p>
         </div>
 
         <span

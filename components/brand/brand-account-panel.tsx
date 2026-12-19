@@ -128,9 +128,6 @@ export function BrandAccountPanel({
 
       <section className="rounded-2xl border border-surface-border bg-surface p-6">
         <h2 className="text-lg font-bold text-copy-primary">Workspace settings</h2>
-        <p className="mt-1 text-sm text-copy-secondary">
-          Update the brand profile shown to creators on your campaigns.
-        </p>
 
         <form onSubmit={(e) => void handleSave(e)} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

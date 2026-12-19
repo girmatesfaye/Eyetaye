@@ -82,10 +82,6 @@ export default async function AdminBrandsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-copy-primary">Brands & Partner Pass</h1>
-        <p className="mt-1 text-sm text-copy-secondary">
-          Grant Community (Unfunded) campaign credits to trusted brands and manage invite-only
-          Partner Pass codes and magic links.
-        </p>
       </div>
       <BrandsPartnerPass initialBrands={initialBrands} initialCodes={initialCodes} />
     </div>

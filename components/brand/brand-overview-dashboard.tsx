@@ -196,9 +196,6 @@ export function BrandOverviewDashboard({
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
             {brandName}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-copy-secondary">
-            Live analytics across your campaigns: verified creator views, platform reach, and ETB budget utilization.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -464,9 +461,6 @@ export function BrandOverviewDashboard({
         <div className="rounded-2xl border border-surface-border bg-surface p-6 flex flex-col justify-between">
           <div>
             <h2 className="text-lg font-bold text-copy-primary">Platform Reach</h2>
-            <p className="mt-0.5 text-xs text-copy-muted">
-              Approved &amp; settled views by social platform
-            </p>
             <div className="mt-5 space-y-4">
               {normalizedPlatforms.rows.map((row) => {
                 const widthPct =
@@ -515,9 +509,6 @@ export function BrandOverviewDashboard({
             <h2 className="text-lg font-bold text-copy-primary">
               Campaign Performance Comparison
             </h2>
-            <p className="mt-0.5 text-xs text-copy-muted">
-              Select any campaign bar to inspect verified views, spend, and deposit coverage
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

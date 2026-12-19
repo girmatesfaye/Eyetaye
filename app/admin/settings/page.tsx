@@ -53,11 +53,6 @@ export default async function AdminSettingsPage() {
         <h1 className="text-2xl font-bold text-copy-primary">
           System Settings
         </h1>
-        <p className="mt-1 text-sm text-copy-secondary">
-          Manage runtime feature toggles and brand service fee rates without
-          redeploying. Previously locked campaigns, in-flight payments, and
-          ledger entries continue processing under their original terms.
-        </p>
       </div>
       <SystemSettingsView initialSettings={initialSettings} />
     </div>

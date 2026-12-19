@@ -34,9 +34,6 @@ export default async function BrandWalletPage() {
         <section>
           <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">Brand workspace</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">Wallet</h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-copy-secondary">
-            Unspent budget from closed campaigns is credited here automatically. Apply your Brand Credit to any new campaign.
-          </p>
         </section>
         <Link
           href="/brand/campaigns/new"

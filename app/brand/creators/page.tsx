@@ -20,9 +20,6 @@ export default async function BrandCreatorsPage() {
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
           Creators
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-copy-secondary">
-          Creators who have submitted clips to your brand&apos;s campaigns, along with their verified participation and view performance.
-        </p>
       </header>
 
       <BrandCreatorsRoster initialData={initialData} />

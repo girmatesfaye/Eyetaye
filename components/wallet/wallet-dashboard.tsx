@@ -33,10 +33,7 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
   if (!snapshot) {
     return (
       <section className="space-y-6">
-        <CreatorWorkspacePageHeader
-          title="Wallet"
-          description="Track settled clip earnings and campaign settlement history."
-        />
+        <CreatorWorkspacePageHeader title="Wallet" />
         <section className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-6 text-center">
           <WalletCards className="mx-auto h-8 w-8 text-copy-muted" aria-hidden="true" />
           <p className="text-sm text-copy-secondary">
@@ -70,7 +67,6 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
     <div className="space-y-6">
       <CreatorWorkspacePageHeader
         title="Wallet"
-        description="Track settled clip earnings and campaign settlement history."
         action={(
           <Button
             type="button"

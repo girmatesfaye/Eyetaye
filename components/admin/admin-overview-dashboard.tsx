@@ -155,9 +155,6 @@ export function AdminOverviewDashboard({ data }: { data: AdminOverviewData }) {
           <h1 className="text-3xl font-bold tracking-tight text-copy-primary">
             Operations Overview
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-copy-secondary">
-            Real-time queue pressure, daily clip throughput, and ETB ledger movement across Eyetaye.
-          </p>
         </div>
 
         <div className="flex items-center gap-5 rounded-2xl border border-surface-border bg-surface px-5 py-4">

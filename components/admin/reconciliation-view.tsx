@@ -404,9 +404,6 @@ export function ReconciliationView() {
                 <h2 className="text-sm font-semibold text-copy-primary">
                   Totals by Ledger Entry Type
                 </h2>
-                <p className="text-xs text-copy-muted">
-                  Click any row to filter the recent ledger entries below.
-                </p>
               </div>
               <Button
                 type="button"
