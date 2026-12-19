@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowDownLeft, RefreshCw, WalletCards } from "lucide-react";
+import { ArrowDownLeft, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreatorWorkspacePageHeader } from "@/components/layout/creator-workspace-page-header";
 import type { CreatorWalletSnapshot, WalletLedgerItem } from "@/lib/ledger/wallet";
@@ -27,8 +26,7 @@ function ledgerTitle(entry: WalletLedgerItem): string {
 }
 
 export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
-  const [snapshot, setSnapshot] = useState<CreatorWalletSnapshot | null>(initialSnapshot);
-  const [refreshing, setRefreshing] = useState(false);
+  const snapshot = initialSnapshot;
 
   if (!snapshot) {
     return (
@@ -49,41 +47,9 @@ export function WalletDashboard({ initialSnapshot }: WalletDashboardProps) {
 
   const { balances, estimatedPendingSantim, activeApprovedClipsCount, ledgerEntries } = snapshot;
 
-  async function refreshWallet() {
-    setRefreshing(true);
-    try {
-      const response = await fetch("/api/wallet", { cache: "no-store" });
-      if (!response.ok) return;
-      const next = (await response.json()) as CreatorWalletSnapshot;
-      setSnapshot(next);
-    } catch {
-      // Ignore transient network errors on manual refresh.
-    } finally {
-      setRefreshing(false);
-    }
-  }
-
   return (
     <div className="space-y-6">
-      <CreatorWorkspacePageHeader
-        title="Wallet"
-        action={(
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start rounded-xl sm:self-auto"
-            disabled={refreshing}
-            onClick={refreshWallet}
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            Refresh
-          </Button>
-        )}
-      />
+      <CreatorWorkspacePageHeader title="Wallet" />
 
       {/* Primary Settled Balance + Estimated Pending Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">

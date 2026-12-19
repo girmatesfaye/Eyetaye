@@ -2641,9 +2641,13 @@ export function BrandCampaignForm({
             </div>
           ) : null}
 
-          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border-subtle pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className={cn("grid gap-2 sm:flex sm:items-center", step > 0 ? "grid-cols-2" : "grid-cols-1")}>
-              <Button asChild variant="outline" className="min-h-11 w-full rounded-xl sm:w-auto">
+          <div className="mt-8 flex items-center justify-between gap-2 border-t border-border-subtle pt-5">
+            <div className="flex items-center gap-2">
+              <Button
+                asChild
+                variant="outline"
+                className="size-11 shrink-0 rounded-xl p-0 sm:h-11 sm:w-auto sm:px-4"
+              >
                 <Link
                   href={
                     isAdminMode
@@ -2652,8 +2656,11 @@ export function BrandCampaignForm({
                         ? `/brand/campaigns/${form.id}`
                         : "/brand/campaigns"
                   }
+                  aria-label="Cancel"
+                  title="Cancel"
                 >
-                  Cancel
+                  <X className="size-4 sm:hidden" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">Cancel</span>
                 </Link>
               </Button>
               {step > 0 ? (
@@ -2661,34 +2668,40 @@ export function BrandCampaignForm({
                   type="button"
                   variant="outline"
                   onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2 | 3)}
-                  className="min-h-11 w-full rounded-xl sm:w-auto"
+                  aria-label="Back"
+                  title="Back"
+                  className="size-11 shrink-0 rounded-xl p-0 sm:h-11 sm:w-auto sm:px-4"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
-                  Back
+                  <span className="sr-only sm:not-sr-only">Back</span>
                 </Button>
               ) : null}
             </div>
 
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2">
               {!isAdminMode && (
                 <Button
                   type="submit"
                   variant="outline"
                   disabled={busyAction !== null}
-                  className="min-h-11 w-full rounded-xl sm:w-auto"
+                  aria-label="Save draft"
+                  title="Save draft"
+                  className="size-11 shrink-0 rounded-xl p-0 sm:h-11 sm:w-auto sm:px-4"
                 >
                   {busyAction === "draft" ? (
                     <Loading size="sm" aria-hidden="true" />
                   ) : (
                     <Save className="size-4" aria-hidden="true" />
                   )}
-                  Save draft
+                  <span className="sr-only sm:not-sr-only">Save draft</span>
                 </Button>
               )}
 
               {step < 3 ? (
                 <Button
                   type="button"
+                  aria-label="Continue"
+                  title="Continue"
                   onClick={() => {
                     try {
                       if (step === 0) {
@@ -2722,9 +2735,9 @@ export function BrandCampaignForm({
                       toast.error(err instanceof Error ? err.message : "Check required fields before continuing.");
                     }
                   }}
-                  className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
+                  className="size-11 shrink-0 rounded-xl bg-brand p-0 text-on-brand hover:bg-brand-hover sm:h-11 sm:w-auto sm:px-4"
                 >
-                  Continue
+                  <span className="sr-only sm:not-sr-only">Continue</span>
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </Button>
               ) : (
@@ -2732,22 +2745,46 @@ export function BrandCampaignForm({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void saveCampaign(true)}
-                  className="min-h-11 w-full rounded-xl bg-brand text-on-brand hover:bg-brand-hover sm:w-auto"
+                  aria-label={
+                    isUnfunded
+                      ? "Submit for review"
+                      : mode === "create" && !isAdminMode
+                        ? useBrandCredit && walletBalanceSantim >= estimator.budgetSantim
+                          ? submitLabel
+                          : useBrandCredit && walletBalanceSantim > 0
+                            ? "Apply credit & pay remainder"
+                            : "Pay & submit for review"
+                        : submitLabel
+                  }
+                  title={
+                    isUnfunded
+                      ? "Submit for review"
+                      : mode === "create" && !isAdminMode
+                        ? useBrandCredit && walletBalanceSantim >= estimator.budgetSantim
+                          ? submitLabel
+                          : useBrandCredit && walletBalanceSantim > 0
+                            ? "Apply credit & pay remainder"
+                            : "Pay & submit for review"
+                        : submitLabel
+                  }
+                  className="size-11 shrink-0 rounded-xl bg-brand p-0 text-on-brand hover:bg-brand-hover sm:h-11 sm:w-auto sm:px-4"
                 >
                   {busyAction === "submit" ? (
                     <Loading size="sm" aria-hidden="true" />
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}
-                  {isUnfunded
-                    ? "Submit for review"
-                    : mode === "create" && !isAdminMode
-                      ? useBrandCredit && walletBalanceSantim >= estimator.budgetSantim
-                        ? submitLabel
-                        : useBrandCredit && walletBalanceSantim > 0
-                          ? "Apply credit & pay remainder"
-                          : "Pay & submit for review"
-                      : submitLabel}
+                  <span className="sr-only sm:not-sr-only">
+                    {isUnfunded
+                      ? "Submit for review"
+                      : mode === "create" && !isAdminMode
+                        ? useBrandCredit && walletBalanceSantim >= estimator.budgetSantim
+                          ? submitLabel
+                          : useBrandCredit && walletBalanceSantim > 0
+                            ? "Apply credit & pay remainder"
+                            : "Pay & submit for review"
+                        : submitLabel}
+                  </span>
                 </Button>
               )}
             </div>

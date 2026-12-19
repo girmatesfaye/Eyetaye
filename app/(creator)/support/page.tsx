@@ -1,6 +1,7 @@
 // Creator support center page with FAQ, settlement rules, OAuth linking help, and Telegram support links.
 import Link from "next/link";
 import { HelpCircle, Link2, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import { CreatorWorkspacePageHeader } from "@/components/layout/creator-workspace-page-header";
 
 const faqs = [
   {
@@ -38,15 +39,7 @@ export default function SupportPage() {
 
   return (
     <div className="space-y-8">
-      <header className="border-b border-surface-border pb-6">
-        <p className="text-sm font-semibold text-brand">Help Center</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-copy-primary">
-          Creator Support
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-copy-secondary">
-          Answers on campaign settlement, OAuth social account linking, clip moderation, and how to reach the Eyetaye team.
-        </p>
-      </header>
+      <CreatorWorkspacePageHeader title="Support" />
 
       <section aria-label="Campaign settlement rules" className="rounded-2xl border border-surface-border bg-surface p-6">
         <div className="flex items-center gap-3">

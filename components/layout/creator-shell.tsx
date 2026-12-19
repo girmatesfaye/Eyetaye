@@ -25,12 +25,19 @@ import {
 } from "@/components/layout/workspace-sidebar";
 import { cn } from "@/lib/utils";
 
-const creatorLinks = [
+const creatorPrimaryLinks = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/clips", label: "My Clips", icon: Video },
   { href: "/wallet", label: "Wallet", icon: WalletCards },
   { href: "/profile", label: "Profile", icon: UserRound },
 ] as const;
+
+const creatorSecondaryLinks = [
+  { href: "/appeals", label: "Appeals", icon: Scale },
+  { href: "/support", label: "Support", icon: CircleHelp },
+] as const;
+
+const creatorSidebarLinks = [...creatorPrimaryLinks, ...creatorSecondaryLinks] as const;
 
 function CreatorLinks({
   mobile = false,
@@ -42,7 +49,7 @@ function CreatorLinks({
   const pathname = usePathname();
 
   if (mobile) {
-    return creatorLinks.map(({ href, label, icon }) => {
+    return creatorPrimaryLinks.map(({ href, label, icon }) => {
       const active = pathname === href || pathname.startsWith(`${href}/`);
       return (
         <WorkspaceBottomNavLink
@@ -56,7 +63,7 @@ function CreatorLinks({
     });
   }
 
-  return creatorLinks.map(({ href, label, icon }) => {
+  return creatorSidebarLinks.map(({ href, label, icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <WorkspaceSidebarLink
@@ -72,9 +79,10 @@ function CreatorLinks({
 }
 
 function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
+  const items = mobile ? creatorPrimaryLinks : creatorSidebarLinks;
   return (
     <div aria-hidden="true" className={mobile ? "grid h-full grid-cols-4 gap-1" : "space-y-1"}>
-      {creatorLinks.map(({ label }) => (
+      {items.map(({ label }) => (
         <span
           key={label}
           className={mobile ? "mx-1 h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"}
@@ -83,11 +91,6 @@ function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
     </div>
   );
 }
-
-const creatorSecondaryLinks = [
-  { href: "/appeals", label: "Appeals", icon: Scale },
-  { href: "/support", label: "Support", icon: CircleHelp },
-] as const;
 
 function CreatorSecondaryLinks({
   mobile = false,
@@ -105,7 +108,7 @@ function CreatorSecondaryLinks({
           href={href}
           label={label}
           icon={icon}
-          active={pathname === href}
+          active={pathname === href || pathname.startsWith(`${href}/`)}
         />
       </SheetClose>
     ));
@@ -117,9 +120,8 @@ function CreatorSecondaryLinks({
       href={href}
       label={label}
       icon={icon}
-      active={pathname === href}
+      active={pathname === href || pathname.startsWith(`${href}/`)}
       collapsed={collapsed}
-      compact
     />
   ));
 }
@@ -171,13 +173,10 @@ export function CreatorShell({ children }: { children: ReactNode }) {
             </div>
             <div
               className={cn(
-                "space-y-1 border-t border-surface-border pt-3",
+                "border-t border-surface-border pt-3",
                 collapsed && "flex flex-col items-center",
               )}
             >
-              <Suspense fallback={<CreatorSecondaryLinksFallback />}>
-                <CreatorSecondaryLinks collapsed={collapsed} />
-              </Suspense>
               <SignOutButton
                 iconOnly={collapsed}
                 className={cn(

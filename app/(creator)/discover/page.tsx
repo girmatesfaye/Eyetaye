@@ -122,7 +122,7 @@ async function DiscoverContent({
               <CircleHelp className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">How it works</span>
             </summary>
-            <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg">
+            <div className="fixed inset-x-4 z-30 mt-2 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:z-20 sm:w-72">
               <p className="text-sm font-bold text-copy-primary">Post. Get verified. Earn.</p>
               <p className="mt-2 text-sm leading-6 text-copy-secondary">Choose a live campaign, publish on your linked social account, and submit your post for review. Views are verified through platform APIs.</p>
             </div>
@@ -164,7 +164,8 @@ async function DiscoverContent({
           </nav>
 
           <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap xl:flex-1">
-          <nav aria-label="Search by platform" className="flex w-fit shrink-0 items-center gap-1 rounded-xl border border-surface-border bg-surface p-1">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0">
+          <nav aria-label="Search by platform" className="flex w-fit shrink-0 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:gap-1 sm:p-1">
             {platformFilters.map(({ value, label }) => {
               const active = filters.platform === value;
               return (
@@ -174,7 +175,7 @@ async function DiscoverContent({
                   aria-label={label}
                   aria-current={active ? "page" : undefined}
                   title={label}
-                  className={`grid size-9 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  className={`grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:size-9 ${
                     active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
                   }`}
                 >
@@ -183,7 +184,7 @@ async function DiscoverContent({
               );
             })}
           </nav>
-          <nav aria-label="Compensation filter" className="flex w-fit shrink-0 items-center gap-1 rounded-xl border border-surface-border bg-surface p-1">
+          <nav aria-label="Compensation filter" className="grid min-w-0 flex-1 grid-cols-3 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:flex sm:w-fit sm:flex-none sm:gap-1 sm:p-1">
             {compensationFilters.map(({ value, label }) => {
               const active = filters.compensation === value;
               return (
@@ -191,16 +192,24 @@ async function DiscoverContent({
                   key={value}
                   href={filterHref(filters.type, filters.platform, filters.language, filters.category, query, value)}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-9 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  className={`inline-flex h-8 min-w-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-9 sm:px-2.5 sm:text-xs ${
                     active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
                   }`}
                 >
-                  {label}
+                  {value === "free" ? (
+                    <>
+                      <span className="truncate sm:hidden">Free</span>
+                      <span className="hidden sm:inline">{label}</span>
+                    </>
+                  ) : (
+                    <span className="truncate">{label}</span>
+                  )}
                 </Link>
               );
             })}
           </nav>
-          <div className="flex min-w-[14rem] flex-1 items-center gap-2">
+          </div>
+          <div className="flex w-full min-w-0 flex-1 items-center gap-2 sm:w-auto sm:min-w-[14rem]">
           <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
             {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
             {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}

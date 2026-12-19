@@ -116,34 +116,34 @@ export function BrandCreatorsRoster({
     <div className="space-y-6">
       <section
         aria-label="Creator roster summary"
-        className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-surface-border bg-border-subtle sm:grid-cols-3"
+        className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-surface-border bg-border-subtle"
       >
-        <div className="bg-surface p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
-            <span>Unique creators</span>
-            <Users className="size-3.5 text-brand" aria-hidden="true" />
+        <div className="min-w-0 bg-surface p-3 sm:p-5">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-medium uppercase tracking-wider text-copy-muted sm:text-[11px]">
+            <span className="truncate">Creators</span>
+            <Users className="hidden size-3.5 shrink-0 text-brand sm:block" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+          <p className="mt-1.5 truncate font-mono text-lg font-bold tracking-tight tabular-nums text-copy-primary sm:mt-2 sm:text-2xl">
             {formatNumber(data.summary.uniqueCreators)}
           </p>
         </div>
 
-        <div className="bg-surface p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
-            <span>Total submissions</span>
-            <Film className="size-3.5 text-brand" aria-hidden="true" />
+        <div className="min-w-0 bg-surface p-3 sm:p-5">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-medium uppercase tracking-wider text-copy-muted sm:text-[11px]">
+            <span className="truncate">Submissions</span>
+            <Film className="hidden size-3.5 shrink-0 text-brand sm:block" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+          <p className="mt-1.5 truncate font-mono text-lg font-bold tracking-tight tabular-nums text-copy-primary sm:mt-2 sm:text-2xl">
             {formatNumber(data.summary.totalSubmissions)}
           </p>
         </div>
 
-        <div className="bg-surface p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-copy-muted">
-            <span>Verified views</span>
-            <Eye className="size-3.5 text-brand" aria-hidden="true" />
+        <div className="min-w-0 bg-surface p-3 sm:p-5">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-medium uppercase tracking-wider text-copy-muted sm:text-[11px]">
+            <span className="truncate">Views</span>
+            <Eye className="hidden size-3.5 shrink-0 text-brand sm:block" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-copy-primary">
+          <p className="mt-1.5 truncate font-mono text-lg font-bold tracking-tight tabular-nums text-copy-primary sm:mt-2 sm:text-2xl">
             {formatNumber(data.summary.verifiedViews)}
           </p>
         </div>
@@ -151,12 +151,12 @@ export function BrandCreatorsRoster({
 
       <section
         aria-label="Filter and sort creators"
-        className="flex flex-col gap-3 rounded-2xl border border-surface-border bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end"
+        className="grid grid-cols-3 gap-2 rounded-2xl border border-surface-border bg-surface p-3 sm:flex sm:flex-wrap sm:items-end sm:gap-3 sm:p-4"
       >
-        <div className="w-full min-w-0 sm:min-w-48 sm:flex-1">
+        <div className="min-w-0 sm:min-w-48 sm:flex-1">
           <label
             htmlFor="creators-campaign-filter"
-            className="mb-1.5 block text-xs font-semibold text-copy-secondary"
+            className="mb-1 block truncate text-[11px] font-semibold text-copy-secondary sm:mb-1.5 sm:text-xs"
           >
             Campaign
           </label>
@@ -167,8 +167,8 @@ export function BrandCreatorsRoster({
               setPage(1);
             }}
           >
-            <SelectTrigger id="creators-campaign-filter">
-              <SelectValue placeholder="All campaigns" />
+            <SelectTrigger id="creators-campaign-filter" className="h-9 px-2 text-xs sm:h-10 sm:px-3 sm:text-sm [&>span]:truncate">
+              <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__all__">All campaigns</SelectItem>
@@ -181,10 +181,10 @@ export function BrandCreatorsRoster({
           </Select>
         </div>
 
-        <div className="w-full sm:w-44">
+        <div className="min-w-0 sm:w-44">
           <label
             htmlFor="creators-platform-filter"
-            className="mb-1.5 block text-xs font-semibold text-copy-secondary"
+            className="mb-1 block truncate text-[11px] font-semibold text-copy-secondary sm:mb-1.5 sm:text-xs"
           >
             Platform
           </label>
@@ -195,8 +195,8 @@ export function BrandCreatorsRoster({
               setPage(1);
             }}
           >
-            <SelectTrigger id="creators-platform-filter">
-              <SelectValue placeholder="All platforms" />
+            <SelectTrigger id="creators-platform-filter" className="h-9 px-2 text-xs sm:h-10 sm:px-3 sm:text-sm [&>span]:truncate">
+              <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__all__">All platforms</SelectItem>
@@ -207,10 +207,10 @@ export function BrandCreatorsRoster({
           </Select>
         </div>
 
-        <div className="w-full sm:w-52">
+        <div className="min-w-0 sm:w-52">
           <label
             htmlFor="creators-sort-select"
-            className="mb-1.5 block text-xs font-semibold text-copy-secondary"
+            className="mb-1 block truncate text-[11px] font-semibold text-copy-secondary sm:mb-1.5 sm:text-xs"
           >
             Sort by
           </label>
@@ -221,7 +221,7 @@ export function BrandCreatorsRoster({
               setPage(1);
             }}
           >
-            <SelectTrigger id="creators-sort-select">
+            <SelectTrigger id="creators-sort-select" className="h-9 px-2 text-xs sm:h-10 sm:px-3 sm:text-sm [&>span]:truncate">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -236,9 +236,9 @@ export function BrandCreatorsRoster({
             type="button"
             variant="outline"
             onClick={resetFilters}
-            className="h-10 rounded-xl"
+            className="col-span-3 h-9 rounded-xl text-xs sm:col-span-1 sm:h-10 sm:text-sm"
           >
-            <RotateCcw className="size-4" aria-hidden="true" />
+            <RotateCcw className="size-3.5 sm:size-4" aria-hidden="true" />
             Reset
           </Button>
         )}

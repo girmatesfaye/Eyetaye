@@ -299,25 +299,26 @@ export function ProfileSettings({
                 : "Manage your linked social channels, alerts, and campaign matching."}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex items-center gap-2 sm:flex-wrap sm:gap-3">
               {portfolioHandle && (
                 <Link
                   href={`/u/${encodeURIComponent(portfolioHandle)}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#0F3D3E] transition-opacity hover:opacity-90"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 text-xs font-bold text-[#0F3D3E] transition-opacity hover:opacity-90 sm:h-10 sm:gap-1.5 sm:px-4"
                 >
-                  Public portfolio
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  <span className="sm:hidden">Portfolio</span>
+                  <span className="hidden sm:inline">Public portfolio</span>
+                  <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </Link>
               )}
               <Link
                 href="/clips"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-semibold text-on-brand transition-colors hover:bg-white/20"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-semibold text-on-brand transition-colors hover:bg-white/20 sm:h-10 sm:px-4"
               >
                 My Clips
               </Link>
               <Link
                 href="/wallet"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-semibold text-on-brand transition-colors hover:bg-white/20"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-semibold text-on-brand transition-colors hover:bg-white/20 sm:h-10 sm:px-4"
               >
                 Wallet
               </Link>
@@ -383,13 +384,13 @@ export function ProfileSettings({
         </p>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <form onSubmit={saveProfile} className="space-y-6">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <form onSubmit={saveProfile} className="min-w-0 space-y-6">
           {/* Connected Social Accounts */}
           <section
             id="social-accounts"
             aria-labelledby="accounts-heading"
-            className="rounded-2xl border border-border-subtle bg-surface p-6"
+            className="min-w-0 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -402,7 +403,7 @@ export function ProfileSettings({
               </span>
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-4">
               {(["TIKTOK", "INSTAGRAM", "YOUTUBE"] as const).map((platform) => {
                 const platformAccounts = profile.socialAccounts.filter((item) => item.platform === platform);
                 const activePlatformAccounts = platformAccounts.filter((item) => item.isActive);
@@ -414,30 +415,44 @@ export function ProfileSettings({
                   <article
                     key={platform}
                     className={cn(
-                      "flex flex-col justify-between rounded-2xl border p-4 transition-colors",
+                      "flex min-w-0 flex-col justify-between rounded-2xl border p-2.5 text-center transition-colors sm:p-4 sm:text-left",
                       activePlatformAccounts.length > 0
                         ? "border-brand/40 bg-base"
                         : "border-border-subtle bg-base",
                     )}
                   >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold", meta.badgeClass)}>
+                    <div className="min-w-0">
+                      <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                        <span
+                          title={meta.name}
+                          className={cn(
+                            "inline-flex size-9 items-center justify-center rounded-xl text-xs font-bold sm:size-auto sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1",
+                            meta.badgeClass,
+                          )}
+                        >
                           <PlatformIcon platform={platform} />
+                          <span className="hidden sm:inline">{meta.name}</span>
+                        </span>
+                        <span className="truncate text-[11px] font-bold text-copy-primary sm:hidden">
                           {meta.name}
                         </span>
                         {activePlatformAccounts.length > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
-                            <Check className="size-3" aria-hidden="true" />
-                            {activePlatformAccounts.length > 1 ? `${activePlatformAccounts.length} Active` : "Active"}
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-success/15 px-1.5 py-0.5 text-[10px] font-semibold text-success sm:gap-1 sm:px-2 sm:text-[11px]">
+                            <Check className="size-2.5 sm:size-3" aria-hidden="true" />
+                            <span className="hidden sm:inline">
+                              {activePlatformAccounts.length > 1 ? `${activePlatformAccounts.length} Active` : "Active"}
+                            </span>
+                            <span className="sm:hidden">
+                              {activePlatformAccounts.length > 1 ? activePlatformAccounts.length : "On"}
+                            </span>
                           </span>
                         )}
                       </div>
                       {visibleAccounts.length > 0 ? (
-                        <ul className="mt-3 space-y-1.5">
+                        <ul className="mt-2 space-y-1 sm:mt-3 sm:space-y-1.5">
                           {visibleAccounts.map((acc) => (
-                            <li key={acc.id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="truncate font-semibold text-copy-primary">
+                            <li key={acc.id} className="flex flex-col items-center justify-between gap-0.5 text-[11px] sm:flex-row sm:gap-2 sm:text-xs">
+                              <span className="max-w-full truncate font-semibold text-copy-primary">
                                 {acc.isActive ? acc.handle : `${acc.handle} (Reconnect)`}
                               </span>
                               <button
@@ -446,32 +461,32 @@ export function ProfileSettings({
                                 disabled={socialUnlinking === acc.id}
                                 className="shrink-0 font-semibold text-error hover:underline disabled:opacity-50"
                               >
-                                {socialUnlinking === acc.id ? "Removing..." : "Unlink"}
+                                {socialUnlinking === acc.id ? "…" : "Unlink"}
                               </button>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-3 truncate text-sm font-semibold text-copy-primary">
-                          Not connected
+                        <p className="mt-2 truncate text-[11px] font-medium text-copy-muted sm:mt-3 sm:text-sm sm:font-semibold sm:text-copy-primary">
+                          Not linked
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-copy-muted">{meta.hint}</p>
+                      <p className="mt-1 hidden text-xs text-copy-muted sm:block">{meta.hint}</p>
                     </div>
 
-                    <div className="mt-4 flex flex-col gap-2">
+                    <div className="mt-2.5 flex flex-col gap-2 sm:mt-4">
                       {primaryAccount && !primaryAccount.isActive ? (
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => void connectSocial(platform)}
                           disabled={socialConnecting === platform}
-                          className="h-9 border-surface-border text-xs"
+                          className="h-8 w-full border-surface-border px-1.5 text-[11px] sm:h-9 sm:px-3 sm:text-xs"
                         >
                           {socialConnecting === platform ? (
                             <Loading size="xs" aria-hidden="true" />
                           ) : null}
-                          Reconnect
+                          <span className="truncate">Reconnect</span>
                         </Button>
                       ) : (
                         <Button
@@ -480,7 +495,7 @@ export function ProfileSettings({
                           onClick={() => void connectSocial(platform)}
                           disabled={socialConnecting === platform}
                           className={cn(
-                            "h-9 w-full gap-1.5 text-xs",
+                            "h-8 w-full gap-1 px-1.5 text-[11px] sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs",
                             activePlatformAccounts.length > 0
                               ? "border-surface-border"
                               : "bg-brand text-on-brand hover:bg-brand-hover",
@@ -489,9 +504,14 @@ export function ProfileSettings({
                           {socialConnecting === platform ? (
                             <Loading size="xs" aria-hidden="true" />
                           ) : (
-                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                            <ExternalLink className="hidden size-3.5 sm:inline" aria-hidden="true" />
                           )}
-                          {activePlatformAccounts.length > 0 ? "Connect another" : "Connect"}
+                          <span className="truncate sm:hidden">
+                            {activePlatformAccounts.length > 0 ? "Add" : "Link"}
+                          </span>
+                          <span className="hidden truncate sm:inline">
+                            {activePlatformAccounts.length > 0 ? "Connect another" : "Connect"}
+                          </span>
                         </Button>
                       )}
                     </div>

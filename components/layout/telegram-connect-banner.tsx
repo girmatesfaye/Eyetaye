@@ -70,18 +70,41 @@ export function TelegramConnectBanner() {
   if (!visible) return null;
 
   return (
-    <aside className="mb-7 flex flex-col gap-4 border-b border-surface-border bg-brand-dim px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-        <p className="text-sm font-semibold leading-6 text-copy-primary">Connect Telegram to get instant campaign alerts &amp; review updates</p>
+    <aside className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-surface-border/70 bg-brand-dim px-3 py-2 sm:mb-7 sm:gap-4 sm:rounded-none sm:border-x-0 sm:border-t-0 sm:border-b sm:border-surface-border sm:px-5 sm:py-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+        <BellRing className="size-4 shrink-0 text-brand sm:size-5" aria-hidden="true" />
+        <p className="truncate text-xs font-semibold leading-tight text-copy-primary sm:hidden">
+          Connect Telegram for alerts
+        </p>
+        <p className="hidden text-sm font-semibold leading-6 text-copy-primary sm:block">
+          Connect Telegram to get instant campaign alerts &amp; review updates
+        </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
-        <Button type="button" onClick={connectTelegram} disabled={connecting} className="h-10 gap-2 bg-brand px-3 text-on-brand hover:bg-brand-hover">
-          {connecting ? <Loading size="sm" aria-hidden="true" /> : <ExternalLink className="size-4" aria-hidden="true" />}
-          Connect Telegram
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <Button
+          type="button"
+          onClick={connectTelegram}
+          disabled={connecting}
+          className="h-8 gap-1.5 rounded-lg bg-brand px-2.5 text-xs text-on-brand hover:bg-brand-hover sm:h-10 sm:gap-2 sm:rounded-xl sm:px-3 sm:text-sm"
+        >
+          {connecting ? (
+            <Loading size="sm" aria-hidden="true" />
+          ) : (
+            <ExternalLink className="size-3.5 sm:size-4" aria-hidden="true" />
+          )}
+          <span className="sm:hidden">Connect</span>
+          <span className="hidden sm:inline">Connect Telegram</span>
         </Button>
-        <Button type="button" variant="ghost" size="icon" onClick={dismiss} aria-label="Dismiss Telegram connection banner" title="Dismiss" className="size-10 text-copy-secondary">
-          <X className="size-4" aria-hidden="true" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={dismiss}
+          aria-label="Dismiss Telegram connection banner"
+          title="Dismiss"
+          className="size-8 shrink-0 text-copy-secondary sm:size-10"
+        >
+          <X className="size-3.5 sm:size-4" aria-hidden="true" />
         </Button>
       </div>
     </aside>

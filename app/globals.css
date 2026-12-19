@@ -100,7 +100,7 @@
   --landing-band-card: #0F3D3E;
   --landing-band-card-border: rgba(234, 220, 200, 0.18);
   --landing-rail-bg: #0F3D3E;
-  --radius: 0.75rem;
+  --radius: 0.8rem;
 }
 
 .dark {
@@ -162,12 +162,15 @@
     transform: translateX(-120%) skewX(-16deg);
     opacity: 0;
   }
+
   20% {
     opacity: 0.45;
   }
+
   60% {
     opacity: 0.25;
   }
+
   100% {
     transform: translateX(220%) skewX(-16deg);
     opacity: 0;
@@ -175,11 +178,13 @@
 }
 
 @keyframes lovely-heart-beat {
+
   0%,
   100% {
     transform: scale(1);
     opacity: 0.88;
   }
+
   50% {
     transform: scale(1.16);
     opacity: 1;
@@ -190,6 +195,7 @@
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(0, -50%, 0);
   }
@@ -199,6 +205,7 @@
   0% {
     transform: translate3d(0, -50%, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -209,6 +216,7 @@
     opacity: 0;
     transform: translate3d(0, 14px, 0);
   }
+
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -239,6 +247,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ey-auth-reel-up,
   .ey-auth-reel-down,
   .ey-auth-card {
@@ -257,13 +266,11 @@
   inset: 0;
   width: 55%;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(244, 63, 94, 0.1) 45%,
-    rgba(251, 191, 36, 0.12) 55%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(244, 63, 94, 0.1) 45%,
+      rgba(251, 191, 36, 0.12) 55%,
+      transparent 100%);
   transform: translateX(-120%) skewX(-16deg);
   animation: lovely-shimmer-sweep 5.5s ease-in-out infinite;
   will-change: transform, opacity;
@@ -275,6 +282,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .lovely-shimmer::after,
   .lovely-heart-pulse {
     animation: none;
