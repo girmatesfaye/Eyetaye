@@ -246,13 +246,11 @@ export function BrandCreatorsRoster({
       )}
 
       {loading && (
-        <div
-          aria-live="polite"
-          className="flex items-center gap-2 text-sm text-copy-secondary"
-        >
-          <Loading size="sm" aria-hidden="true" />
-          <span>Updating creator roster…</span>
-        </div>
+        <Loading
+          variant="section"
+          label="Updating creator roster…"
+          className="min-h-0 py-8"
+        />
       )}
 
       {data.creators.length === 0 && !loading ? (
@@ -339,24 +337,24 @@ export function BrandCreatorsRoster({
                         <div className="flex flex-wrap gap-1.5">
                           {creator.handles.length > 0
                             ? creator.handles.map((item) => (
-                                <span
-                                  key={`${item.platform}:${item.handle}`}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-xs text-copy-secondary"
-                                >
-                                  <span className="font-semibold text-copy-primary">
-                                    {PLATFORM_LABELS[item.platform]}
-                                  </span>
-                                  <span>{item.handle}</span>
+                              <span
+                                key={`${item.platform}:${item.handle}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-xs text-copy-secondary"
+                              >
+                                <span className="font-semibold text-copy-primary">
+                                  {PLATFORM_LABELS[item.platform]}
                                 </span>
-                              ))
+                                <span>{item.handle}</span>
+                              </span>
+                            ))
                             : creator.platforms.map((p) => (
-                                <span
-                                  key={p}
-                                  className="inline-flex items-center rounded-lg border border-surface-border bg-base px-2 py-0.5 text-xs font-semibold text-copy-secondary"
-                                >
-                                  {PLATFORM_LABELS[p]}
-                                </span>
-                              ))}
+                              <span
+                                key={p}
+                                className="inline-flex items-center rounded-lg border border-surface-border bg-base px-2 py-0.5 text-xs font-semibold text-copy-secondary"
+                              >
+                                {PLATFORM_LABELS[p]}
+                              </span>
+                            ))}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-right font-mono tabular-nums text-copy-primary">

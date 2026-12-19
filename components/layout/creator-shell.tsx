@@ -84,8 +84,57 @@ function CreatorLinksFallback({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
-export function CreatorShell({ children }: { children: ReactNode }) {
+const creatorSecondaryLinks = [
+  { href: "/appeals", label: "Appeals", icon: Scale },
+  { href: "/support", label: "Support", icon: CircleHelp },
+] as const;
+
+function CreatorSecondaryLinks({
+  mobile = false,
+  collapsed = false,
+}: {
+  mobile?: boolean;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
+
+  if (mobile) {
+    return creatorSecondaryLinks.map(({ href, label, icon }) => (
+      <SheetClose key={href} asChild>
+        <WorkspaceSidebarLink
+          href={href}
+          label={label}
+          icon={icon}
+          active={pathname === href}
+        />
+      </SheetClose>
+    ));
+  }
+
+  return creatorSecondaryLinks.map(({ href, label, icon }) => (
+    <WorkspaceSidebarLink
+      key={href}
+      href={href}
+      label={label}
+      icon={icon}
+      active={pathname === href}
+      collapsed={collapsed}
+      compact
+    />
+  ));
+}
+
+function CreatorSecondaryLinksFallback() {
+  return (
+    <div aria-hidden="true" className="space-y-1">
+      {creatorSecondaryLinks.map(({ label }) => (
+        <span key={label} className="block h-10 rounded-xl bg-subtle/60" />
+      ))}
+    </div>
+  );
+}
+
+export function CreatorShell({ children }: { children: ReactNode }) {
   const { collapsed, toggle } = useSidebarCollapsed();
 
   return (
@@ -98,22 +147,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         menuAriaLabel="Open menu"
         sheetContent={
           <nav aria-label="Secondary navigation" className="space-y-1">
-            <SheetClose asChild>
-              <WorkspaceSidebarLink
-                href="/appeals"
-                label="Appeals"
-                icon={Scale}
-                active={pathname === "/appeals"}
-              />
-            </SheetClose>
-            <SheetClose asChild>
-              <WorkspaceSidebarLink
-                href="/support"
-                label="Support"
-                icon={CircleHelp}
-                active={pathname === "/support"}
-              />
-            </SheetClose>
+            <Suspense fallback={<CreatorSecondaryLinksFallback />}>
+              <CreatorSecondaryLinks mobile />
+            </Suspense>
           </nav>
         }
         sheetFooter={
@@ -139,22 +175,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
                 collapsed && "flex flex-col items-center",
               )}
             >
-              <WorkspaceSidebarLink
-                href="/appeals"
-                label="Appeals"
-                icon={Scale}
-                active={pathname === "/appeals"}
-                collapsed={collapsed}
-                compact
-              />
-              <WorkspaceSidebarLink
-                href="/support"
-                label="Support"
-                icon={CircleHelp}
-                active={pathname === "/support"}
-                collapsed={collapsed}
-                compact
-              />
+              <Suspense fallback={<CreatorSecondaryLinksFallback />}>
+                <CreatorSecondaryLinks collapsed={collapsed} />
+              </Suspense>
               <SignOutButton
                 iconOnly={collapsed}
                 className={cn(

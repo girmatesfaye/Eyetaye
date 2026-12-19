@@ -22,7 +22,7 @@
     radial-gradient(34% 26% at 20% 22%, color-mix(in srgb, #2e6f73 10%, transparent), transparent 70%);
 }
 
-:global(.dark) .ru-hero-glow {
+.dark .ru-hero-glow {
   background:
     radial-gradient(46% 36% at 50% 64%, color-mix(in srgb, #2e6f73 26%, transparent), transparent 72%),
     radial-gradient(36% 28% at 82% 16%, color-mix(in srgb, #c6601f 18%, transparent), transparent 70%);
@@ -73,7 +73,7 @@
   color: #0f3d3e;
 }
 
-:global(.dark) .ru-hero-heading span {
+.dark .ru-hero-heading span {
   color: #7fb3b8;
 }
 
@@ -279,7 +279,7 @@
   transition: transform 150ms ease, background-color 150ms ease;
 }
 
-:global(.dark) .ru-nav-arrow {
+.dark .ru-nav-arrow {
   background: rgba(16, 27, 29, 0.94);
   color: #f6f1e9;
   border-color: rgba(127, 179, 184, 0.3);
@@ -565,7 +565,7 @@
   pointer-events: none;
 }
 
-:global(.dark) .ru-float-stat {
+.dark .ru-float-stat {
   background: rgba(16, 27, 29, 0.94);
   border-color: rgba(127, 179, 184, 0.24);
 }
@@ -579,7 +579,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-:global(.dark) .ru-float-stat strong {
+.dark .ru-float-stat strong {
   color: #f6f1e9;
 }
 
@@ -587,7 +587,7 @@
   color: #059669 !important;
 }
 
-:global(.dark) .ru-float-stat-emerald {
+.dark .ru-float-stat-emerald {
   color: #06d6a0 !important;
 }
 

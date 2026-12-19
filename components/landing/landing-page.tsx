@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -98,6 +99,7 @@ async function LiveLandingLeaderboard() {
 }
 
 async function LivePlatformFeeBanner() {
+  await connection();
   const feePercent = await getBrandServiceFeePercent().catch(() => 0);
   const isFree = feePercent === 0;
 

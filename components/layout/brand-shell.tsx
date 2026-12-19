@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Megaphone, UserRound, Users, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import {
@@ -25,8 +25,59 @@ const brandLinks = [
   { href: "/brand/account", label: "Account", icon: UserRound },
 ] as const;
 
-export function BrandShell({ children, brandName }: { children: ReactNode; brandName: string }) {
+function BrandLinks({
+  mobile = false,
+  collapsed = false,
+}: {
+  mobile?: boolean;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
+
+  if (mobile) {
+    return brandLinks.map(({ href, label, icon }) => {
+      const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
+      return (
+        <WorkspaceBottomNavLink
+          key={href}
+          href={href}
+          label={label}
+          icon={icon}
+          active={isActive}
+        />
+      );
+    });
+  }
+
+  return brandLinks.map(({ href, label, icon }) => {
+    const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
+    return (
+      <WorkspaceSidebarLink
+        key={href}
+        href={href}
+        label={label}
+        icon={icon}
+        active={isActive}
+        collapsed={collapsed}
+      />
+    );
+  });
+}
+
+function BrandLinksFallback({ mobile = false }: { mobile?: boolean }) {
+  return (
+    <div aria-hidden="true" className={mobile ? "contents" : "space-y-1"}>
+      {brandLinks.map(({ label }) => (
+        <span
+          key={label}
+          className={mobile ? "mx-1 h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function BrandShell({ children, brandName }: { children: ReactNode; brandName: string }) {
   const router = useRouter();
   const { collapsed, toggle } = useSidebarCollapsed();
 
@@ -104,19 +155,9 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
         }
       >
         <nav aria-label="Brand navigation" className="space-y-1">
-          {brandLinks.map(({ href, label, icon }) => {
-            const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
-            return (
-              <WorkspaceSidebarLink
-                key={href}
-                href={href}
-                label={label}
-                icon={icon}
-                active={isActive}
-                collapsed={collapsed}
-              />
-            );
-          })}
+          <Suspense fallback={<BrandLinksFallback />}>
+            <BrandLinks collapsed={collapsed} />
+          </Suspense>
         </nav>
       </WorkspaceSidebar>
 
@@ -128,18 +169,9 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
         aria-label="Brand navigation"
         className="fixed inset-x-0 bottom-0 z-40 grid h-[4.5rem] grid-cols-5 gap-1 border-t border-surface-border bg-surface/95 px-2 py-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {brandLinks.map(({ href, label, icon }) => {
-          const isActive = href === "/brand" ? pathname === "/brand" : pathname.startsWith(href);
-          return (
-            <WorkspaceBottomNavLink
-              key={href}
-              href={href}
-              label={label}
-              icon={icon}
-              active={isActive}
-            />
-          );
-        })}
+        <Suspense fallback={<BrandLinksFallback mobile />}>
+          <BrandLinks mobile />
+        </Suspense>
       </nav>
     </div>
   );

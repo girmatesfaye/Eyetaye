@@ -10,7 +10,7 @@ import {
   Scale,
   Settings,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 import {
@@ -34,8 +34,68 @@ const adminLinks = [
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 
-export function AdminShell({ children }: { children: ReactNode }) {
+function AdminLinks({
+  mobile = false,
+  collapsed = false,
+}: {
+  mobile?: boolean;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
+
+  if (mobile) {
+    return adminLinks.map(({ href, label, icon }) => {
+      const isActive =
+        href === "/admin"
+          ? pathname === href
+          : pathname === href || pathname.startsWith(`${href}/`);
+      return (
+        <WorkspaceBottomNavLink
+          key={href}
+          href={href}
+          label={label}
+          icon={icon}
+          active={isActive}
+          className="min-w-[4.5rem]"
+        />
+      );
+    });
+  }
+
+  return adminLinks.map(({ href, label, icon }) => {
+    const isActive =
+      href === "/admin"
+        ? pathname === href
+        : pathname === href || pathname.startsWith(`${href}/`);
+    return (
+      <WorkspaceSidebarLink
+        key={href}
+        href={href}
+        label={label}
+        icon={icon}
+        active={isActive}
+        collapsed={collapsed}
+      />
+    );
+  });
+}
+
+function AdminLinksFallback({ mobile = false }: { mobile?: boolean }) {
+  return (
+    <div aria-hidden="true" className={mobile ? "contents" : "space-y-1"}>
+      {adminLinks.map(({ label }) => (
+        <span
+          key={label}
+          className={
+            mobile ? "min-w-[4.5rem] h-11 rounded-xl bg-subtle/60" : "block h-11 rounded-xl bg-subtle/60"
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
   const { collapsed, toggle } = useSidebarCollapsed();
 
   return (
@@ -75,22 +135,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
         }
       >
         <nav aria-label="Admin navigation" className="space-y-1">
-          {adminLinks.map(({ href, label, icon }) => {
-            const isActive =
-              href === "/admin"
-                ? pathname === href
-                : pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <WorkspaceSidebarLink
-                key={href}
-                href={href}
-                label={label}
-                icon={icon}
-                active={isActive}
-                collapsed={collapsed}
-              />
-            );
-          })}
+          <Suspense fallback={<AdminLinksFallback />}>
+            <AdminLinks collapsed={collapsed} />
+          </Suspense>
         </nav>
       </WorkspaceSidebar>
 
@@ -102,22 +149,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
         aria-label="Admin navigation"
         className="fixed inset-x-0 bottom-0 z-40 flex h-[4.5rem] items-center gap-1 overflow-x-auto border-t border-surface-border bg-surface/95 px-2 py-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {adminLinks.map(({ href, label, icon }) => {
-          const isActive =
-            href === "/admin"
-              ? pathname === href
-              : pathname === href || pathname.startsWith(`${href}/`);
-          return (
-            <WorkspaceBottomNavLink
-              key={href}
-              href={href}
-              label={label}
-              icon={icon}
-              active={isActive}
-              className="min-w-[4.5rem]"
-            />
-          );
-        })}
+        <Suspense fallback={<AdminLinksFallback mobile />}>
+          <AdminLinks mobile />
+        </Suspense>
       </nav>
     </div>
   );
