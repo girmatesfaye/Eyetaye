@@ -1,277 +1,411 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye, MessageCircle, Pause, Play } from "lucide-react";
+import {
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Heart,
+  MessageCircle,
+  Pause,
+  Play,
+  Share2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 
 const baseClips = [
   {
     id: "courtside-1",
     src: "/video/video4.mp4",
     poster: "/video/posters/courtside.jpg",
+    handle: "@addis.hoops",
     label: "Courtside energy",
-    objectPosition: "75% center",
-    views: "94.2K",
-    comments: "1.1K",
-    earnedEtb: "2,820 ETB",
+    caption: "Courtside highlight · Verified ETB views",
+    views: "312K+",
+    likes: "48.2K",
+    comments: "4.8K",
+    saves: "6.1K",
+    earnedEtb: "+9,360",
+    engagement: "45%",
+    objectPosition: "center",
   },
   {
     id: "stage-1",
     src: "/video/video1.mp4",
     poster: "/video/posters/stage.jpg",
-    label: "On stage",
-    objectPosition: "center",
-    views: "218K",
+    handle: "@mesob.sound",
+    label: "On stage launch",
+    caption: "Live music launch · Verified ETB views",
+    views: "218K+",
+    likes: "34.7K",
     comments: "3.4K",
-    earnedEtb: "6,540 ETB",
+    saves: "4.9K",
+    earnedEtb: "+6,540",
+    engagement: "38%",
+    objectPosition: "center",
   },
   {
     id: "jersey-1",
     src: "/video/video3.mp4",
     poster: "/video/posters/jersey.jpg",
-    label: "Game-day moment",
-    objectPosition: "center",
-    views: "162K",
+    handle: "@zema.clips",
+    label: "Game-day drop",
+    caption: "Match-day drop · Verified ETB views",
+    views: "162K+",
+    likes: "26.1K",
     comments: "2.2K",
-    earnedEtb: "4,860 ETB",
-  },
-  {
-    id: "courtside-2",
-    src: "/video/video4.mp4",
-    poster: "/video/posters/courtside.jpg",
-    label: "Courtside",
+    saves: "3.7K",
+    earnedEtb: "+4,860",
+    engagement: "41%",
     objectPosition: "center",
-    views: "312K",
-    comments: "4.8K",
-    earnedEtb: "9,360 ETB",
   },
   {
     id: "stage-2",
     src: "/video/video1.mp4",
     poster: "/video/posters/stage.jpg",
-    label: "Music launch",
-    objectPosition: "25% center",
-    views: "145K",
+    handle: "@night.addis",
+    label: "Backstage cut",
+    caption: "Backstage remix · Verified ETB views",
+    views: "145K+",
+    likes: "21.4K",
     comments: "1.9K",
-    earnedEtb: "4,350 ETB",
+    saves: "2.8K",
+    earnedEtb: "+4,350",
+    engagement: "36%",
+    objectPosition: "28% center",
+  },
+  {
+    id: "courtside-2",
+    src: "/video/video4.mp4",
+    poster: "/video/posters/courtside.jpg",
+    handle: "@ethio.motion",
+    label: "Buzzer beater",
+    caption: "Game-winner clip · Verified ETB views",
+    views: "284K+",
+    likes: "41.8K",
+    comments: "3.9K",
+    saves: "5.2K",
+    earnedEtb: "+8,520",
+    engagement: "49%",
+    objectPosition: "74% center",
   },
   {
     id: "jersey-2",
     src: "/video/video3.mp4",
     poster: "/video/posters/jersey.jpg",
+    handle: "@kicks.et",
     label: "Creator drop",
-    objectPosition: "80% center",
-    views: "88.7K",
-    comments: "980",
-    earnedEtb: "2,660 ETB",
+    caption: "Streetwear teaser · Verified ETB views",
+    views: "119K+",
+    likes: "18.6K",
+    comments: "1.4K",
+    saves: "2.3K",
+    earnedEtb: "+3,570",
+    engagement: "34%",
+    objectPosition: "78% center",
   },
 ] as const;
 
-// Duplicate so the horizontal loop wraps seamlessly without any visible jump
+// 3 copies so cards glide infinitely left & right through the iPhone lens without ever exposing edges
 const showcaseClips = [
-  ...baseClips.map((clip) => ({ ...clip, key: `a-${clip.id}` })),
-  ...baseClips.map((clip) => ({ ...clip, key: `b-${clip.id}` })),
+  ...baseClips.map((clip, i) => ({ ...clip, key: `set0-${clip.id}`, baseIndex: i })),
+  ...baseClips.map((clip, i) => ({ ...clip, key: `set1-${clip.id}`, baseIndex: i })),
+  ...baseClips.map((clip, i) => ({ ...clip, key: `set2-${clip.id}`, baseIndex: i })),
 ];
 
-type ClipItem = (typeof showcaseClips)[number];
-
-function ReelCard({
-  clip,
-  onPlayingChange,
-  registerRef,
-}: {
-  clip: ClipItem;
-  onPlayingChange: (playing: boolean) => void;
-  registerRef: (el: HTMLButtonElement | null) => void;
-}) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-
-  function handleToggle() {
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (video.paused) {
-      void video.play().catch(() => {
-        // Ignore autoplay/play interruption errors
-      });
-      return;
-    }
-
-    video.pause();
-  }
-
-  return (
-    <button
-      ref={registerRef}
-      type="button"
-      onClick={handleToggle}
-      className="ey-reel-card"
-      aria-label={`${isPlaying ? "Pause" : "Play"} ${clip.label} clip — ${clip.views} views, ${clip.comments} comments, earned ${clip.earnedEtb}`}
-      aria-pressed={isPlaying}
-    >
-      <video
-        ref={videoRef}
-        className="ey-reel-media"
-        src={clip.src}
-        poster={clip.poster}
-        muted
-        loop
-        playsInline
-        preload="none"
-        style={{ objectPosition: clip.objectPosition }}
-        onPlay={() => {
-          setIsPlaying(true);
-          onPlayingChange(true);
-        }}
-        onPause={() => {
-          setIsPlaying(false);
-          onPlayingChange(false);
-        }}
-        onEnded={() => {
-          setIsPlaying(false);
-          onPlayingChange(false);
-        }}
-      />
-
-      {/* Top stat card overlay: views, comments & ETB earned */}
-      <span className="ey-reel-stats" aria-hidden="true">
-        <span className="ey-reel-stats-row">
-          <span className="ey-reel-stat">
-            <Eye className="size-3" />
-            {clip.views}
-          </span>
-          <span className="ey-reel-stat">
-            <MessageCircle className="size-3" />
-            {clip.comments}
-          </span>
-        </span>
-        <span className="ey-reel-earned">+{clip.earnedEtb}</span>
-      </span>
-
-      <span
-        className={`ey-reel-control ${isPlaying ? "ey-reel-control-playing" : ""}`}
-        aria-hidden="true"
-      >
-        {isPlaying ? (
-          <Pause className="size-4" />
-        ) : (
-          <Play className="size-4 translate-x-[1px]" />
-        )}
-      </span>
-    </button>
-  );
-}
-
 export function LandingVideoShowcase() {
-  const shellRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
+  const statRefs = useRef<Array<HTMLDivElement | null>>([]);
+
   const isHoveredRef = useRef(false);
-  const activePlayingCountRef = useRef(0);
+  const isPlayingRef = useRef(true);
+  const isMutedRef = useRef(true);
+  const activeDomIndexRef = useRef<number>(baseClips.length); // starts centered on copy #1 item 0
+  const targetShiftRef = useRef<number | null>(null);
+
+  const [activeClipIndex, setActiveClipIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(true);
+
+  const activeClip = baseClips[activeClipIndex] ?? baseClips[0];
 
   useEffect(() => {
-    const shell = shellRef.current;
+    const stage = stageRef.current;
     const track = trackRef.current;
-    if (!shell || !track) return;
+    if (!stage || !track) return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let rafId = 0;
     let lastTime = performance.now();
     let lastScrollY = window.scrollY;
-    let offset = 0;
+    let lastScrollAt = 0;
     let scrollVelocity = 0;
-    const baseSpeedPxPerSec = 46;
+    let idleHoldTimer = 0;
+    let currentOffset = 0;
+    let initialized = false;
+    const HOLD_DURATION_SEC = 3.5;
+
+    const measureStep = () => {
+      const first = cardRefs.current[0];
+      const second = cardRefs.current[1];
+      if (!first || !second) return 0;
+      return Math.max(1, second.offsetLeft - first.offsetLeft);
+    };
+
+    const getOffsetForDomIndex = (domIdx: number) => {
+      const card = cardRefs.current[domIdx];
+      if (!card) return 0;
+      return card.offsetLeft + card.offsetWidth / 2 - stage.clientWidth / 2;
+    };
+
+    const getNearestDomIndex = (offsetVal: number) => {
+      let bestIdx: number = baseClips.length;
+      let bestDist = Infinity;
+      for (let i = 0; i < cardRefs.current.length; i++) {
+        const d = Math.abs(getOffsetForDomIndex(i) - offsetVal);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    };
+
+    const syncVideoPlayback = (newDomIdx: number) => {
+      if (activeDomIndexRef.current === newDomIdx && initialized) return;
+      const prevIdx = activeDomIndexRef.current;
+      activeDomIndexRef.current = newDomIdx;
+
+      const prevVideo = videoRefs.current[prevIdx];
+      if (prevVideo) {
+        prevVideo.pause();
+      }
+
+      const nextVideo = videoRefs.current[newDomIdx];
+      if (nextVideo) {
+        nextVideo.muted = isMutedRef.current;
+        if (isPlayingRef.current && !prefersReduced) {
+          void nextVideo.play().catch(() => {});
+        }
+      }
+
+      const clipMeta = showcaseClips[newDomIdx];
+      if (clipMeta) {
+        setActiveClipIndex(clipMeta.baseIndex);
+      }
+    };
 
     const onScroll = () => {
-      const currentY = window.scrollY;
-      const deltaY = currentY - lastScrollY;
-      lastScrollY = currentY;
-      // Add scroll momentum into the horizontal track (works both scrolling down & up)
-      scrollVelocity += deltaY * 0.72;
-      // Clamp extreme jump momentum
-      scrollVelocity = Math.max(-180, Math.min(180, scrollVelocity));
+      const y = window.scrollY;
+      const deltaY = y - lastScrollY;
+      lastScrollY = y;
+      lastScrollAt = performance.now();
+      idleHoldTimer = 0;
+      // Smooth glide while scrolling; magnetic snap kicks in once scrolling pauses
+      targetShiftRef.current = null;
+      scrollVelocity += deltaY * 0.9;
+      scrollVelocity = Math.max(-220, Math.min(220, scrollVelocity));
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-
-    const applyBendCurve = () => {
-      const shellRect = shell.getBoundingClientRect();
-      const centerX = shellRect.left + shellRect.width / 2;
-      const halfWidth = Math.max(shellRect.width / 2, 1);
-
-      for (let i = 0; i < cardRefs.current.length; i++) {
-        const card = cardRefs.current[i];
-        if (!card) continue;
-
-        const rect = card.getBoundingClientRect();
-        const cardCenterX = rect.left + rect.width / 2;
-        const rawNorm = (cardCenterX - centerX) / halfWidth;
-        const clamped = Math.max(-1.45, Math.min(1.45, rawNorm));
-
-        // Stronger 3D bend curve: center card rises forward, outer cards drop and wrap inward
-        const arcY = clamped * clamped * 56;
-        const tiltZ = clamped * 8.5;
-        const rotateY = clamped * -28;
-        const translateZ = -clamped * clamped * 52;
-        const scale = 1.03 - Math.min(Math.abs(clamped), 1.3) * 0.08;
-
-        card.style.transform = `translate3d(0, ${arcY.toFixed(2)}px, ${translateZ.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-      }
-    };
 
     const tick = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const loopWidth = track.scrollWidth / 2;
-      const autoActive =
-        !prefersReduced &&
-        !isHoveredRef.current &&
-        activePlayingCountRef.current === 0;
+      const step = measureStep();
+      const setWidth = step * baseClips.length;
 
-      if (loopWidth > 0) {
-        if (autoActive) {
-          offset += baseSpeedPxPerSec * dt;
+      if (setWidth > 0) {
+        if (!initialized) {
+          currentOffset = getOffsetForDomIndex(baseClips.length);
+          initialized = true;
+          const initialVideo = videoRefs.current[baseClips.length];
+          if (initialVideo && !prefersReduced) {
+            initialVideo.muted = true;
+            void initialVideo.play().catch(() => setIsPlaying(false));
+          }
         }
 
-        // Always blend in vertical-scroll momentum so scrolling up/down visibly scrolls the reel
-        if (!prefersReduced && Math.abs(scrollVelocity) > 0.05) {
-          offset += scrollVelocity;
-          scrollVelocity *= Math.pow(0.08, dt);
+        const timeSinceScrollMs = now - lastScrollAt;
+
+        // 1. Handle active magnetic snap or manual arrow/card click
+        if (targetShiftRef.current !== null) {
+          const diff = targetShiftRef.current - currentOffset;
+          if (Math.abs(diff) < 0.6) {
+            currentOffset = targetShiftRef.current;
+            targetShiftRef.current = null;
+          } else {
+            currentOffset += diff * Math.min(1, dt * 10);
+          }
+        } else if (!prefersReduced && Math.abs(scrollVelocity) > 0.35) {
+          // 2. Smooth scroll-linked glide while user is actively scrolling
+          currentOffset += scrollVelocity;
+          scrollVelocity *= Math.pow(0.06, dt);
+          idleHoldTimer = 0;
         } else {
           scrollVelocity = 0;
+          // 3. Magnetic snap dead-center as soon as scroll pauses
+          if (lastScrollAt > 0 && timeSinceScrollMs < 400) {
+            const nearestIdx = getNearestDomIndex(currentOffset);
+            const snapTarget = getOffsetForDomIndex(nearestIdx);
+            if (Math.abs(snapTarget - currentOffset) > 1.2) {
+              targetShiftRef.current = snapTarget;
+            }
+          } else if (!prefersReduced && !isHoveredRef.current && isPlayingRef.current) {
+            // 4. Hold each full clip cleanly for ~3.5s, then slide & snap the next full clip into the iPhone
+            idleHoldTimer += dt;
+            if (idleHoldTimer >= HOLD_DURATION_SEC) {
+              idleHoldTimer = 0;
+              const nextDomIdx = activeDomIndexRef.current + 1;
+              targetShiftRef.current = getOffsetForDomIndex(nextDomIdx);
+            }
+          }
         }
 
-        // Seamless wrap in both forward and backward directions
-        offset = ((offset % loopWidth) + loopWidth) % loopWidth;
-        track.style.transform = `translate3d(-${offset.toFixed(2)}px, 0, 0)`;
+        // Keep offset inside the middle copy seamlessly so edges never empty
+        const minOffset = getOffsetForDomIndex(baseClips.length - 1);
+        const maxOffset = minOffset + setWidth;
+        if (currentOffset < minOffset) {
+          currentOffset += setWidth;
+          if (targetShiftRef.current !== null) targetShiftRef.current += setWidth;
+        } else if (currentOffset >= maxOffset) {
+          currentOffset -= setWidth;
+          if (targetShiftRef.current !== null) targetShiftRef.current -= setWidth;
+        }
+
+        track.style.transform = `translate3d(-${currentOffset.toFixed(2)}px, 0, 0)`;
+
+        // Apply 3D bend + progressive blur based on each card's distance from the center iPhone
+        const stageRect = stage.getBoundingClientRect();
+        const centerX = stageRect.left + stageRect.width / 2;
+        const halfWidth = Math.max(stageRect.width / 2, 1);
+
+        let closestIdx = activeDomIndexRef.current;
+        let closestDist = Infinity;
+
+        for (let i = 0; i < cardRefs.current.length; i++) {
+          const card = cardRefs.current[i];
+          if (!card) continue;
+
+          const rect = card.getBoundingClientRect();
+          const cardCenterX = rect.left + rect.width / 2;
+          const distPx = Math.abs(cardCenterX - centerX);
+          if (distPx < closestDist) {
+            closestDist = distPx;
+            closestIdx = i;
+          }
+
+          const rawNorm = (cardCenterX - centerX) / halfWidth;
+          const clamped = Math.max(-1.4, Math.min(1.4, rawNorm));
+          const absNorm = Math.abs(clamped);
+
+          // Exact 1:1 fit inside the iPhone when centered; gentle bend & blur for flanking clips
+          const isLockedCenter = absNorm < 0.08;
+          const arcY = isLockedCenter ? 0 : absNorm * absNorm * 42;
+          const rotateY = isLockedCenter ? 0 : clamped * -22;
+          const rotateZ = isLockedCenter ? 0 : clamped * 6.2;
+          const translateZ = isLockedCenter ? 0 : -absNorm * absNorm * 58;
+          const scale = isLockedCenter ? 1.0 : Math.max(0.84, 0.98 - absNorm * 0.1);
+          const blurPx = absNorm > 0.56 ? Math.min(4.2, (absNorm - 0.56) * 7.2) : 0;
+          const opacity = absNorm > 0.6 ? Math.max(0.58, 1 - (absNorm - 0.6) * 0.55) : 1;
+
+          card.style.transform = `translate3d(0, ${arcY.toFixed(1)}px, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(1)}deg) rotateZ(${rotateZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+          card.style.filter = blurPx > 0.1 ? `blur(${blurPx.toFixed(1)}px)` : "none";
+          card.style.opacity = opacity.toFixed(2);
+          card.dataset.centered = absNorm < 0.14 ? "true" : "false";
+        }
+
+        syncVideoPlayback(closestIdx);
+
+        // Gentle counter-drift on the tilted floating KPI stat cards
+        const viewportH = window.innerHeight || 1;
+        const scrollProgress = Math.max(
+          -1,
+          Math.min(1, (viewportH * 0.5 - (stageRect.top + stageRect.height * 0.5)) / viewportH),
+        );
+        const drifts = [-16, 14, -12, 18];
+        const baseRotations = [-5, 5, -4, 4];
+        statRefs.current.forEach((el, idx) => {
+          if (!el) return;
+          const drift = scrollProgress * (drifts[idx] ?? 10);
+          el.style.transform = `translate3d(0, ${drift.toFixed(1)}px, 60px) rotate(${baseRotations[idx] ?? 0}deg)`;
+        });
       }
 
-      applyBendCurve();
       rafId = window.requestAnimationFrame(tick);
     };
 
-    applyBendCurve();
+    const handleNudge = (evt: Event) => {
+      const delta = (evt as CustomEvent<number>).detail;
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+      const nextDomIdx = Math.max(
+        1,
+        Math.min(showcaseClips.length - 2, activeDomIndexRef.current + delta),
+      );
+      targetShiftRef.current = getOffsetForDomIndex(nextDomIdx);
+    };
+
+    stage.addEventListener("ey-nudge-clip", handleNudge);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      stage.removeEventListener("ey-nudge-clip", handleNudge);
       window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  function handlePlayingChange(playing: boolean) {
-    activePlayingCountRef.current = Math.max(
-      0,
-      activePlayingCountRef.current + (playing ? 1 : -1),
-    );
+  function nudgeClip(delta: number) {
+    stageRef.current?.dispatchEvent(new CustomEvent("ey-nudge-clip", { detail: delta }));
+  }
+
+  function handleCardClick(domIdx: number) {
+    if (domIdx === activeDomIndexRef.current) {
+      togglePlay();
+      return;
+    }
+    const delta = domIdx - activeDomIndexRef.current;
+    nudgeClip(delta);
+  }
+
+  function togglePlay() {
+    const activeVideo = videoRefs.current[activeDomIndexRef.current];
+    if (!activeVideo) return;
+
+    if (activeVideo.paused) {
+      isPlayingRef.current = true;
+      setIsPlaying(true);
+      void activeVideo.play().catch(() => {});
+    } else {
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      activeVideo.pause();
+    }
+  }
+
+  function toggleMute() {
+    const nextMuted = !isMutedRef.current;
+    isMutedRef.current = nextMuted;
+    setIsMuted(nextMuted);
+
+    const activeVideo = videoRefs.current[activeDomIndexRef.current];
+    if (activeVideo) {
+      activeVideo.muted = nextMuted;
+    }
   }
 
   return (
     <div
-      ref={shellRef}
-      className="ey-reel-strip-shell"
-      aria-label="Creator short-form video showcase"
+      ref={stageRef}
+      className="ru-stage"
+      aria-label="Interactive creator feed where clips glide through the center iPhone"
       onMouseEnter={() => {
         isHoveredRef.current = true;
       }}
@@ -279,17 +413,185 @@ export function LandingVideoShowcase() {
         isHoveredRef.current = false;
       }}
     >
-      <div ref={trackRef} className="ey-reel-strip">
-        {showcaseClips.map((clip, index) => (
-          <ReelCard
-            key={clip.key}
-            clip={clip}
-            onPlayingChange={handlePlayingChange}
-            registerRef={(el) => {
-              cardRefs.current[index] = el;
-            }}
-          />
-        ))}
+      {/* Sliding horizontal strip of vertical 9:16 videos passing behind/through the iPhone lens */}
+      <div className="ru-track-clipper">
+        <div ref={trackRef} className="ru-track">
+          {showcaseClips.map((clip, index) => (
+            <button
+              key={clip.key}
+              ref={(el) => {
+                cardRefs.current[index] = el;
+              }}
+              type="button"
+              onClick={() => handleCardClick(index)}
+              className="ru-stream-card"
+              aria-label={`Focus ${clip.label} clip — ${clip.views} views, ${clip.comments} comments, earned ${clip.earnedEtb} ETB`}
+            >
+              <video
+                ref={(el) => {
+                  videoRefs.current[index] = el;
+                }}
+                className="ru-stream-video"
+                src={clip.src}
+                poster={clip.poster}
+                muted
+                loop
+                playsInline
+                preload="none"
+                style={{ objectPosition: clip.objectPosition }}
+              />
+
+              {/* Compact frosted stat pill on top of each card */}
+              <span className="ru-clip-pill" aria-hidden="true">
+                <span className="ru-clip-pill-metrics">
+                  <span>
+                    <Eye className="size-3" /> {clip.views}
+                  </span>
+                  <span>
+                    <MessageCircle className="size-3" /> {clip.comments}
+                  </span>
+                </span>
+                <span className="ru-clip-pill-etb">{clip.earnedEtb} ETB</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Fixed Center iPhone Lens Frame hovering over the active sliding clip */}
+      <div className="ru-lens-wrap">
+        <div className="ru-lens-frame">
+          <div className="ru-phone-island" aria-hidden="true" />
+
+          {/* Top & bottom gradient scrims for crisp legibility */}
+          <div className="ru-lens-scrim-top" aria-hidden="true" />
+          <div className="ru-lens-scrim-bottom" aria-hidden="true" />
+
+          {/* Social feed tabs */}
+          <div className="ru-phone-topbar" aria-hidden="true">
+            <span className="ru-phone-tab">Following</span>
+            <span className="ru-phone-tab ru-phone-tab-active">For You</span>
+          </div>
+
+          {/* Right-side social action rail — updates live with the centered clip! */}
+          <div className="ru-phone-rail" aria-hidden="true">
+            <span className="ru-phone-action">
+              <Heart className="size-4 fill-white/90 text-white" />
+              <small>{activeClip.likes}</small>
+            </span>
+            <span className="ru-phone-action">
+              <MessageCircle className="size-4 text-white" />
+              <small>{activeClip.comments}</small>
+            </span>
+            <span className="ru-phone-action">
+              <Bookmark className="size-4 text-white" />
+              <small>{activeClip.saves}</small>
+            </span>
+            <span className="ru-phone-action">
+              <Share2 className="size-4 text-white" />
+              <small>Share</small>
+            </span>
+          </div>
+
+          {/* Bottom caption + live playback / prev / next controls */}
+          <div className="ru-phone-bottom">
+            <div className="ru-phone-meta">
+              <strong>{activeClip.handle}</strong>
+              <p>{activeClip.caption}</p>
+            </div>
+            <div className="ru-phone-controls">
+              <button
+                type="button"
+                onClick={togglePlay}
+                className="ru-phone-ctrl-btn"
+                aria-label={isPlaying ? "Pause active clip" : "Play active clip"}
+                aria-pressed={isPlaying}
+              >
+                {isPlaying ? (
+                  <Pause className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Play className="size-3.5 translate-x-[0.5px]" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="ru-phone-ctrl-btn"
+                aria-label={isMuted ? "Unmute active clip" : "Mute active clip"}
+                aria-pressed={!isMuted}
+              >
+                {isMuted ? (
+                  <VolumeX className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Left / Right manual glide arrows */}
+        <button
+          type="button"
+          onClick={() => nudgeClip(-1)}
+          className="ru-nav-arrow ru-nav-arrow-left"
+          aria-label="Previous clip"
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => nudgeClip(1)}
+          className="ru-nav-arrow ru-nav-arrow-right"
+          aria-label="Next clip"
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+
+        {/* Tilted Floating KPI Stat Cards dynamically bound to the clip passing through the iPhone! */}
+        <div
+          ref={(el) => {
+            statRefs.current[0] = el;
+          }}
+          className="ru-float-stat ru-float-stat-tl"
+          aria-hidden="true"
+        >
+          <strong>{activeClip.views}</strong>
+          <span>Verified Views</span>
+        </div>
+
+        <div
+          ref={(el) => {
+            statRefs.current[1] = el;
+          }}
+          className="ru-float-stat ru-float-stat-tr"
+          aria-hidden="true"
+        >
+          <strong className="ru-float-stat-emerald">{activeClip.earnedEtb}</strong>
+          <span>ETB Earned</span>
+        </div>
+
+        <div
+          ref={(el) => {
+            statRefs.current[2] = el;
+          }}
+          className="ru-float-stat ru-float-stat-bl"
+          aria-hidden="true"
+        >
+          <strong>{activeClip.comments}</strong>
+          <span>Comments</span>
+        </div>
+
+        <div
+          ref={(el) => {
+            statRefs.current[3] = el;
+          }}
+          className="ru-float-stat ru-float-stat-br"
+          aria-hidden="true"
+        >
+          <strong className="ru-float-stat-accent">{activeClip.engagement}</strong>
+          <span>Engagement</span>
+        </div>
       </div>
     </div>
   );

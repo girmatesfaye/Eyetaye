@@ -6,91 +6,89 @@ import {
   Check,
   CirclePlay,
   Clapperboard,
-  ChevronDown,
   Eye,
   ShieldCheck,
-  TrendingUp,
-  Users,
+  Sparkles,
   Video,
   Wallet,
 } from "lucide-react";
 import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
 import { LandingHero } from "@/components/landing/hero/landing-hero";
 import { LandingLeaderboard } from "@/components/landing/landing-leaderboard";
+import {
+  LiveCampaignsShowcase,
+  type LandingCampaignCardItem,
+} from "@/components/landing/live-campaigns-showcase";
+import { EarningsCalculator } from "@/components/landing/earnings-calculator";
+import { listPublicCampaigns } from "@/lib/campaigns/public";
 import { getPublicCreatorLeaderboard } from "@/lib/profile/leaderboard";
-import "./landing-page.module.css";
-
-const styles = Object.fromEntries(
-  [
-    "page", "header", "headerInner", "brand", "brandIcon", "headerNav", "navLink", "industryMenu", "industryTrigger", "industryChevron", "industryPanel", "industryOption", "headerActions",
-    "headerCta", "signIn", "hero", "heroCopy", "heroHeadingVisual", "heroPromise", "rotatingWindow", "rotatingTrack", "kicker", "heroDescription", "heroActions", "primaryCta",
-    "secondaryCta", "heroFootnote", "previewStage", "previewOrbit", "activityStream", "activityToast", "activityToastViews", "activityToastEarned", "activityToastApproved", "campaignPreview", "previewTopline",
-    "liveMark", "previewMenu", "previewCampaign", "previewArtwork", "artworkFrame", "artworkStamp",
-    "previewDetails", "previewTags", "previewPlatforms", "previewFooter", "previewLabel", "previewArrow",
-    "floatNote", "floatNoteTop", "floatNoteBottom", "noteIcon", "noteIconAlt", "scrollCue", "platformStrip",
-    "platformList", "ethiopiaMark", "howSection", "sectionIntro", "sectionKicker", "steps", "step", "stepTop",
-    "stepNumber", "trustSection", "trustVisual", "trustCard", "trustCardHeader", "trustStatus", "trustRow",
-    "trustCheck", "trustLine", "trustPending", "trustSeal", "trustCopy", "trustFacts", "finalCta", "finalCtaCopy",
-    "finalCtaActions", "brandLink", "faqSection", "faqIntro", "faqList", "faqItem", "footer", "footerLinks",
-    "footerCopyright", "campaignShowcase", "campaignShowcaseIntro", "dashboardLabel", "dashboardFrame", "dashboardTopbar",
-    "dashboardBrand", "dashboardBrandIcon", "dashboardTopActions", "dashboardPeriod", "dashboardAction", "dashboardBody",
-    "dashboardRail", "dashboardRailMark", "dashboardRailItem", "dashboardRailActive", "dashboardContent", "dashboardHeading", "dashboardHeadingMeta",
-    "dashboardMetrics", "dashboardMetric", "dashboardMetricLabel", "dashboardMetricValue", "metricChange", "dashboardChart",
-    "dashboardChartHeader", "dashboardLegend", "chartArea", "chartBars", "chartBar", "chartAxis", "dashboardBottom",
-    "dashboardCampaigns", "dashboardPanelHeading", "campaignTable", "campaignTableHead", "campaignTableRow", "campaignName",
-    "campaignMeta", "campaignStatus", "statusLive", "statusReview", "statusDraft", "campaignThumb", "thumbBlue", "thumbGold",
-    "campaignViews", "campaignSpend", "dashboardSide", "budgetPanel", "budgetRing", "budgetDetails", "budgetProgress",
-    "settlementPanel", "settlementIcon", "dashboardCaption",
-  ].map((className) => [className, className]),
-) as Record<string, string>;
-
-const steps = [
-  {
-    number: "01",
-    title: "Find your campaign",
-    description: "Choose a live brief that fits your editing style, audience, and the platforms you use.",
-    icon: Clapperboard,
-  },
-  {
-    number: "02",
-    title: "Post and submit",
-    description: "Make your clip, publish it on a linked account, and send us the post URL for review.",
-    icon: Video,
-  },
-  {
-    number: "03",
-    title: "Earn on verified views",
-    description: "Approved posts are tracked against platform data. Earnings settle into your wallet when the campaign closes.",
-    icon: Wallet,
-  },
-];
+import { formatEtb } from "@/lib/utils";
 
 const questions = [
   {
     question: "Can I browse campaigns before creating an account?",
-    answer: "Yes. Open Discover to see the public campaign feed. You will need an account to submit a clip or manage your earnings.",
+    answer:
+      "Yes. Open Discover to explore the public campaign feed. You only need an account when you are ready to submit a clip or manage earnings.",
   },
   {
     question: "Do I get paid as soon as I post?",
-    answer: "No. A submitted post must be reviewed, then its verified views are settled when the campaign closes. Approved posts do not create an immediate wallet balance.",
+    answer:
+      "No. Every submitted clip is reviewed first, and verified views are settled into your ETB wallet when the campaign closes.",
   },
   {
     question: "How are views verified?",
-    answer: "Eyetaye checks performance through supported social platform APIs. Screenshot-based view claims are not used for payouts.",
+    answer:
+      "Eyetaye verifies performance through supported social platform APIs. Screenshot-based view claims are never used for payouts.",
   },
   {
-    question: "How does campaign settlement work?",
-    answer: "Approved clip earnings are calculated from verified views and recorded in your Wallet when a campaign closes.",
+    question: "How do brands fund campaigns?",
+    answer:
+      "Brands set an ETB budget, CPM or flat rate, platform rules, and review requirements—with clear settlement reporting when the campaign closes.",
   },
 ];
 
 function BrandMark() {
   return (
-    <Link href="/" className={styles.brand} aria-label="Eyetaye home">
+    <Link
+      href="/"
+      className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-copy-primary"
+      aria-label="Eyetaye home"
+    >
       <EyetayeIcon className="size-9" />
       <span>Eyetaye</span>
     </Link>
   );
+}
+
+async function LiveCampaignsSection() {
+  const campaigns = await listPublicCampaigns({
+    type: "ALL",
+    platform: "ALL",
+    compensation: "paid",
+  }).catch(() => []);
+
+  const items: LandingCampaignCardItem[] = campaigns.slice(0, 6).map((c) => {
+    const rateLabel = c.cpmSantim
+      ? `${formatEtb(c.cpmSantim)} / 1K`
+      : c.flatFeeSantim
+        ? `${formatEtb(c.flatFeeSantim)} flat`
+        : "Rewarded";
+
+    return {
+      id: c.id,
+      title: c.title,
+      brandName: c.brand.name,
+      type: c.type,
+      coverImageUrl: c.coverImageUrl,
+      platforms: c.platforms,
+      rateLabel,
+      budgetLabel: `${formatEtb(c.budgetSantim)} pool`,
+      remainingPercent: c.remainingBudgetPercent,
+      href: `/discover/${c.id}`,
+    };
+  });
+
+  return <LiveCampaignsShowcase campaigns={items} />;
 }
 
 async function LiveLandingLeaderboard() {
@@ -100,226 +98,325 @@ async function LiveLandingLeaderboard() {
 
 export function LandingPage() {
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <BrandMark />
-          <nav className={styles.headerNav} aria-label="Main navigation">
-            <Link href="/discover" className={styles.navLink}>Campaigns</Link>
-            <Link href="#how-it-works" className={styles.navLink}>Creators</Link>
-            <Link href="#brand-campaigns" className={styles.navLink}>Brands</Link>
-            <Link href="#leaderboard" className={styles.navLink}>Leaderboard</Link>
-            <details className={styles.industryMenu}>
-              <summary className={`${styles.navLink} ${styles.industryTrigger}`}>
-                Explore <ChevronDown className={styles.industryChevron} aria-hidden="true" />
-              </summary>
-              <div className={styles.industryPanel}>
-                <Link href="/all" className={styles.industryOption}>All campaigns<span>Browse every open brief</span></Link>
-                <Link href="/music" className={styles.industryOption}>Music<span>Promote tracks and sounds</span></Link>
-                <Link href="/streaming" className={styles.industryOption}>Streaming<span>Turn moments into clips</span></Link>
-                <Link href="/gaming" className={styles.industryOption}>Gaming<span>Find gaming campaigns</span></Link>
-                <Link href="/movies" className={styles.industryOption}>Movies<span>Find film campaigns</span></Link>
-                <Link href="/brands" className={styles.industryOption}>Brands<span>Launch a campaign</span></Link>
-              </div>
-            </details>
-          </nav>
-          <div className={styles.headerActions}>
-            <Link href="/sign-in" className={styles.signIn}>Log in</Link>
-            <Link href="/sign-up" className={styles.headerCta}>Sign up</Link>
-          </div>
+    <main className="min-h-screen overflow-x-clip bg-base text-copy-primary">
+      {/* Flush Transparent Navbar matching RankUP style + Log in / Sign up */}
+      <header className="relative z-20 mx-auto flex max-w-[82rem] items-center justify-between gap-4 px-[clamp(1rem,4vw,3.5rem)] pt-5 pb-2">
+        <BrandMark />
+
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-7 md:flex"
+        >
+          <Link
+            href="/discover"
+            className="text-sm font-medium text-copy-secondary transition-colors hover:text-copy-primary"
+          >
+            Campaigns
+          </Link>
+          <Link
+            href="#how-it-works"
+            className="text-sm font-medium text-copy-secondary transition-colors hover:text-copy-primary"
+          >
+            Creators
+          </Link>
+          <Link
+            href="#for-brands"
+            className="text-sm font-medium text-copy-secondary transition-colors hover:text-copy-primary"
+          >
+            Brands
+          </Link>
+          <Link
+            href="#leaderboard"
+            className="text-sm font-medium text-copy-secondary transition-colors hover:text-copy-primary"
+          >
+            Leaderboard
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/sign-in"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-surface-border bg-surface px-4 text-sm font-semibold text-copy-primary transition-colors hover:border-copy-primary/40 hover:bg-subtle"
+          >
+            Log in
+          </Link>
+          <Link
+            href="/sign-up"
+            className="inline-flex h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white transition-all hover:bg-brand-hover"
+          >
+            Sign up
+          </Link>
         </div>
       </header>
 
+      {/* RankUP-inspired iPhone Centerpiece Hero */}
       <LandingHero />
 
-      <section className={styles.platformStrip} aria-label="Supported social platforms and payout">
-        <p>Made for short-form creators</p>
-        <div className={styles.platformList}>
-          <span><Clapperboard className="size-4" aria-hidden="true" /> TikTok</span>
-          <span><Video className="size-4" aria-hidden="true" /> Instagram Reels</span>
-          <span><CirclePlay className="size-4" aria-hidden="true" /> YouTube Shorts</span>
-          <span className={styles.ethiopiaMark}><span>ETB</span> Settled in birr</span>
+      {/* Supported Platforms Pill Bar */}
+      <section
+        aria-label="Supported social platforms and currency"
+        className="border-y border-border-subtle bg-surface/65 py-6"
+      >
+        <div className="mx-auto flex max-w-[82rem] flex-wrap items-center justify-center gap-x-8 gap-y-3 px-[clamp(1rem,4vw,3.5rem)] text-xs font-semibold text-copy-secondary sm:justify-between">
+          <span className="uppercase tracking-wider text-copy-muted">
+            Built for short-form creators
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-surface px-3.5 py-1.5">
+              <Clapperboard className="size-3.5 text-brand" aria-hidden="true" />
+              TikTok
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-surface px-3.5 py-1.5">
+              <Video className="size-3.5 text-brand" aria-hidden="true" />
+              Instagram Reels
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-surface px-3.5 py-1.5">
+              <CirclePlay className="size-3.5 text-brand" aria-hidden="true" />
+              YouTube Shorts
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#06D6A0]/35 bg-[#06D6A0]/12 px-3.5 py-1.5 font-bold text-[#059669] dark:text-[#5EF2C8]">
+              ETB Settled
+            </span>
+          </div>
         </div>
       </section>
 
-      <section className={styles.howSection} id="how-it-works">
-        <div className={styles.sectionIntro}>
-          <p className={styles.sectionKicker}>A clear path from idea to earnings</p>
-          <h2>Three steps.<br />Your own creative voice.</h2>
-          <p>Choose the work that fits you, make it your own, and know how performance turns into earnings.</p>
+      {/* Live Campaigns Showcase (real DB data + graceful sample fallback) */}
+      <Suspense fallback={<LiveCampaignsShowcase campaigns={[]} />}>
+        <LiveCampaignsSection />
+      </Suspense>
+
+      {/* Interactive ETB Earnings Calculator */}
+      <EarningsCalculator />
+
+      {/* Asymmetric Bento Grid: How Eyetaye Works & Trust */}
+      <section
+        id="how-it-works"
+        aria-labelledby="bento-heading"
+        className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] py-16 sm:py-22"
+      >
+        <div className="max-w-xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-surface-border bg-surface px-3.5 py-1 text-xs font-semibold text-copy-secondary">
+            <ShieldCheck className="size-3.5 text-[#059669] dark:text-[#06D6A0]" aria-hidden="true" />
+            Built on real data, not guesswork
+          </div>
+          <h2
+            id="bento-heading"
+            className="mt-4 text-3xl font-extrabold tracking-tight text-copy-primary sm:text-4xl"
+          >
+            From post link to verified ETB.
+          </h2>
         </div>
-        <ol className={styles.steps}>
-          {steps.map(({ number, title, description, icon: Icon }) => (
-            <li key={number} className={styles.step}>
-              <div className={styles.stepTop}><span className={styles.stepNumber}>{number}</span><Icon className="size-5" aria-hidden="true" /></div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </li>
-          ))}
-        </ol>
+
+        <div className="mt-8 grid gap-4 md:grid-cols-12">
+          {/* Large Bento Card 1 */}
+          <div className="flex flex-col justify-between rounded-3xl border border-surface-border bg-surface p-6 shadow-sm sm:p-8 md:col-span-7">
+            <div>
+              <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-brand-dim text-brand">
+                <Video className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-xl font-bold text-copy-primary">
+                01 · Post on your linked account &amp; submit the URL
+              </h3>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-copy-secondary">
+                Choose a campaign brief, edit in your own voice, publish to TikTok, Reels, or
+                Shorts, and drop the public link for fast review.
+              </p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {["Post submitted", "Brief checked", "Creator credited"].map((item) => (
+                <span
+                  key={item}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-subtle px-3 py-1 text-xs font-semibold text-copy-secondary"
+                >
+                  <Check className="size-3.5 text-[#059669] dark:text-[#06D6A0]" aria-hidden="true" />
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Bento Card 2 */}
+          <div className="flex flex-col justify-between rounded-3xl border border-[#233B3F] bg-[#0F3D3E] p-6 text-[#F6F1E9] shadow-sm sm:p-8 md:col-span-5">
+            <div>
+              <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-[#06D6A0]/18 text-[#5EF2C8]">
+                <Eye className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-xl font-bold text-white">
+                02 · API-verified views
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#EADCC8]/85">
+                Every view count is verified through supported platform APIs—never inflated
+                screenshots or manual claims.
+              </p>
+            </div>
+            <div className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-[#06D6A0]/40 bg-[#06D6A0]/15 px-3.5 py-1.5 text-xs font-bold text-[#5EF2C8]">
+              <BadgeCheck className="size-4" aria-hidden="true" />
+              No screenshots allowed
+            </div>
+          </div>
+
+          {/* Bento Card 3 */}
+          <div className="flex flex-col justify-between rounded-3xl border border-surface-border bg-subtle p-6 sm:p-8 md:col-span-5">
+            <div>
+              <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-surface text-copy-primary shadow-sm">
+                <Sparkles className="size-5 text-brand" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-xl font-bold text-copy-primary">
+                Clear terms up front
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-copy-secondary">
+                See exact payout rates, caps per post, eligible platforms, and campaign rules
+                before creating a single second of video.
+              </p>
+            </div>
+          </div>
+
+          {/* Large Bento Card 4 */}
+          <div className="flex flex-col justify-between rounded-3xl border border-surface-border bg-surface p-6 shadow-sm sm:p-8 md:col-span-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-[#06D6A0]/15 text-[#059669] dark:text-[#06D6A0]">
+                  <Wallet className="size-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-xl font-bold text-copy-primary">
+                  03 · Transparent ETB settlement
+                </h3>
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-copy-secondary">
+                  Approved clip earnings are calculated from verified views and recorded cleanly in
+                  your Wallet ledger when the campaign closes.
+                </p>
+              </div>
+              <div className="shrink-0 rounded-2xl border border-surface-border bg-base px-4 py-3 text-right">
+                <p className="text-[11px] font-semibold text-copy-muted">Ledger currency</p>
+                <p className="text-xl font-extrabold tabular-nums text-[#059669] dark:text-[#06D6A0]">
+                  ETB
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
+      {/* Animated Dark Leaderboard */}
       <Suspense fallback={<LandingLeaderboard creators={[]} />}>
         <LiveLandingLeaderboard />
       </Suspense>
 
-      <section className={styles.trustSection}>
-        <div className={styles.trustVisual}>
-          <div className={styles.trustCard}>
-            <div className={styles.trustCardHeader}><ShieldCheck className="size-5" aria-hidden="true" /><span>How a post is checked</span><span className={styles.trustStatus}>Verified</span></div>
-            <div className={styles.trustRow}><span className={styles.trustCheck}><Check className="size-4" aria-hidden="true" /></span><span><strong>Post submitted</strong><small>Your public post link is reviewed</small></span><span className={styles.trustLine} /></div>
-            <div className={styles.trustRow}><span className={styles.trustCheck}><Check className="size-4" aria-hidden="true" /></span><span><strong>Views checked</strong><small>Performance comes from platform data</small></span><span className={styles.trustLine} /></div>
-            <div className={styles.trustRow}><span className={styles.trustPending}><Wallet className="size-4" aria-hidden="true" /></span><span><strong>Campaign settles</strong><small>Approved earnings move to your wallet</small></span></div>
+      {/* Dual Split Creator vs Brand CTA */}
+      <section
+        id="for-brands"
+        aria-label="Get started as a creator or brand"
+        className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] py-14 sm:py-20"
+      >
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="flex flex-col justify-between rounded-[2rem] border border-brand/25 bg-brand p-8 text-white shadow-lg sm:p-10">
+            <div>
+              <span className="inline-flex rounded-full bg-white/18 px-3 py-1 text-xs font-semibold">
+                For Creators
+              </span>
+              <h2 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Turn your clips into verified ETB.
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/88 sm:text-base">
+                Browse live campaigns freely, submit short-form clips from your linked accounts,
+                and grow your public creator portfolio.
+              </p>
+            </div>
+            <div className="mt-8">
+              <Link
+                href="/sign-up"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[#0F3D3E] transition-transform hover:-translate-y-0.5"
+              >
+                Join as a creator
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <div className={styles.trustSeal}><BadgeCheck className="size-5" aria-hidden="true" /><span>Clear terms<br />at every step</span></div>
-        </div>
-        <div className={styles.trustCopy}>
-          <p className={styles.sectionKicker}>Clarity over guesswork</p>
-          <h2>Your effort deserves a clear count.</h2>
-          <p>Campaigns show their requirements and earning terms up front. Eyetaye verifies eligible views through supported platform data, then settles approved earnings when a campaign closes.</p>
-          <div className={styles.trustFacts}>
-            <div><strong>ETB ledger</strong><span>settled earnings recorded clearly when campaigns close</span></div>
-            <div><strong>No screenshots</strong><span>view claims are checked against supported platform APIs</span></div>
+
+          <div className="flex flex-col justify-between rounded-[2rem] border border-[#233B3F] bg-[#0A0F14] p-8 text-[#F6F1E9] shadow-lg sm:p-10">
+            <div>
+              <span className="inline-flex rounded-full border border-[#EADCC8]/25 bg-white/10 px-3 py-1 text-xs font-semibold text-[#EADCC8]">
+                For Brands
+              </span>
+              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Launch creator-powered campaigns.
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#EADCC8]/82 sm:text-base">
+                Fund campaigns in ETB, review every submitted clip before it counts, and pay only
+                for platform-verified views with clear reports.
+              </p>
+            </div>
+            <div className="mt-8">
+              <Link
+                href="/sign-up/brand"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#06D6A0] px-6 text-sm font-bold text-[#0A0F14] transition-transform hover:-translate-y-0.5"
+              >
+                Set up a brand workspace
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className={styles.campaignShowcase} id="brand-campaigns">
-        <div className={styles.campaignShowcaseIntro}>
+      {/* Compact FAQ */}
+      <section className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] py-12 sm:py-16">
+        <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <p className={styles.sectionKicker}>For brands and campaign teams</p>
-            <h2>Launch and track every campaign.</h2>
-            <p>One workspace for ETB budgets, verified views, approved clips, and creator activity, with settlement details when a campaign closes.</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">Good to know</p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-copy-primary">
+              Before you post.
+            </h2>
+            <p className="mt-2 text-sm text-copy-secondary">
+              Quick answers about campaigns, view verification, and payout timing.
+            </p>
           </div>
-          <Link href="/sign-up/brand" className={styles.brandLink}>Set up a brand workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>
-        </div>
-
-        <div className={styles.dashboardFrame} aria-label="Illustrative Eyetaye business dashboard. All figures shown are sample data.">
-          <div className={styles.dashboardTopbar}>
-            <div className={styles.dashboardBrand}>
-              <EyetayeIcon className="size-7" />
-              <strong>Eyetaye <span>/</span> Campaigns</strong>
-            </div>
-            <div className={styles.dashboardTopActions}>
-              <span className={styles.dashboardPeriod}>Sample overview <span>Last 30 days</span></span>
-              <Link href="/sign-up/brand" className={styles.dashboardAction}><span>+</span> Brand workspace</Link>
-            </div>
-          </div>
-          <div className={styles.dashboardBody}>
-            <aside className={styles.dashboardRail} aria-hidden="true">
-              <span className={styles.dashboardRailMark}><Video className="size-4" /></span>
-              <span className={`${styles.dashboardRailItem} ${styles.dashboardRailActive}`}><TrendingUp className="size-4" /></span>
-              <span className={styles.dashboardRailItem}><Clapperboard className="size-4" /></span>
-              <span className={styles.dashboardRailItem}><Wallet className="size-4" /></span>
-            </aside>
-            <div className={styles.dashboardContent}>
-              <div className={styles.dashboardHeading}>
-                <div><p>BRAND OVERVIEW</p><h3>Campaign performance</h3></div>
-                <span className={styles.dashboardHeadingMeta}><span /> Sample data</span>
-              </div>
-              <div className={styles.dashboardMetrics}>
-                <div className={styles.dashboardMetric}>
-                  <span className={styles.dashboardMetricLabel}><Eye className="size-3.5" aria-hidden="true" /> Verified views</span>
-                  <strong className={styles.dashboardMetricValue}>1,284,302</strong>
-                  <span className={styles.metricChange}><TrendingUp className="size-3" aria-hidden="true" /> Across approved clips</span>
-                </div>
-                <div className={styles.dashboardMetric}>
-                  <span className={styles.dashboardMetricLabel}><Wallet className="size-3.5" aria-hidden="true" /> ETB spent</span>
-                  <strong className={styles.dashboardMetricValue}>8,450 ETB</strong>
-                  <span className={styles.metricChange}>From verified funding</span>
-                </div>
-                <div className={styles.dashboardMetric}>
-                  <span className={styles.dashboardMetricLabel}><Users className="size-3.5" aria-hidden="true" /> Active creators</span>
-                  <strong className={styles.dashboardMetricValue}>42</strong>
-                  <span className={styles.metricChange}>With approved clips</span>
-                </div>
-              </div>
-              <div className={styles.dashboardBottom}>
-                <div className={styles.dashboardChart}>
-                  <div className={styles.dashboardChartHeader}>
-                    <div><strong>Views over time</strong><span>Verified campaign views</span></div>
-                    <span className={styles.dashboardLegend}><i /> Views</span>
-                  </div>
-                  <div className={styles.chartArea}>
-                    <div className={styles.chartAxis} aria-hidden="true"><span>1.5M</span><span>1.0M</span><span>500K</span><span>0</span></div>
-                    <div className={styles.chartBars} aria-label="Illustrative weekly verified views trend">
-                      {[32, 46, 39, 61, 54, 77, 68, 89, 72, 96, 82, 100].map((height, index) => (
-                        <span key={index} className={styles.chartBar} style={{ "--bar-height": `${height}%` } as React.CSSProperties} />
-                      ))}
-                    </div>
-                  </div>
-                  <div className={styles.chartAxisBottom}><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span></div>
-                </div>
-                <div className={styles.dashboardSide}>
-                  <div className={styles.budgetPanel}>
-                    <div className={styles.dashboardPanelHeading}><strong>Budget used</strong><span>Sample</span></div>
-                    <div className={styles.budgetDetails}>
-                      <div className={styles.budgetRing}><span>68%</span></div>
-                      <p><strong>8,450 ETB</strong><span>of 12,500 ETB</span></p>
-                    </div>
-                    <div className={styles.budgetProgress}><span /></div>
-                    <small>Spend is calculated from verified campaign activity.</small>
-                  </div>
-                  <div className={styles.settlementPanel}>
-                    <span className={styles.settlementIcon}><Check className="size-4" aria-hidden="true" /></span>
-                    <span><strong>Settlement stays clear</strong><small>Creator payouts and platform fee shown at campaign close.</small></span>
-                  </div>
-                </div>
-              </div>
-              <div className={styles.dashboardCampaigns}>
-                <div className={styles.dashboardPanelHeading}><strong>Recent campaigns</strong><span>Illustrative</span></div>
-                <div className={styles.campaignTable}>
-                  <div className={`${styles.campaignTableRow} ${styles.campaignTableHead}`}><span>Campaign</span><span>Status</span><span>Verified views</span><span>Spend</span></div>
-                  <div className={styles.campaignTableRow}><span className={styles.campaignName}><i className={styles.campaignThumb}>M</i><span><strong>Mesob Sessions</strong><small>Music · TikTok, YouTube</small></span></span><span className={`${styles.campaignStatus} ${styles.statusLive}`}>Live</span><span className={styles.campaignViews}>824,610</span><span className={styles.campaignSpend}>5,200 ETB</span></div>
-                  <div className={styles.campaignTableRow}><span className={styles.campaignName}><i className={`${styles.campaignThumb} ${styles.thumbBlue}`}>A</i><span><strong>Addis After Dark</strong><small>Clipping · Instagram, TikTok</small></span></span><span className={`${styles.campaignStatus} ${styles.statusReview}`}>In review</span><span className={styles.campaignViews}>—</span><span className={styles.campaignSpend}>—</span></div>
-                  <div className={styles.campaignTableRow}><span className={styles.campaignName}><i className={`${styles.campaignThumb} ${styles.thumbGold}`}>T</i><span><strong>Tell your story</strong><small>UGC · Instagram Reels</small></span></span><span className={`${styles.campaignStatus} ${styles.statusDraft}`}>Draft</span><span className={styles.campaignViews}>—</span><span className={styles.campaignSpend}>—</span></div>
-                </div>
-              </div>
-              <p className={styles.dashboardCaption}>Illustrative interface and sample figures. Live campaign performance is based on verified platform data.</p>
-            </div>
+          <div className="divide-y divide-surface-border rounded-3xl border border-surface-border bg-surface px-6">
+            {questions.map(({ question, answer }) => (
+              <details key={question} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-copy-primary sm:text-base">
+                  <span>{question}</span>
+                  <span
+                    className="grid size-7 shrink-0 place-items-center rounded-full bg-subtle text-copy-primary transition-transform group-open:rotate-45"
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 pr-8 text-sm leading-relaxed text-copy-secondary">{answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className={styles.finalCta}>
-        <div className={styles.finalCtaCopy}>
-          <p className={styles.sectionKicker}>Your next idea can start here</p>
-          <h2>Find a brief that feels like you.</h2>
-          <p>Browse open campaigns without an account. Join when you are ready to submit your first clip.</p>
+      {/* Footer */}
+      <footer className="mt-8 border-t border-surface-border bg-surface/60">
+        <div className="mx-auto flex max-w-[82rem] flex-col items-center justify-between gap-5 px-[clamp(1rem,4vw,3.5rem)] py-10 text-center sm:flex-row sm:text-left">
+          <div>
+            <BrandMark />
+            <p className="mt-1.5 text-xs text-copy-muted">Your Perspective. Your Influence.</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-5 text-sm font-medium text-copy-secondary">
+            <Link href="/discover" className="hover:text-copy-primary">
+              Campaigns
+            </Link>
+            <Link href="/sign-in" className="hover:text-copy-primary">
+              Log in
+            </Link>
+            <Link href="/sign-up/brand" className="hover:text-copy-primary">
+              For Brands
+            </Link>
+            <Link href="/privacy" className="hover:text-copy-primary">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-copy-primary">
+              Terms
+            </Link>
+          </div>
+          <span className="text-xs text-copy-muted">© 2026 Eyetaye · እይታዬ</span>
         </div>
-        <div className={styles.finalCtaActions}>
-          <Link href="/discover" className={styles.primaryCta}>Browse campaigns <ArrowRight className="size-4" aria-hidden="true" /></Link>
-          <Link href="/sign-up/brand" className={styles.brandLink}>I represent a brand</Link>
-        </div>
-      </section>
-
-      <section className={styles.faqSection}>
-        <div className={styles.faqIntro}>
-          <p className={styles.sectionKicker}>Good to know</p>
-          <h2>Before you post.</h2>
-          <p>Understand the rules and payout timing before you get started.</p>
-        </div>
-        <div className={styles.faqList}>
-          {questions.map(({ question, answer }) => (
-            <details key={question} className={styles.faqItem}>
-              <summary>{question}<span aria-hidden="true">+</span></summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <footer className={styles.footer}>
-        <BrandMark />
-        <p>Your Perspective. Your Influence.</p>
-        <div className={styles.footerLinks}>
-          <Link href="/discover">Browse campaigns</Link>
-          <Link href="/sign-in">Sign in</Link>
-          <Link href="/sign-up/brand">For businesses</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </div>
-        <span className={styles.footerCopyright}>© 2026 Eyetaye · እይታዬ</span>
       </footer>
     </main>
   );
