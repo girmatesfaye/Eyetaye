@@ -143,22 +143,22 @@ export function LandingLeaderboard({
       aria-labelledby="landing-leaderboard-heading"
       className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] py-16 sm:py-24"
     >
-      <div className="relative overflow-hidden rounded-3xl border border-surface-border bg-[#0A0A0C] p-5 text-white shadow-xl sm:p-10">
+      <div className="relative overflow-hidden rounded-3xl border border-surface-border bg-[#0A0F14] p-5 text-[#F6F1E9] shadow-xl sm:p-10">
         {/* Subtle ambient glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-[#386641]/30 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-[#0F3D3E]/55 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full bg-[#A7C957]/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full bg-[#C6601F]/22 blur-3xl"
         />
 
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:items-center">
           {/* Left Copy & CTA */}
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#386641]/40 px-3.5 py-1.5 text-xs font-semibold text-[#F2E8CF]">
-              <span className="size-2 animate-pulse rounded-full bg-[#A7C957]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#2E6F73]/50 bg-[#0F3D3E]/80 px-3.5 py-1.5 text-xs font-semibold text-[#EADCC8]">
+              <span className="size-2 animate-pulse rounded-full bg-[#06D6A0]" aria-hidden="true" />
               {isSample ? "Sample creator standings" : "Live creator standings"}
             </div>
 
@@ -177,24 +177,24 @@ export function LandingLeaderboard({
             {rows[0] && (
               <div
                 className={cn(
-                  "mt-6 rounded-2xl border border-[#386641] bg-[#386641]/30 p-4 transition-all duration-700",
+                  "mt-6 rounded-2xl border border-[#2E6F73]/60 bg-[#0F3D3E]/65 p-4 transition-all duration-700",
                   visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#A7C957]/15 text-[#A7C957]">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#06D6A0]/15 text-[#06D6A0]">
                       <Crown className="size-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-[#A7C957]">
+                      <p className="text-[11px] font-semibold text-[#06D6A0]">
                         Current #1 leader
                       </p>
-                      <p className="truncate text-base font-bold text-white">{rows[0].displayName}</p>
+                      <p className="truncate text-base font-bold text-[#F6F1E9]">{rows[0].displayName}</p>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-mono text-lg font-extrabold tabular-nums text-[#A7C957]">
+                    <p className="font-mono text-lg font-extrabold tabular-nums text-[#06D6A0]">
                       <AnimatedCounter target={rows[0].totalViews} active={visible} />
                     </p>
                     <p className="text-[11px] text-white/70">verified views</p>
@@ -206,14 +206,14 @@ export function LandingLeaderboard({
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/sign-up"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#6A994E] px-5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-[#386641]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#C6601F] px-6 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[#A84F16]"
               >
                 Claim your spot
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/profile"
-                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#EADCC8]/25 bg-white/8 px-5 text-sm font-semibold text-[#F6F1E9] transition-colors hover:bg-white/15"
               >
                 Check your rank
                 <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -253,9 +253,9 @@ export function LandingLeaderboard({
                       className={cn(
                         "pointer-events-none absolute inset-y-0 left-0 transition-all duration-1000 ease-out",
                         creator.rank === 1
-                          ? "bg-[#A7C957]/15"
+                          ? "bg-[#06D6A0]/15"
                           : creator.rank === 2
-                            ? "bg-[#6A994E]/15"
+                            ? "bg-[#2E6F73]/28"
                             : "bg-white/8",
                       )}
                     />
@@ -264,14 +264,14 @@ export function LandingLeaderboard({
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           className={cn(
-                            "grid size-8 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold",
+                            "grid size-8 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold tabular-nums",
                             creator.rank === 1
-                              ? "bg-[#A7C957] text-[#252A34]"
+                              ? "bg-[#06D6A0] text-[#0A0F14]"
                               : creator.rank === 2
-                                ? "bg-[#F2E8CF] text-[#252A34]"
+                                ? "bg-[#EADCC8] text-[#0F3D3E]"
                                 : creator.rank === 3
-                                  ? "bg-[#6A994E] text-white"
-                                  : "bg-white/15 text-white",
+                                  ? "bg-[#C6601F] text-white"
+                                  : "bg-white/15 text-[#F6F1E9]",
                           )}
                         >
                           #{creator.rank}
@@ -296,7 +296,7 @@ export function LandingLeaderboard({
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <p className="flex items-center justify-end gap-1 font-mono text-sm font-bold tabular-nums text-[#FFB703]">
+                        <p className="flex items-center justify-end gap-1 font-mono text-sm font-bold tabular-nums text-[#06D6A0]">
                           <Eye className="size-3.5 text-white/60" aria-hidden="true" />
                           <AnimatedCounter target={creator.totalViews} active={visible} />
                         </p>
@@ -315,7 +315,7 @@ export function LandingLeaderboard({
                     {creator.portfolioHandle ? (
                       <Link
                         href={`/u/${encodeURIComponent(creator.portfolioHandle)}`}
-                        className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB703]"
+                        className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6601F]"
                       >
                         {rowContent}
                       </Link>

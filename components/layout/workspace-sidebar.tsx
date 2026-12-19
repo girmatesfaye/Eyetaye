@@ -188,7 +188,7 @@ export function WorkspaceSidebarLink({
           ? "mx-auto size-10 justify-center gap-0 px-0"
           : cn("gap-3 px-3", compact ? "min-h-10" : "min-h-11"),
         active
-          ? "bg-brand-dim text-brand shadow-[inset_0_0_0_1px_rgba(56,102,65,0.14)]"
+          ? "bg-brand-dim text-brand shadow-[inset_0_0_0_1px_rgba(198,96,31,0.18)]"
           : "text-copy-secondary hover:bg-subtle/85 hover:text-copy-primary",
       )}
     >

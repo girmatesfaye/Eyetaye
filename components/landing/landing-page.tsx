@@ -106,9 +106,9 @@ export function LandingPage() {
           <BrandMark />
           <nav className={styles.headerNav} aria-label="Main navigation">
             <Link href="/discover" className={styles.navLink}>Campaigns</Link>
-            <Link href="#how-it-works" className={styles.navLink}>How it works</Link>
+            <Link href="#how-it-works" className={styles.navLink}>Creators</Link>
+            <Link href="#brand-campaigns" className={styles.navLink}>Brands</Link>
             <Link href="#leaderboard" className={styles.navLink}>Leaderboard</Link>
-            <Link href="#brand-campaigns" className={styles.navLink}>For brands</Link>
             <details className={styles.industryMenu}>
               <summary className={`${styles.navLink} ${styles.industryTrigger}`}>
                 Explore <ChevronDown className={styles.industryChevron} aria-hidden="true" />
@@ -124,8 +124,8 @@ export function LandingPage() {
             </details>
           </nav>
           <div className={styles.headerActions}>
-            <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
-            <Link href="/sign-up" className={styles.headerCta}>Join Eyetaye <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="/sign-in" className={styles.signIn}>Log in</Link>
+            <Link href="/sign-up" className={styles.headerCta}>Sign up</Link>
           </div>
         </div>
       </header>

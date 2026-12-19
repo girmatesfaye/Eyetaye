@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFFFFF",
-    theme_color: "#219EBC",
+    background_color: "#F6F1E9",
+    theme_color: "#0F3D3E",
     icons: [
       {
         src: "/brand/icon.svg",

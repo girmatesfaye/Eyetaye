@@ -14,22 +14,22 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          background: "#0A0A0C",
-          color: "#FFFFFF",
-          fontFamily: "DM Sans, sans-serif",
+          background: "#0A0F14",
+          color: "#F6F1E9",
+          fontFamily: "Manrope, sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
           <svg width="64" height="64" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="11" fill="#023047" />
+            <rect width="40" height="40" rx="11" fill="#0F3D3E" />
             <path
               d="M6.5 20C9.7 13.8 14.5 10.5 20 10.5C25.5 10.5 30.3 13.8 33.5 20C30.3 26.2 25.5 29.5 20 29.5C14.5 29.5 9.7 26.2 6.5 20Z"
-              stroke="#F1F8FC"
+              stroke="#EADCC8"
               strokeWidth="2.4"
               strokeLinejoin="round"
             />
-            <circle cx="20" cy="20" r="6.25" fill="#219EBC" />
-            <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#FFB703" />
+            <circle cx="20" cy="20" r="6.25" fill="#2E6F73" />
+            <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#C6601F" />
           </svg>
           <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.02em" }}>
             Eyetaye
@@ -45,13 +45,13 @@ export default function OpenGraphImage() {
               fontSize: 64,
               fontWeight: 800,
               lineHeight: 1.08,
-              color: "#FFFFFF",
+              color: "#F6F1E9",
             }}
           >
             <span>Your Perspective.</span>
-            <span style={{ color: "#219EBC" }}>Your Influence.</span>
+            <span style={{ color: "#C6601F" }}>Your Influence.</span>
           </div>
-          <div style={{ fontSize: 28, lineHeight: 1.4, color: "#F1F8FC" }}>
+          <div style={{ fontSize: 28, lineHeight: 1.4, color: "#EADCC8" }}>
             Creator marketing marketplace connecting creators and businesses through content,
             influence, and creator-powered campaigns.
           </div>
@@ -62,14 +62,14 @@ export default function OpenGraphImage() {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "1px solid #023047",
+            borderTop: "1px solid #0F3D3E",
             paddingTop: "24px",
             fontSize: 22,
-            color: "#9CA3B0",
+            color: "#7FB3B8",
           }}
         >
           <span>Eyetaye.com</span>
-          <span style={{ color: "#FFB703", fontWeight: 700 }}>Creator Marketing Marketplace</span>
+          <span style={{ color: "#06D6A0", fontWeight: 700 }}>Creator Marketing Marketplace</span>
         </div>
       </div>
     ),

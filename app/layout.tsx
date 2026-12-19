@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { DM_Sans, Noto_Sans_Ethiopic } from "next/font/google";
+import { Caveat, Manrope, Noto_Sans_Ethiopic } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -9,8 +9,8 @@ const appUrl = process.env.APP_URL?.trim() || "https://Eyetaye.com";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0C" },
+    { media: "(prefers-color-scheme: light)", color: "#F6F1E9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0F14" },
   ],
 };
 
@@ -44,9 +44,16 @@ export const metadata: Metadata = {
   },
 };
 
-const dmSans = DM_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-dm-sans",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-caveat",
 });
 
 const notoSansEthiopic = Noto_Sans_Ethiopic({
@@ -60,7 +67,8 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       lang="en"
       suppressHydrationWarning
       className={cn(
-        dmSans.variable,
+        manrope.variable,
+        caveat.variable,
         notoSansEthiopic.variable,
       )}
     >

@@ -1861,7 +1861,7 @@ export function BrandCampaignForm({
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#023047] to-[#0A0A0C] text-white/90">
+                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F3D3E] to-[#0A0F14] text-[#F6F1E9]/90">
                   <SelectedTypeIcon className="size-8" aria-hidden="true" />
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
                     <ImageIcon className="size-3" aria-hidden="true" />
@@ -1873,7 +1873,7 @@ export function BrandCampaignForm({
                 <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
                   {form.type}
                 </span>
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#023047]">
+                <span className="rounded-full bg-[#EADCC8]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F3D3E]">
                   Live preview
                 </span>
               </div>

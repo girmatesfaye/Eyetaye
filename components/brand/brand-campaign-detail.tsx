@@ -297,7 +297,7 @@ export function BrandCampaignDetail({
               className="size-full object-cover"
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#023047] via-[#171A21] to-[#0A0A0C]">
+            <div className="absolute inset-0 bg-gradient-to-br from-[#0F3D3E] via-[#101B1D] to-[#0A0F14]">
               <div
                 className="absolute -right-16 -top-16 size-64 rounded-full bg-brand/20 blur-3xl"
                 aria-hidden="true"
