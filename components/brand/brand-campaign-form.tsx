@@ -11,6 +11,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -29,6 +30,7 @@ import {
   Upload,
   Video,
   X,
+  XCircle,
 } from "lucide-react";
 import type { CampaignType, SocialPlatform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
@@ -61,20 +63,138 @@ const CAMPAIGN_TYPES: {
     { value: "UGC", label: "UGC", tagline: "Creator-filmed demos & reviews", icon: Video },
   ];
 
-const BRIEF_TEMPLATES: { label: string; text: string }[] = [
+const FORMAT_DEFAULTS: Record<
+  CampaignType,
   {
-    label: "Podcast highlight",
-    text: "Clip the strongest 20–45s moment with bold hook text in the first 2 seconds, clean auto-captions, and our channel tag in the description.",
+    titlePlaceholder: string;
+    briefPlaceholder: string;
+    briefTemplates: { label: string; text: string }[];
+    doSuggestions: string[];
+    dontSuggestions: string[];
+  }
+> = {
+  CLIPPING: {
+    titlePlaceholder: "e.g. Addis Coffee Podcast Clips — Season 2",
+    briefPlaceholder:
+      "Describe the best moments to clip, hook text style, caption requirements, and what gets a clip rejected.",
+    briefTemplates: [
+      {
+        label: "Podcast highlight",
+        text: "Clip the strongest 20–45s moment with bold hook text in the first 2 seconds, clean auto-captions, and our channel tag in the description.",
+      },
+      {
+        label: "Livestream moment",
+        text: "Cut high-energy reactions or funny moments under 45 seconds, crop tightly to the speaker, and keep background music subtle.",
+      },
+      {
+        label: "Founder soundbite",
+        text: "Pull one sharp insight or story per clip, open directly on the hook sentence, and add clean readable captions.",
+      },
+    ],
+    doSuggestions: [
+      "Keep video vertical (9:16)",
+      "Add bold hook text in first 2s",
+      "Use clean readable captions",
+      "Tag the brand account",
+    ],
+    dontSuggestions: [
+      "No watermarks or re-uploads",
+      "No misleading headlines",
+      "No dead air at the start",
+    ],
   },
-  {
-    label: "Music promo",
-    text: "Use the official sound from the asset link, sync cuts to the beat drop, and keep the track audible for at least 15 seconds.",
+  MUSIC: {
+    titlePlaceholder: "e.g. New Single Release — TikTok Sound Push",
+    briefPlaceholder:
+      "Share the exact hook/timestamp to use, mood/visual style, and how long the official sound must stay audible.",
+    briefTemplates: [
+      {
+        label: "Beat-drop edit",
+        text: "Use the official sound from the asset link, sync cuts to the beat drop, and keep the track audible for at least 15 seconds.",
+      },
+      {
+        label: "Lyric visual",
+        text: "Feature the chorus with clean on-screen lyrics over aesthetic B-roll or lifestyle clips that match the track mood.",
+      },
+      {
+        label: "Dance / trend",
+        text: "Build a repeatable 12–20s move or transition on the chorus so viewers can easily remix the sound.",
+      },
+    ],
+    doSuggestions: [
+      "Use the official sound link",
+      "Keep track audible for 15s+",
+      "Sync cuts to the beat drop",
+      "Credit the artist in caption",
+    ],
+    dontSuggestions: [
+      "No sped-up or distorted audio",
+      "No competing background music",
+      "No unrelated shock content",
+    ],
   },
-  {
-    label: "Product UGC",
-    text: "Film a natural 15–30s vertical video showing the product in use, highlight one clear benefit, and avoid competitor logos.",
+  LOGO: {
+    titlePlaceholder: "e.g. Brand Watermark Placement — High-Reach Edits",
+    briefPlaceholder:
+      "Explain where the logo/watermark should sit, minimum visibility duration, and what kind of content fits your brand.",
+    briefTemplates: [
+      {
+        label: "Corner watermark",
+        text: "Place our official logo cleanly in the top or bottom safe area for the full video without covering captions or faces.",
+      },
+      {
+        label: "Intro/outro sting",
+        text: "Feature a 1.5s logo reveal in the first 3 seconds or end card, paired with high-retention vertical edits.",
+      },
+      {
+        label: "Clean overlay",
+        text: "Use the transparent PNG from our brand assets at clear visibility and avoid heavily stretching or recoloring the mark.",
+      },
+    ],
+    doSuggestions: [
+      "Keep logo in safe zone",
+      "Use the official PNG asset",
+      "Keep watermark clearly visible",
+    ],
+    dontSuggestions: [
+      "No stretching or recoloring logo",
+      "No political or offensive content",
+      "No competitor branding in frame",
+    ],
   },
-];
+  UGC: {
+    titlePlaceholder: "e.g. Product Demo & Honest Review Reels",
+    briefPlaceholder:
+      "Walk creators through the hook, product shot, key benefit to mention, and natural filming style you want.",
+    briefTemplates: [
+      {
+        label: "Product demo",
+        text: "Film a natural 15–30s vertical video showing the product in use, highlight one clear benefit, and avoid competitor logos.",
+      },
+      {
+        label: "Honest review",
+        text: "Share a genuine first-impression reaction in natural lighting, show the product clearly in the first 3 seconds, and speak directly to camera.",
+      },
+      {
+        label: "Problem → solution",
+        text: "Open with a relatable everyday problem, introduce our product as the fix, and end with a soft call to action.",
+      },
+    ],
+    doSuggestions: [
+      "Show product in first 3 seconds",
+      "Film in bright natural lighting",
+      "Keep video vertical (9:16)",
+      "Speak naturally to camera",
+    ],
+    dontSuggestions: [
+      "No unverified product claims",
+      "No competitor logos visible",
+      "No robotic script reading",
+    ],
+  },
+};
+
+const DRAFT_AUTOSAVE_KEY = "eyetaye:brand-campaign-draft:v1";
 
 const PLATFORMS: { value: SocialPlatform; label: string; short: string }[] = [
   { value: "TIKTOK", label: "TikTok", short: "TT" },
@@ -151,6 +271,152 @@ function defaultCreatorCapEtb(budgetRaw: string): string {
   return (twentyPctSantim / 100).toFixed(2).replace(/\.00$/, "");
 }
 
+function RuleListEditor({
+  label,
+  tone,
+  value,
+  onChange,
+  placeholder,
+  suggestions,
+}: {
+  label: string;
+  tone: "do" | "dont";
+  value: string;
+  onChange: (next: string) => void;
+  placeholder: string;
+  suggestions: string[];
+}) {
+  const [draft, setDraft] = useState("");
+  const rules = splitRuleLinesSafe(value);
+  const isDo = tone === "do";
+  const atLimit = rules.length >= 10;
+
+  function addRule(text: string) {
+    const trimmed = text.trim().slice(0, 200);
+    if (!trimmed || atLimit) return;
+    if (rules.some((r) => r.toLowerCase() === trimmed.toLowerCase())) {
+      setDraft("");
+      return;
+    }
+    onChange([...rules, trimmed].join("\n"));
+    setDraft("");
+  }
+
+  function removeRule(index: number) {
+    const next = rules.filter((_, i) => i !== index);
+    onChange(next.join("\n"));
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 rounded-2xl border p-4",
+        isDo
+          ? "border-[#06D6A0]/30 bg-[#06D6A0]/[0.06]"
+          : "border-error/25 bg-error/[0.04]",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-copy-primary">
+          {isDo ? (
+            <CheckCircle2 className="size-4 text-[#059669] dark:text-[#06D6A0]" aria-hidden="true" />
+          ) : (
+            <XCircle className="size-4 text-error" aria-hidden="true" />
+          )}
+          {label}
+        </span>
+        <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-copy-muted">
+          {rules.length}/10
+        </span>
+      </div>
+
+      {/* Add new rule input */}
+      <div className="flex items-center gap-2">
+        <Input
+          value={draft}
+          maxLength={200}
+          disabled={atLimit}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addRule(draft);
+            }
+          }}
+          placeholder={atLimit ? "Max 10 rules reached" : placeholder}
+          className="h-11 min-w-0 flex-1 rounded-xl border-surface-border bg-surface px-3.5 text-sm placeholder:text-copy-muted"
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant={isDo ? "default" : "outline"}
+          disabled={atLimit || !draft.trim()}
+          onClick={() => addRule(draft)}
+          aria-label={`Add ${label.toLowerCase()} rule`}
+          title={`Add ${label.toLowerCase()} rule`}
+          className={cn(
+            "size-11 shrink-0 rounded-full",
+            isDo && "bg-[#059669] text-white hover:bg-[#047857] dark:bg-[#06D6A0] dark:text-[#0A0F14]",
+          )}
+        >
+          <Plus className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+
+      {/* Quick suggestions */}
+      {!atLimit && (
+        <div className="flex flex-wrap gap-1.5">
+          {suggestions
+            .filter((s) => !rules.some((r) => r.toLowerCase() === s.toLowerCase()))
+            .map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => addRule(suggestion)}
+                className="rounded-full border border-surface-border bg-surface px-2.5 py-1 text-[11px] font-medium text-copy-secondary transition-colors hover:border-brand hover:text-brand"
+              >
+                + {suggestion}
+              </button>
+            ))}
+        </div>
+      )}
+
+      {/* Added rules list */}
+      {rules.length > 0 ? (
+        <ul className="space-y-1.5">
+          {rules.map((rule, index) => (
+            <li
+              key={`${index}-${rule}`}
+              className="flex items-start justify-between gap-2 rounded-xl border border-surface-border bg-surface px-3 py-2 text-xs text-copy-primary"
+            >
+              <span className="flex min-w-0 items-start gap-2 leading-relaxed">
+                {isDo ? (
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-[#059669] dark:text-[#06D6A0]" aria-hidden="true" />
+                ) : (
+                  <X className="mt-0.5 size-3.5 shrink-0 text-error" aria-hidden="true" />
+                )}
+                <span className="break-words">{rule}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => removeRule(index)}
+                aria-label={`Remove ${label.toLowerCase()} rule`}
+                className="shrink-0 rounded-full p-0.5 text-copy-muted transition-colors hover:bg-subtle hover:text-copy-primary"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[11px] text-copy-muted">
+          Type a rule and press Enter, or tap a quick suggestion above.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function splitRuleLinesSafe(raw: string): string[] {
   return raw.split("\n").map((rule) => rule.trim()).filter(Boolean).slice(0, 10);
 }
@@ -214,7 +480,6 @@ export function BrandCampaignForm({
   initial,
   mode,
   platformFeePercent = 0,
-  isFeeLocked = false,
   submitLabel = "Save & submit for review",
   adminBrands,
 }: {
@@ -245,12 +510,121 @@ export function BrandCampaignForm({
   const [isFeatured, setIsFeatured] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
+  const [checkoutError, setCheckoutError] = useState<{ campaignId: string; message: string } | null>(null);
+  const [retryingCheckout, setRetryingCheckout] = useState(false);
   const [uploadingField, setUploadingField] = useState<"assets" | "cover" | null>(null);
   const isSubmittingRef = useRef(false);
   // Track Brand Credit wallet balance for all-or-nothing campaign funding.
   const [walletBalanceSantim, setWalletBalanceSantim] = useState<number>(0);
   const [useBrandCredit, setUseBrandCredit] = useState(false);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showCoverUrlInput, setShowCoverUrlInput] = useState(
+    () => Boolean(initial?.coverImageUrl),
+  );
+  const [isDraggingCover, setIsDraggingCover] = useState(false);
+  const [showAdvancedRules, setShowAdvancedRules] = useState(
+    () =>
+      Boolean(
+        initial?.maxSubsPerDay ||
+          initial?.requiresBioLink ||
+          (initial?.references && initial.references.length > 0),
+      ),
+  );
+  const [showAdvancedPricing, setShowAdvancedPricing] = useState(
+    () =>
+      Boolean(
+        (initial?.flatFeeEtb && initial.flatFeeEtb !== "0") ||
+          initial?.capPerPostEtb,
+      ),
+  );
+  const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null);
+  const hasCheckedAutosaveRef = useRef(false);
+
+  const formatDefaults = FORMAT_DEFAULTS[form.type] ?? FORMAT_DEFAULTS.CLIPPING;
+
+  function clearFieldError(key: string) {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function discardRestoredDraft() {
+    try {
+      window.localStorage.removeItem(DRAFT_AUTOSAVE_KEY);
+    } catch { }
+    setForm(createEmptyBrandCampaignForm());
+    setFundingMode("PREPAID");
+    setPerksSummary("");
+    setCapPerCreatorTouched(false);
+    setFieldErrors({});
+    setRestoredDraftAt(null);
+    setStep(0);
+    toast.info("Local draft cleared.");
+  }
+
+  // Restore local draft on create mode (once).
+  useEffect(() => {
+    if (isAdminMode || mode !== "create" || initial || hasCheckedAutosaveRef.current) return;
+    hasCheckedAutosaveRef.current = true;
+    try {
+      const raw = window.localStorage.getItem(DRAFT_AUTOSAVE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        savedAt?: string;
+        form?: Partial<BrandCampaignFormInitial>;
+        fundingMode?: "PREPAID" | "UNFUNDED";
+        perksSummary?: string;
+        capPerCreatorTouched?: boolean;
+      };
+      if (!parsed?.form) return;
+      const hasMeaningfulContent = Boolean(
+        parsed.form.title?.trim() ||
+          parsed.form.brief?.trim() ||
+          parsed.form.coverImageUrl?.trim() ||
+          parsed.form.assetsUrl?.trim(),
+      );
+      if (!hasMeaningfulContent) return;
+      setForm((prev) => ({ ...prev, ...parsed.form, id: undefined }));
+      if (parsed.fundingMode) setFundingMode(parsed.fundingMode);
+      if (typeof parsed.perksSummary === "string") setPerksSummary(parsed.perksSummary);
+      if (typeof parsed.capPerCreatorTouched === "boolean") {
+        setCapPerCreatorTouched(parsed.capPerCreatorTouched);
+      }
+      if (parsed.savedAt) setRestoredDraftAt(parsed.savedAt);
+    } catch { }
+  }, [isAdminMode, mode, initial]);
+
+  // Autosave local draft on create mode.
+  useEffect(() => {
+    if (isAdminMode || mode !== "create" || form.id) return;
+    const hasMeaningfulContent = Boolean(
+      form.title.trim() ||
+        form.brief.trim() ||
+        form.coverImageUrl.trim() ||
+        form.assetsUrl.trim() ||
+        form.budgetEtb.trim(),
+    );
+    if (!hasMeaningfulContent) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          DRAFT_AUTOSAVE_KEY,
+          JSON.stringify({
+            savedAt: new Date().toISOString(),
+            form,
+            fundingMode,
+            perksSummary,
+            capPerCreatorTouched,
+          }),
+        );
+      } catch { }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [isAdminMode, mode, form, fundingMode, perksSummary, capPerCreatorTouched]);
 
   const isUnfunded = !isAdminMode && fundingMode === "UNFUNDED";
   const canShowFundingModeSelector =
@@ -388,78 +762,160 @@ export function BrandCampaignForm({
     }));
   }
 
-  function buildPayload() {
+  function buildPayload(options?: { draft?: boolean }) {
+    const isDraftSave = Boolean(options?.draft);
+    const errors: Record<string, string> = {};
+
     const title = form.title.trim();
     if (title.length < 3) {
-      throw new Error("Campaign title must be at least 3 characters.");
-    }
-    if (title.length > 120) {
-      throw new Error("Campaign title must be 120 characters or fewer.");
+      errors.title = "Campaign title must be at least 3 characters.";
+    } else if (title.length > 120) {
+      errors.title = "Campaign title must be 120 characters or fewer.";
     }
 
     const brief = form.brief.trim();
     if (brief.length < 10) {
-      throw new Error("Campaign brief must be at least 10 characters.");
+      errors.brief = "Brief must be at least 10 characters so creators know what to make.";
     }
 
-    const budgetSantim = isUnfunded ? 0 : parseEtbToSantim(form.budgetEtb);
-    if (!isUnfunded && budgetSantim === null) {
-      throw new Error("Total budget must be a positive ETB amount.");
+    let budgetSantim: number | null = 0;
+    if (!isUnfunded) {
+      if (isDraftSave && !form.budgetEtb.trim()) {
+        budgetSantim = 0;
+      } else {
+        budgetSantim = parseEtbToSantim(form.budgetEtb);
+        if (budgetSantim === null || (!isDraftSave && budgetSantim <= 0)) {
+          errors.budgetEtb = "Enter a positive ETB campaign budget.";
+        }
+      }
     }
 
-    const cpmSantim = isUnfunded ? null : parsePositiveOptionalEtb(form.cpmEtb, "CPM rate");
-    const flatFeeSantim = isUnfunded
-      ? 0
-      : form.flatFeeEtb.trim()
-        ? parseNonNegativeEtb(form.flatFeeEtb, "Flat fee per post")
-        : 0;
-
-    if (!isUnfunded && (cpmSantim ?? 0) <= 0 && flatFeeSantim <= 0) {
-      throw new Error("Set a positive CPM rate or flat fee per approved post.");
+    let cpmSantim: number | null = null;
+    if (!isUnfunded && form.cpmEtb.trim()) {
+      try {
+        cpmSantim = parsePositiveOptionalEtb(form.cpmEtb, "Pay per 1K views");
+      } catch (e) {
+        errors.cpmEtb = e instanceof Error ? e.message : "Enter a valid ETB rate.";
+      }
     }
 
-    const minViews = isUnfunded ? 0 : parsePositiveInt(form.minViews, "Minimum views per post");
-    const capPerPostSantim = isUnfunded
-      ? null
-      : parsePositiveOptionalEtb(form.capPerPostEtb, "Cap per post");
-    const capPerCreatorSantim = isUnfunded
-      ? null
-      : parsePositiveOptionalEtb(form.capPerCreatorEtb, "Cap per creator");
+    let flatFeeSantim = 0;
+    if (!isUnfunded && form.flatFeeEtb.trim()) {
+      try {
+        flatFeeSantim = parseNonNegativeEtb(form.flatFeeEtb, "Fixed pay per post");
+      } catch (e) {
+        errors.flatFeeEtb = e instanceof Error ? e.message : "Enter a valid ETB amount.";
+      }
+    }
 
-    const maxSubsPerDay = form.maxSubsPerDay.trim()
-      ? parsePositiveInt(form.maxSubsPerDay, "Max submissions per day")
-      : null;
+    if (!isDraftSave && !isUnfunded && (cpmSantim ?? 0) <= 0 && flatFeeSantim <= 0) {
+      errors.cpmEtb = "Set a CPM rate or a fixed pay per post.";
+    }
 
+    let minViews = 0;
+    if (!isUnfunded) {
+      if (isDraftSave && !form.minViews.trim()) {
+        minViews = 0;
+      } else {
+        try {
+          minViews = parsePositiveInt(form.minViews, "Minimum views per post");
+        } catch (e) {
+          errors.minViews = e instanceof Error ? e.message : "Enter a whole number.";
+        }
+      }
+    }
+
+    let capPerPostSantim: number | null = null;
+    if (!isUnfunded && form.capPerPostEtb.trim()) {
+      try {
+        capPerPostSantim = parsePositiveOptionalEtb(form.capPerPostEtb, "Max per post");
+      } catch (e) {
+        errors.capPerPostEtb = e instanceof Error ? e.message : "Enter a valid ETB cap.";
+      }
+    }
+
+    let capPerCreatorSantim: number | null = null;
+    if (!isUnfunded && form.capPerCreatorEtb.trim()) {
+      try {
+        capPerCreatorSantim = parsePositiveOptionalEtb(form.capPerCreatorEtb, "Max per creator");
+      } catch (e) {
+        errors.capPerCreatorEtb = e instanceof Error ? e.message : "Enter a valid ETB cap.";
+      }
+    }
+
+    let maxSubsPerDay: number | null = null;
+    if (form.maxSubsPerDay.trim()) {
+      try {
+        maxSubsPerDay = parsePositiveInt(form.maxSubsPerDay, "Max clips per day");
+      } catch (e) {
+        errors.maxSubsPerDay = e instanceof Error ? e.message : "Enter a positive whole number.";
+      }
+    }
+
+    let endsAtDate: Date;
     if (!form.endsAt) {
-      throw new Error("Campaign end date is required.");
-    }
-    const endsAtDate = new Date(form.endsAt);
-    if (Number.isNaN(endsAtDate.getTime()) || endsAtDate.getTime() <= Date.now()) {
-      throw new Error("Campaign end date must be in the future.");
+      if (isDraftSave) {
+        endsAtDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      } else {
+        errors.endsAt = "Pick a campaign end date.";
+        endsAtDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      }
+    } else {
+      endsAtDate = new Date(form.endsAt);
+      if (Number.isNaN(endsAtDate.getTime()) || endsAtDate.getTime() <= Date.now()) {
+        if (isDraftSave) {
+          endsAtDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        } else {
+          errors.endsAt = "Campaign end date must be in the future.";
+        }
+      }
     }
 
     const trimmedBioLinkUrl = form.bioLinkUrl.trim();
     if (form.requiresBioLink && !isValidHttpsUrl(trimmedBioLinkUrl)) {
-      throw new Error("Enter a valid HTTPS URL for the required link in bio.");
+      if (!isDraftSave || trimmedBioLinkUrl) {
+        errors.bioLinkUrl = "Enter a valid HTTPS URL for the required link in bio.";
+      }
     }
 
+    let normalizedReferences: { label: string; url: string }[] = [];
     if (form.references.length > MAX_CAMPAIGN_REFERENCES) {
-      throw new Error(`You can add up to ${MAX_CAMPAIGN_REFERENCES} reference links.`);
+      errors.references = `You can add up to ${MAX_CAMPAIGN_REFERENCES} reference links.`;
+    } else {
+      const validRefs: { label: string; url: string }[] = [];
+      form.references.forEach((ref, index) => {
+        const label = ref.label.trim();
+        const url = ref.url.trim();
+        if (isDraftSave && !label && !url) return;
+        if (!label || label.length > MAX_REFERENCE_LABEL_LENGTH) {
+          errors.references = `Reference #${index + 1} needs a label (1–${MAX_REFERENCE_LABEL_LENGTH} chars).`;
+          return;
+        }
+        if (!isValidHttpsUrl(url)) {
+          errors.references = `Reference #${index + 1} needs a valid HTTPS URL.`;
+          return;
+        }
+        validRefs.push({ label, url });
+      });
+      normalizedReferences = validRefs;
     }
 
-    const normalizedReferences = form.references.map((ref, index) => {
-      const label = ref.label.trim();
-      const url = ref.url.trim();
-      if (!label || label.length > MAX_REFERENCE_LABEL_LENGTH) {
-        throw new Error(
-          `Reference #${index + 1} needs a label between 1 and ${MAX_REFERENCE_LABEL_LENGTH} characters.`,
-        );
+    const firstError = Object.entries(errors)[0];
+    if (firstError) {
+      setFieldErrors(errors);
+      const [key, msg] = firstError;
+      if (key === "title" || key === "brief") setStep(0);
+      else if (key === "minViews" || key === "maxSubsPerDay" || key === "bioLinkUrl" || key === "references") {
+        setStep(1);
+        if (key !== "minViews") setShowAdvancedRules(true);
+      } else {
+        setStep(2);
+        if (key === "flatFeeEtb" || key === "capPerPostEtb") setShowAdvancedPricing(true);
       }
-      if (!isValidHttpsUrl(url)) {
-        throw new Error(`Reference #${index + 1} needs a valid HTTPS URL.`);
-      }
-      return { label, url };
-    });
+      throw new Error(msg);
+    }
+
+    setFieldErrors({});
 
     return {
       title,
@@ -483,8 +939,9 @@ export function BrandCampaignForm({
       platforms: form.platforms,
       dosRules: splitRuleLines(form.dosRules, "Do"),
       dontsRules: splitRuleLines(form.dontsRules, "Don't"),
-      requiresBioLink: form.requiresBioLink,
-      bioLinkUrl: form.requiresBioLink ? trimmedBioLinkUrl : null,
+      requiresBioLink: isDraftSave && !isValidHttpsUrl(trimmedBioLinkUrl) ? false : form.requiresBioLink,
+      bioLinkUrl:
+        form.requiresBioLink && isValidHttpsUrl(trimmedBioLinkUrl) ? trimmedBioLinkUrl : null,
       references: normalizedReferences,
       endsAt: endsAtDate.toISOString(),
       rightsConfirmed: form.rightsConfirmed,
@@ -504,14 +961,16 @@ export function BrandCampaignForm({
     }
     let payload: ReturnType<typeof buildPayload>;
     try {
-      payload = buildPayload();
+      payload = buildPayload({ draft: !shouldSubmit });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Check campaign fields.");
       return;
     }
 
     if (shouldSubmit && !payload.rightsConfirmed) {
-      toast.error("Please confirm content rights and ownership before submitting for review.");
+      const msg = "Please confirm content rights and ownership before submitting for review.";
+      setFieldErrors((prev) => ({ ...prev, rightsConfirmed: msg }));
+      toast.error(msg);
       setStep(2);
       return;
     }
@@ -563,17 +1022,22 @@ export function BrandCampaignForm({
             checkoutUrl?: string;
           };
           if (checkoutRes.ok && checkoutJson.checkoutUrl) {
+            try {
+              window.localStorage.removeItem(DRAFT_AUTOSAVE_KEY);
+            } catch { }
             window.location.assign(checkoutJson.checkoutUrl);
             return;
           }
-          toast.error(
+          const message =
             checkoutJson.error ||
-              "Campaign saved as draft. Complete JamiDev payment on the campaign page to submit for review.",
-          );
-          router.push(`/brand/campaigns/${campaignId}`);
-          router.refresh();
+            "Could not start online checkout right now. Your draft is saved—try again below.";
+          setCheckoutError({ campaignId, message });
+          isSubmittingRef.current = false;
+          setBusyAction(null);
+          toast.error(message);
           return;
         }
+        setCheckoutError(null);
 
         const submitRes = await fetch(
           `/api/brand/campaigns/${encodeURIComponent(campaignId)}/submit`,
@@ -602,6 +1066,9 @@ export function BrandCampaignForm({
         }
       }
 
+      try {
+        window.localStorage.removeItem(DRAFT_AUTOSAVE_KEY);
+      } catch { }
       if (isAdminMode) {
         toast.success("Campaign created and submitted for review.");
         router.push(`/admin/campaigns/${campaignId}`);
@@ -621,6 +1088,36 @@ export function BrandCampaignForm({
       isSubmittingRef.current = false;
       setBusyAction(null);
       toast.error(err instanceof Error ? err.message : "Request failed.");
+    }
+  }
+
+  async function retryOnlineCheckout() {
+    if (!checkoutError || retryingCheckout) return;
+    setRetryingCheckout(true);
+    try {
+      const checkoutRes = await fetch(
+        `/api/brand/campaigns/${encodeURIComponent(checkoutError.campaignId)}/checkout`,
+        { method: "POST" },
+      );
+      const checkoutJson = (await checkoutRes.json().catch(() => ({}))) as {
+        error?: string;
+        checkoutUrl?: string;
+      };
+      if (checkoutRes.ok && checkoutJson.checkoutUrl) {
+        window.location.assign(checkoutJson.checkoutUrl);
+        return;
+      }
+      const message =
+        checkoutJson.error ||
+        "Could not start online checkout right now. Please try again.";
+      setCheckoutError({ campaignId: checkoutError.campaignId, message });
+      toast.error(message);
+    } catch {
+      const message = "Network error while starting payment checkout. Please try again.";
+      setCheckoutError({ campaignId: checkoutError.campaignId, message });
+      toast.error(message);
+    } finally {
+      setRetryingCheckout(false);
     }
   }
 
@@ -662,8 +1159,62 @@ export function BrandCampaignForm({
     ? form.coverImageUrl.trim()
     : null;
 
+  const stepReady = useMemo(
+    () => [
+      form.title.trim().length >= 3 && form.brief.trim().length >= 10,
+      (!form.requiresBioLink || isValidHttpsUrl(form.bioLinkUrl.trim())) &&
+        form.references.every(
+          (r) =>
+            (!r.label.trim() && !r.url.trim()) ||
+            (Boolean(r.label.trim()) && isValidHttpsUrl(r.url.trim())),
+        ),
+      isUnfunded
+        ? Boolean(form.endsAt && form.rightsConfirmed)
+        : Boolean(
+            estimator.budgetSantim > 0 &&
+              (estimator.cpmSantim > 0 || estimator.flatSantim > 0) &&
+              form.endsAt &&
+              form.rightsConfirmed,
+          ),
+      false,
+    ],
+    [
+      form.title,
+      form.brief,
+      form.requiresBioLink,
+      form.bioLinkUrl,
+      form.references,
+      form.endsAt,
+      form.rightsConfirmed,
+      isUnfunded,
+      estimator.budgetSantim,
+      estimator.cpmSantim,
+      estimator.flatSantim,
+    ],
+  );
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {restoredDraftAt ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-brand-dim/40 px-4 py-3 text-sm">
+          <p className="text-copy-primary">
+            <span className="font-semibold">Restored your local draft</span>{" "}
+            <span className="text-copy-secondary">
+              (auto-saved {new Date(restoredDraftAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}).
+            </span>
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={discardRestoredDraft}
+            className="h-8 rounded-xl text-xs font-semibold text-copy-secondary hover:text-copy-primary"
+          >
+            Start fresh
+          </Button>
+        </div>
+      ) : null}
+
       {/* Visual Stepper */}
       <nav
         aria-label="Campaign builder steps"
@@ -672,7 +1223,7 @@ export function BrandCampaignForm({
         <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0">
           {STEPS.map((item) => {
             const active = step === item.id;
-            const completed = step > item.id;
+            const completed = step > item.id || (item.id < 3 && stepReady[item.id]);
             return (
               <button
                 key={item.id}
@@ -696,10 +1247,18 @@ export function BrandCampaignForm({
                         : "bg-subtle text-copy-primary",
                   )}
                 >
-                  {completed ? <Check className="size-4" aria-hidden="true" /> : item.id + 1}
+                  {completed && !active ? <Check className="size-4" aria-hidden="true" /> : item.id + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold">{item.title}</span>
+                  <span className="flex items-center gap-1.5 text-sm font-bold">
+                    <span className="truncate">{item.title}</span>
+                    {!active && item.id < 3 && stepReady[item.id] ? (
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-brand"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </span>
                   <span
                     className={cn(
                       "block truncate text-xs",
@@ -721,25 +1280,27 @@ export function BrandCampaignForm({
         </div>
       </nav>
 
-      <div className="flex items-center justify-between rounded-2xl border border-surface-border bg-surface px-4 py-3 lg:hidden">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-copy-primary">Creator preview</p>
-          <p className="truncate text-xs text-copy-muted">
-            {form.title.trim() || "Live Discover card & payout split"}
-          </p>
+      {step < 3 ? (
+        <div className="flex items-center justify-between rounded-2xl border border-surface-border bg-surface px-4 py-3 lg:hidden">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-copy-primary">Live card preview</p>
+            <p className="truncate text-xs text-copy-muted">
+              {form.title.trim() || "See how creators will discover this"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setMobilePreviewOpen((open) => !open)}
+            aria-expanded={mobilePreviewOpen}
+            className="min-h-10 shrink-0 gap-1.5 rounded-xl"
+          >
+            <Eye className="size-4" aria-hidden="true" />
+            {mobilePreviewOpen ? "Hide" : "Preview"}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setMobilePreviewOpen((open) => !open)}
-          aria-expanded={mobilePreviewOpen}
-          className="min-h-10 shrink-0 gap-1.5 rounded-xl"
-        >
-          <Eye className="size-4" aria-hidden="true" />
-          {mobilePreviewOpen ? "Hide" : "Preview"}
-        </Button>
-      </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)] lg:items-start">
         <div className="rounded-2xl border border-surface-border bg-surface p-4 sm:p-6">
@@ -862,10 +1423,22 @@ export function BrandCampaignForm({
                   minLength={3}
                   maxLength={120}
                   value={form.title}
-                  onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g. Addis Coffee Podcast Clips — Season 2"
-                  className="h-11 rounded-xl bg-base"
+                  onChange={(e) => {
+                    clearFieldError("title");
+                    setForm((prev) => ({ ...prev, title: e.target.value }));
+                  }}
+                  placeholder={formatDefaults.titlePlaceholder}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  className={cn(
+                    "h-11 rounded-xl bg-base",
+                    fieldErrors.title && "border-error focus-visible:ring-error/30",
+                  )}
                 />
+                {fieldErrors.title ? (
+                  <p role="alert" className="text-xs font-medium text-error">
+                    {fieldErrors.title}
+                  </p>
+                ) : null}
               </Field>
 
               <div className="space-y-2">
@@ -874,13 +1447,16 @@ export function BrandCampaignForm({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-copy-muted">
                       <Sparkles className="size-3 text-brand" aria-hidden="true" />
-                      Quick fill:
+                      {selectedTypeMeta.label} templates:
                     </span>
-                    {BRIEF_TEMPLATES.map((tpl) => (
+                    {formatDefaults.briefTemplates.map((tpl) => (
                       <button
                         key={tpl.label}
                         type="button"
-                        onClick={() => setForm((prev) => ({ ...prev, brief: tpl.text }))}
+                        onClick={() => {
+                          clearFieldError("brief");
+                          setForm((prev) => ({ ...prev, brief: tpl.text }));
+                        }}
                         className="rounded-full border border-surface-border bg-base px-2.5 py-1 text-[11px] font-semibold text-copy-secondary transition-colors hover:border-brand hover:text-brand"
                       >
                         {tpl.label}
@@ -894,32 +1470,146 @@ export function BrandCampaignForm({
                   maxLength={8000}
                   rows={4}
                   value={form.brief}
-                  onChange={(e) => setForm((prev) => ({ ...prev, brief: e.target.value }))}
-                  placeholder="Describe hooks, required captions, audio/logo placement, and what gets a clip rejected."
-                  className="rounded-xl bg-base"
+                  onChange={(e) => {
+                    clearFieldError("brief");
+                    setForm((prev) => ({ ...prev, brief: e.target.value }));
+                  }}
+                  placeholder={formatDefaults.briefPlaceholder}
+                  aria-invalid={Boolean(fieldErrors.brief)}
+                  className={cn(
+                    "rounded-xl bg-base",
+                    fieldErrors.brief && "border-error focus-visible:ring-error/30",
+                  )}
                 />
+                {fieldErrors.brief ? (
+                  <p role="alert" className="text-xs font-medium text-error">
+                    {fieldErrors.brief}
+                  </p>
+                ) : null}
               </div>
 
-              <section className="space-y-3">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Brand assets"
+              {/* Compact media section: Cover bar + Brand assets & Example video */}
+              <section className="space-y-3 rounded-2xl border border-surface-border bg-base/60 p-4">
+                <div className="space-y-2">
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingCover(true);
+                    }}
+                    onDragLeave={() => setIsDraggingCover(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingCover(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file && uploadingField === null) {
+                        void handleBlobUpload("cover", file);
+                      }
+                    }}
+                    className={cn(
+                      "flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 transition-colors",
+                      isDraggingCover
+                        ? "border-dashed border-brand bg-brand-dim/40"
+                        : "border-surface-border bg-surface",
+                    )}
                   >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {form.coverImageUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={form.coverImageUrl}
+                          alt="Cover preview"
+                          className="h-10 w-16 shrink-0 rounded-lg border border-surface-border object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-dim text-brand">
+                          {uploadingField === "cover" ? (
+                            <Loading size="xs" aria-hidden="true" />
+                          ) : (
+                            <ImageIcon className="size-4" aria-hidden="true" />
+                          )}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-copy-primary">
+                          Cover image{" "}
+                          <span className="font-normal text-copy-muted">(optional)</span>
+                        </p>
+                        <p className="truncate text-xs text-copy-muted">
+                          {uploadingField === "cover"
+                            ? "Uploading…"
+                            : form.coverImageUrl
+                              ? "Ready · shown on Discover cards"
+                              : "Drop an image here or upload · 16:9 recommended"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowCoverUrlInput((prev) => !prev)}
+                        className="h-8 rounded-lg px-2.5 text-xs font-semibold text-brand transition-colors hover:bg-brand-dim/50"
+                      >
+                        {showCoverUrlInput ? "Hide URL" : "Paste URL"}
+                      </button>
+                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-surface-border bg-base px-2.5 text-xs font-semibold text-copy-primary transition-colors hover:bg-subtle">
+                        <Upload className="size-3.5" aria-hidden="true" />
+                        <span>{form.coverImageUrl ? "Replace" : "Upload"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="sr-only"
+                          disabled={uploadingField !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            void handleBlobUpload("cover", file);
+                          }}
+                        />
+                      </label>
+                      {form.coverImageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: "" }))}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:bg-subtle hover:text-copy-primary"
+                          aria-label="Remove cover image"
+                        >
+                          <X className="size-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {showCoverUrlInput ? (
+                    <Input
+                      type="url"
+                      value={form.coverImageUrl}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))
+                      }
+                      placeholder="https://example.com/your-cover.jpg"
+                      className="h-10 rounded-xl bg-surface text-sm"
+                    />
+                  ) : null}
+                </div>
+
+                <div className="grid gap-4 border-t border-border-subtle pt-3 sm:grid-cols-2">
+                  <Field label="Brand assets" hint="Logo, raw clips, or sound pack">
                     <div className="flex items-center gap-2">
                       <Input
                         type="url"
                         value={form.assetsUrl}
                         onChange={(e) => setForm((prev) => ({ ...prev, assetsUrl: e.target.value }))}
-                        placeholder="Paste a Drive, Dropbox, or file link"
-                        className="h-11 rounded-xl bg-base"
+                        placeholder="Drive, Dropbox, or file link"
+                        className="h-10 min-w-0 flex-1 rounded-xl bg-surface"
                       />
-                      <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
+                      <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-surface-border bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-subtle">
                         {uploadingField === "assets" ? (
                           <Loading size="xs" aria-hidden="true" />
                         ) : (
-                          <Upload className="h-3.5 w-3.5" />
+                          <Upload className="size-3.5" aria-hidden="true" />
                         )}
-                        <span>{uploadingField === "assets" ? "Uploading…" : "Upload file"}</span>
+                        <span>{uploadingField === "assets" ? "…" : "Upload"}</span>
                         <input
                           type="file"
                           className="sr-only"
@@ -934,76 +1624,14 @@ export function BrandCampaignForm({
                     </div>
                   </Field>
 
-                  <Field
-                    label="Example video (optional)"
-                  >
+                  <Field label="Example video (optional)" hint="Show creators the style you want">
                     <Input
                       type="url"
                       value={form.exampleVideoUrl}
                       onChange={(e) => setForm((prev) => ({ ...prev, exampleVideoUrl: e.target.value }))}
-                      placeholder="Paste a TikTok, Instagram, YouTube, or video link"
-                      className="h-11 rounded-xl bg-base"
+                      placeholder="TikTok, Instagram, or YouTube link"
+                      className="h-10 rounded-xl bg-surface"
                     />
-                  </Field>
-
-                  <Field
-                    label="Cover image (optional)"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="url"
-                          value={form.coverImageUrl}
-                          onChange={(e) =>
-                            setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))
-                          }
-                          placeholder="Paste an image link"
-                          className="h-11 rounded-xl bg-base"
-                        />
-                        <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-xs font-semibold text-copy-primary transition-colors hover:bg-muted">
-                          {uploadingField === "cover" ? (
-                            <Loading size="xs" aria-hidden="true" />
-                          ) : (
-                            <Upload className="h-3.5 w-3.5" />
-                          )}
-                          <span>{uploadingField === "cover" ? "Uploading…" : "Upload image"}</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif"
-                            className="sr-only"
-                            disabled={uploadingField !== null}
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              e.target.value = "";
-                              void handleBlobUpload("cover", file);
-                            }}
-                          />
-                        </label>
-                      </div>
-                      {form.coverImageUrl ? (
-                        <div className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={form.coverImageUrl}
-                              alt="Cover preview"
-                              className="h-9 w-14 shrink-0 rounded-lg object-cover"
-                            />
-                            <span className="truncate text-xs text-copy-secondary">
-                              Cover image ready
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: "" }))}
-                            className="rounded-lg p-1 text-copy-tertiary hover:bg-muted hover:text-copy-primary"
-                            aria-label="Remove cover image"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
                   </Field>
                 </div>
               </section>
@@ -1013,9 +1641,45 @@ export function BrandCampaignForm({
           {step === 3 ? (
             <section className="space-y-6">
               <header>
-                <h2 className="text-lg font-bold text-copy-primary">Review your campaign</h2>
-                <p className="mt-1 text-sm text-copy-secondary">Check what creators and the admin will see.</p>
+                <h2 className="text-lg font-bold text-copy-primary">Review &amp; launch</h2>
+                <p className="mt-1 text-sm text-copy-secondary">Double-check what creators will see before you submit.</p>
               </header>
+              {checkoutError ? (
+                <section
+                  role="alert"
+                  className="flex flex-col gap-4 rounded-2xl border border-error/30 bg-error/8 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-error">Payment checkout did not start</h3>
+                    <p className="text-xs leading-relaxed text-copy-secondary">
+                      {checkoutError.message}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
+                    <Button
+                      type="button"
+                      disabled={retryingCheckout}
+                      onClick={() => void retryOnlineCheckout()}
+                      className="h-10 rounded-full bg-brand px-4 text-xs font-bold text-on-brand hover:bg-brand-hover"
+                    >
+                      {retryingCheckout ? (
+                        <>
+                          <Loading size="sm" aria-hidden="true" />
+                          Redirecting…
+                        </>
+                      ) : (
+                        "Pay Online (Telebirr / M-PESA / CBE)"
+                      )}
+                    </Button>
+                    <Link
+                      href={`/brand/campaigns/${checkoutError.campaignId}`}
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-surface-border bg-surface px-4 text-xs font-semibold text-copy-primary transition-colors hover:bg-subtle"
+                    >
+                      View saved draft
+                    </Link>
+                  </div>
+                </section>
+              ) : null}
               {/* Campaign overview is grouped into the same three review sections shown in the reference flow. */}
               <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
                 <header className="flex items-center justify-between gap-3">
@@ -1040,7 +1704,7 @@ export function BrandCampaignForm({
 
               <section className="space-y-5 rounded-2xl border border-surface-border bg-base p-6">
                 <header className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold text-copy-primary">Campaign config</h3>
+                  <h3 className="text-lg font-bold text-copy-primary">Pricing &amp; reach</h3>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setStep(2)}><Pencil className="size-4" aria-hidden="true" />Edit</Button>
                 </header>
                 <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -1075,15 +1739,6 @@ export function BrandCampaignForm({
                     <dd className="text-xs text-copy-muted">estimated at this CPM</dd>
                   </section>
                 </dl>
-                {!isUnfunded ? (
-                  <p className="text-xs text-copy-secondary">
-                    <span className="font-semibold text-copy-primary">Flat fee per post:</span>{" "}
-                    {formatEtb(parseEtbToSantim(form.flatFeeEtb) ?? 0)}
-                    {" · "}
-                    <span className="font-semibold text-copy-primary">Platform fee:</span>{" "}
-                    {platformFeePercent}%{isFeeLocked ? " (locked)" : " (locks on submit)"}
-                  </p>
-                ) : null}
                 {isUnfunded && perksSummary.trim() ? (
                   <p className="text-xs text-copy-secondary">
                     <span className="font-semibold text-copy-primary">Creator perks:</span> {perksSummary.trim()}
@@ -1117,9 +1772,6 @@ export function BrandCampaignForm({
                   </section>
                 </section>
                 <section className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-sm">
-                  {(form.platforms.length === 0 || form.platforms.includes("TIKTOK")) ? (
-                    <p><span className="text-copy-muted">TikTok content: </span><span className="font-medium">Videos and slideshows</span></p>
-                  ) : null}
                   {form.assetsUrl ? <a href={form.assetsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Brand assets</a> : null}
                   {form.exampleVideoUrl ? <a href={form.exampleVideoUrl} target="_blank" rel="noreferrer" className="font-medium text-brand underline">Example video</a> : null}
                   {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">{reference.label}</a>)}
@@ -1244,49 +1896,60 @@ export function BrandCampaignForm({
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Do" >
-                  <Textarea
-                    rows={4}
-                    maxLength={2200}
-                    value={form.dosRules}
-                    onChange={(e) => setForm((prev) => ({ ...prev, dosRules: e.target.value }))}
-                    placeholder="Tag @yourchannel in the caption"
-                    className="rounded-xl bg-base"
-                  />
-                </Field>
-                <Field label="Don't" >
-                  <Textarea
-                    rows={4}
-                    maxLength={2200}
-                    value={form.dontsRules}
-                    onChange={(e) => setForm((prev) => ({ ...prev, dontsRules: e.target.value }))}
-                    placeholder="Don't make unverified product claims"
-                    className="rounded-xl bg-base"
-                  />
-                </Field>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <RuleListEditor
+                  label="Do"
+                  tone="do"
+                  value={form.dosRules}
+                  onChange={(next) => setForm((prev) => ({ ...prev, dosRules: next }))}
+                  placeholder="Tag @yourchannel in caption"
+                  suggestions={formatDefaults.doSuggestions}
+                />
+                <RuleListEditor
+                  label="Don't"
+                  tone="dont"
+                  value={form.dontsRules}
+                  onChange={(next) => setForm((prev) => ({ ...prev, dontsRules: next }))}
+                  placeholder="No unverified product claims"
+                  suggestions={formatDefaults.dontSuggestions}
+                />
               </div>
 
-              {/* Minimum views with quick presets */}
-              <div className="grid gap-4 sm:grid-cols-3">
+              {/* Balanced 2-column row: Min views + Max clips / day */}
+              <div className={cn("grid gap-4", !isUnfunded && "sm:grid-cols-2")}>
                 {!isUnfunded ? (
                   <div className="space-y-2">
-                    <Field label="Min views per post">
+                    <Field label="Min views per post" hint="Clips must reach this to qualify">
                       <Input
                         required
                         inputMode="numeric"
                         value={form.minViews}
-                        onChange={(e) => setForm((prev) => ({ ...prev, minViews: e.target.value }))}
+                        onChange={(e) => {
+                          clearFieldError("minViews");
+                          setForm((prev) => ({ ...prev, minViews: e.target.value }));
+                        }}
                         placeholder="1000"
-                        className="h-10 rounded-xl bg-base font-mono"
+                        aria-invalid={Boolean(fieldErrors.minViews)}
+                        className={cn(
+                          "h-10 rounded-xl bg-base font-mono",
+                          fieldErrors.minViews && "border-error focus-visible:ring-error/30",
+                        )}
                       />
                     </Field>
-                    <div className="flex flex-wrap gap-1">
+                    {fieldErrors.minViews ? (
+                      <p role="alert" className="text-xs font-medium text-error">
+                        {fieldErrors.minViews}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-1.5">
                       {VIEW_PRESETS.map((preset) => (
                         <button
                           key={preset}
                           type="button"
-                          onClick={() => setForm((prev) => ({ ...prev, minViews: preset }))}
+                          onClick={() => {
+                            clearFieldError("minViews");
+                            setForm((prev) => ({ ...prev, minViews: preset }));
+                          }}
                           className={cn(
                             "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors",
                             form.minViews === preset
@@ -1301,96 +1964,139 @@ export function BrandCampaignForm({
                   </div>
                 ) : null}
 
-                <Field label="Max clips / day" hint="Per creator">
-                  <Input
-                    inputMode="numeric"
-                    value={form.maxSubsPerDay}
-                    onChange={(e) => setForm((prev) => ({ ...prev, maxSubsPerDay: e.target.value }))}
-                    placeholder="3"
-                    className="h-10 rounded-xl bg-base font-mono"
-                  />
-                </Field>
-              </div>
-
-              {/* Other content requirements: Link in bio */}
-              <div className="space-y-3 rounded-xl border border-surface-border bg-base/60 p-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-copy-muted">
-                    Other content requirements
-                  </p>
-                  <p className="mt-0.5 text-xs text-copy-secondary">
-                    Optional profile instructions shown to creators before they post.
-                  </p>
-                </div>
-
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-surface-border bg-surface p-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={form.requiresBioLink}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        requiresBioLink: e.target.checked,
-                        bioLinkUrl: e.target.checked ? prev.bioLinkUrl : "",
-                      }))
-                    }
-                    className="mt-0.5 size-4 rounded border-surface-border text-brand"
-                  />
-                  <div className="space-y-0.5">
-                    <span className="font-semibold text-copy-primary">
-                      Ask creators to add a link in bio
-                    </span>
-
-                  </div>
-                </label>
-
-                {form.requiresBioLink ? (
-                  <Field
-                    label="Required bio link URL"
-                    hint="Must be an HTTPS website or app download link (max 2,048 characters)."
-                  >
+                  <Field label="Max clips / day" hint="Per creator (leave empty for no limit)">
                     <Input
-                      type="url"
-                      required
-                      maxLength={MAX_REFERENCE_URL_LENGTH}
-                      value={form.bioLinkUrl}
-                      onChange={(e) => setForm((prev) => ({ ...prev, bioLinkUrl: e.target.value }))}
-                      placeholder="https://yourbrand.com/download"
-                      className="h-10 rounded-xl bg-base"
+                      inputMode="numeric"
+                      value={form.maxSubsPerDay}
+                      onChange={(e) => {
+                        clearFieldError("maxSubsPerDay");
+                        setForm((prev) => ({ ...prev, maxSubsPerDay: e.target.value }));
+                      }}
+                      placeholder="3"
+                      className="h-10 rounded-xl bg-base font-mono"
                     />
                   </Field>
-                ) : null}
+                  {fieldErrors.maxSubsPerDay ? (
+                    <p role="alert" className="mt-1 text-xs font-medium text-error">
+                      {fieldErrors.maxSubsPerDay}
+                    </p>
+                  ) : null}
+                </div>
               </div>
 
-              {/* Reference materials */}
-              <div className="space-y-3 rounded-xl border border-surface-border bg-base/60 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-copy-muted">
-                      <Link2 className="size-3.5 text-brand" aria-hidden="true" />
-                      Reference materials ({form.references.length}/{MAX_CAMPAIGN_REFERENCES})
+              {/* Progressive disclosure: Bio link & Reference links */}
+              <div className="overflow-hidden rounded-2xl border border-surface-border bg-base/60">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedRules((prev) => !prev)}
+                  aria-expanded={showAdvancedRules}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-subtle/60"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-copy-primary">
+                      Bio link &amp; reference links
+                    </p>
+                    <p className="truncate text-xs text-copy-muted">
+                      {form.requiresBioLink ? "Bio link required" : "No bio link required"}
+                      {form.references.length > 0 ? ` · ${form.references.length} reference link${form.references.length === 1 ? "" : "s"}` : " · Optional references"}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={form.references.length >= MAX_CAMPAIGN_REFERENCES}
-                    onClick={() =>
-                      setForm((prev) =>
-                        prev.references.length >= MAX_CAMPAIGN_REFERENCES
-                          ? prev
-                          : {
-                            ...prev,
-                            references: [...prev.references, { label: "", url: "" }],
-                          },
-                      )
-                    }
-                  >
-                    <Plus className="size-3.5" aria-hidden="true" />
-                    Add reference link
-                  </Button>
-                </div>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 text-copy-muted transition-transform",
+                      showAdvancedRules && "rotate-180",
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {showAdvancedRules ? (
+                  <div className="space-y-4 border-t border-surface-border p-4">
+                    {/* Link in bio */}
+                    <div className="space-y-3">
+                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-surface-border bg-surface p-3 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={form.requiresBioLink}
+                          onChange={(e) => {
+                            clearFieldError("bioLinkUrl");
+                            setForm((prev) => ({
+                              ...prev,
+                              requiresBioLink: e.target.checked,
+                              bioLinkUrl: e.target.checked ? prev.bioLinkUrl : "",
+                            }));
+                          }}
+                          className="mt-0.5 size-4 rounded border-surface-border text-brand"
+                        />
+                        <div className="space-y-0.5">
+                          <span className="font-semibold text-copy-primary">
+                            Ask creators to add a link in bio
+                          </span>
+                          <span className="block text-xs text-copy-muted">
+                            Shown clearly before creators submit their video.
+                          </span>
+                        </div>
+                      </label>
+
+                      {form.requiresBioLink ? (
+                        <Field
+                          label="Required bio link URL"
+                          hint="Must be an HTTPS website or app download link."
+                        >
+                          <Input
+                            type="url"
+                            required
+                            maxLength={MAX_REFERENCE_URL_LENGTH}
+                            value={form.bioLinkUrl}
+                            onChange={(e) => {
+                              clearFieldError("bioLinkUrl");
+                              setForm((prev) => ({ ...prev, bioLinkUrl: e.target.value }));
+                            }}
+                            placeholder="https://yourbrand.com/download"
+                            className="h-10 rounded-xl bg-surface"
+                          />
+                          {fieldErrors.bioLinkUrl ? (
+                            <p role="alert" className="mt-1 text-xs font-medium text-error">
+                              {fieldErrors.bioLinkUrl}
+                            </p>
+                          ) : null}
+                        </Field>
+                      ) : null}
+                    </div>
+
+                    {/* Reference materials */}
+                    <div className="space-y-3 border-t border-border-subtle pt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-copy-muted">
+                          <Link2 className="size-3.5 text-brand" aria-hidden="true" />
+                          Reference materials ({form.references.length}/{MAX_CAMPAIGN_REFERENCES})
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={form.references.length >= MAX_CAMPAIGN_REFERENCES}
+                          onClick={() =>
+                            setForm((prev) =>
+                              prev.references.length >= MAX_CAMPAIGN_REFERENCES
+                                ? prev
+                                : {
+                                  ...prev,
+                                  references: [...prev.references, { label: "", url: "" }],
+                                },
+                            )
+                          }
+                        >
+                          <Plus className="size-3.5" aria-hidden="true" />
+                          Add reference link
+                        </Button>
+                      </div>
+                      {fieldErrors.references ? (
+                        <p role="alert" className="text-xs font-medium text-error">
+                          {fieldErrors.references}
+                        </p>
+                      ) : null}
 
                 {form.references.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-surface-border bg-surface/60 px-3.5 py-3 text-xs text-copy-muted">
@@ -1491,6 +2197,9 @@ export function BrandCampaignForm({
                     ))}
                   </div>
                 )}
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
             </div>
@@ -1500,11 +2209,18 @@ export function BrandCampaignForm({
             <div className="space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-copy-primary">Set your budget and launch</h2>
+                <p className="mt-1 text-sm text-copy-secondary">
+                  Pick a budget and payout rate—your estimated reach updates live below.
+                </p>
               </div>
 
+              {/* Primary pricing row: Budget | CPM | Campaign ends */}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Field label="Campaign budget (ETB)" hint={isUnfunded ? "Disabled for free campaign" : undefined}>
+                  <Field
+                    label="Campaign budget (ETB)"
+                    hint={isUnfunded ? "Disabled for free campaign" : "Total pool for payouts"}
+                  >
                     <Input
                       required={!isUnfunded}
                       disabled={isUnfunded}
@@ -1512,6 +2228,7 @@ export function BrandCampaignForm({
                       inputMode="decimal"
                       value={isUnfunded ? "0" : form.budgetEtb}
                       onChange={(e) => {
+                        clearFieldError("budgetEtb");
                         const nextBudget = e.target.value;
                         setForm((prev) => ({
                           ...prev,
@@ -1522,24 +2239,34 @@ export function BrandCampaignForm({
                         }));
                       }}
                       placeholder={isUnfunded ? "0 (Free)" : "50000"}
-                      className="h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
+                      aria-invalid={Boolean(fieldErrors.budgetEtb)}
+                      className={cn(
+                        "h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55",
+                        fieldErrors.budgetEtb && "border-error focus-visible:ring-error/30",
+                      )}
                     />
                   </Field>
+                  {fieldErrors.budgetEtb ? (
+                    <p role="alert" className="text-xs font-medium text-error">
+                      {fieldErrors.budgetEtb}
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap gap-1">
                     {BUDGET_PRESETS.map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         disabled={isUnfunded}
-                        onClick={() =>
+                        onClick={() => {
+                          clearFieldError("budgetEtb");
                           setForm((prev) => ({
                             ...prev,
                             budgetEtb: preset,
                             ...(!capPerCreatorTouched
                               ? { capPerCreatorEtb: defaultCreatorCapEtb(preset) }
                               : {}),
-                          }))
-                        }
+                          }));
+                        }}
                         className={cn(
                           "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
                           !isUnfunded && form.budgetEtb === preset
@@ -1554,24 +2281,42 @@ export function BrandCampaignForm({
                 </div>
 
                 <div className="space-y-2">
-                  <Field label="Pay per 1,000 views (ETB)" hint={isUnfunded ? "Disabled for free campaign" : "Optional"}>
+                  <Field
+                    label="Pay per 1,000 views (ETB)"
+                    hint={isUnfunded ? "Disabled for free campaign" : "Often 80–180 ETB"}
+                  >
                     <Input
                       disabled={isUnfunded}
                       readOnly={isUnfunded}
                       inputMode="decimal"
                       value={isUnfunded ? "" : form.cpmEtb}
-                      onChange={(e) => setForm((prev) => ({ ...prev, cpmEtb: e.target.value }))}
-                      placeholder={isUnfunded ? "Not required (Free)" : "120"}
-                      className="h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
+                      onChange={(e) => {
+                        clearFieldError("cpmEtb");
+                        setForm((prev) => ({ ...prev, cpmEtb: e.target.value }));
+                      }}
+                      placeholder={isUnfunded ? "Not required" : "120"}
+                      aria-invalid={Boolean(fieldErrors.cpmEtb)}
+                      className={cn(
+                        "h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55",
+                        fieldErrors.cpmEtb && "border-error focus-visible:ring-error/30",
+                      )}
                     />
                   </Field>
+                  {fieldErrors.cpmEtb ? (
+                    <p role="alert" className="text-xs font-medium text-error">
+                      {fieldErrors.cpmEtb}
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap gap-1">
                     {CPM_PRESETS.map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         disabled={isUnfunded}
-                        onClick={() => setForm((prev) => ({ ...prev, cpmEtb: preset }))}
+                        onClick={() => {
+                          clearFieldError("cpmEtb");
+                          setForm((prev) => ({ ...prev, cpmEtb: preset }));
+                        }}
                         className={cn(
                           "rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
                           !isUnfunded && form.cpmEtb === preset
@@ -1585,18 +2330,58 @@ export function BrandCampaignForm({
                   </div>
                 </div>
 
-                <Field label="Fixed pay per post (ETB)" hint={isUnfunded ? "Disabled for free campaign" : "Optional"}>
-                  <Input
-                    disabled={isUnfunded}
-                    readOnly={isUnfunded}
-                    inputMode="decimal"
-                    value={isUnfunded ? "0" : form.flatFeeEtb}
-                    onChange={(e) => setForm((prev) => ({ ...prev, flatFeeEtb: e.target.value }))}
-                    placeholder="0"
-                    className="h-11 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
-                  />
-                </Field>
+                <div className="space-y-2">
+                  <Field label="Campaign ends" hint="Last day to submit">
+                    <Input
+                      required
+                      type="datetime-local"
+                      value={form.endsAt}
+                      onChange={(e) => {
+                        clearFieldError("endsAt");
+                        setForm((prev) => ({ ...prev, endsAt: e.target.value }));
+                      }}
+                      aria-invalid={Boolean(fieldErrors.endsAt)}
+                      className={cn(
+                        "h-11 rounded-xl bg-base font-mono",
+                        fieldErrors.endsAt && "border-error focus-visible:ring-error/30",
+                      )}
+                    />
+                  </Field>
+                  {fieldErrors.endsAt ? (
+                    <p role="alert" className="text-xs font-medium text-error">
+                      {fieldErrors.endsAt}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1">
+                    {([7, 14, 30] as const).map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() => {
+                          clearFieldError("endsAt");
+                          setForm((prev) => ({ ...prev, endsAt: formatDateTimeLocal(days) }));
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-[11px] font-semibold text-copy-muted hover:text-copy-primary"
+                      >
+                        <Calendar className="size-3" aria-hidden="true" />
+                        +{days}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
+
+              {/* Subtle inline budget math line (no overpromised engagement stats) */}
+              {!isUnfunded && estimatedViews !== null && estimatedViews > 0 ? (
+                <p className="text-xs text-copy-secondary">
+                  At this rate, your budget covers up to{" "}
+                  <span className="font-mono font-semibold tabular-nums text-copy-primary">
+                    ~{new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(estimatedViews)}
+                  </span>{" "}
+                  paid views
+                  {platformFeePercent > 0 ? ` (includes ${platformFeePercent}% platform fee)` : ""}.
+                </p>
+              ) : null}
 
               {!isUnfunded && mode === "create" && !isAdminMode && walletBalanceSantim > 0 && (() => {
                 const currentBudgetSantim = parseEtbToSantim(form.budgetEtb) ?? 0;
@@ -1635,69 +2420,97 @@ export function BrandCampaignForm({
                 );
               })()}
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Maximum per post (ETB)" hint={isUnfunded ? "Disabled for free campaign" : "Optional limit"}>
-                  <Input
-                    disabled={isUnfunded}
-                    readOnly={isUnfunded}
-                    inputMode="decimal"
-                    value={isUnfunded ? "" : form.capPerPostEtb}
-                    onChange={(e) => setForm((prev) => ({ ...prev, capPerPostEtb: e.target.value }))}
-                    placeholder={isUnfunded ? "Not required" : "5000"}
-                    className="h-10 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
-                  />
-                </Field>
-
-                <Field
-                  label="Maximum per creator (ETB)"
-                  hint={
-                    isUnfunded
-                      ? "Disabled for free campaign"
-                      : "Required (defaults to 20%, max 50% of budget) so multiple creators share the pool"
-                  }
-                >
-                  <Input
-                    required={!isUnfunded}
-                    disabled={isUnfunded}
-                    readOnly={isUnfunded}
-                    inputMode="decimal"
-                    value={isUnfunded ? "" : form.capPerCreatorEtb}
-                    onChange={(e) => {
-                      setCapPerCreatorTouched(true);
-                      setForm((prev) => ({ ...prev, capPerCreatorEtb: e.target.value }));
-                    }}
-                    placeholder={isUnfunded ? "Not required" : "2000"}
-                    className="h-10 rounded-xl bg-base font-mono disabled:cursor-not-allowed disabled:opacity-55"
-                  />
-                </Field>
-
-                <div className="space-y-2">
-                  <Field label="Campaign ends">
-                    <Input
-                      required
-                      type="datetime-local"
-                      value={form.endsAt}
-                      onChange={(e) => setForm((prev) => ({ ...prev, endsAt: e.target.value }))}
-                      className="h-10 rounded-xl bg-base font-mono"
+              {!isUnfunded ? (
+                <div className="overflow-hidden rounded-2xl border border-surface-border bg-base/60">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedPricing((prev) => !prev)}
+                    aria-expanded={showAdvancedPricing}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-subtle/60"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-copy-primary">
+                        Advanced payout controls
+                      </p>
+                      <p className="truncate text-xs text-copy-muted">
+                        {form.capPerCreatorEtb ? `Max ${form.capPerCreatorEtb} ETB/creator` : "Auto 20% creator cap"}
+                        {form.capPerPostEtb ? ` · Max ${form.capPerPostEtb} ETB/post` : " · No per-post cap"}
+                        {form.flatFeeEtb && form.flatFeeEtb !== "0" ? ` · ${form.flatFeeEtb} ETB flat fee` : ""}
+                      </p>
+                    </div>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-copy-muted transition-transform",
+                        showAdvancedPricing && "rotate-180",
+                      )}
+                      aria-hidden="true"
                     />
-                  </Field>
-                  <div className="flex flex-wrap gap-1">
-                    {([7, 14, 30] as const).map((days) => (
-                      <button
-                        key={days}
-                        type="button"
-                        onClick={() =>
-                          setForm((prev) => ({ ...prev, endsAt: formatDateTimeLocal(days) }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-base px-2 py-0.5 text-[11px] font-semibold text-copy-muted hover:text-copy-primary"
+                  </button>
+
+                  {showAdvancedPricing ? (
+                    <div className="grid gap-4 border-t border-surface-border p-4 sm:grid-cols-3">
+                      <Field label="Fixed pay per post (ETB)" hint="Optional flat bonus per approved post">
+                        <Input
+                          inputMode="decimal"
+                          value={form.flatFeeEtb}
+                          onChange={(e) => {
+                            clearFieldError("flatFeeEtb");
+                            setForm((prev) => ({ ...prev, flatFeeEtb: e.target.value }));
+                          }}
+                          placeholder="0"
+                          className="h-10 rounded-xl bg-surface font-mono"
+                        />
+                        {fieldErrors.flatFeeEtb ? (
+                          <p role="alert" className="mt-1 text-xs font-medium text-error">
+                            {fieldErrors.flatFeeEtb}
+                          </p>
+                        ) : null}
+                      </Field>
+
+                      <Field label="Maximum per post (ETB)" hint="Optional cap per single video">
+                        <Input
+                          inputMode="decimal"
+                          value={form.capPerPostEtb}
+                          onChange={(e) => {
+                            clearFieldError("capPerPostEtb");
+                            setForm((prev) => ({ ...prev, capPerPostEtb: e.target.value }));
+                          }}
+                          placeholder="5000"
+                          className="h-10 rounded-xl bg-surface font-mono"
+                        />
+                        {fieldErrors.capPerPostEtb ? (
+                          <p role="alert" className="mt-1 text-xs font-medium text-error">
+                            {fieldErrors.capPerPostEtb}
+                          </p>
+                        ) : null}
+                      </Field>
+
+                      <Field
+                        label="Maximum per creator (ETB)"
+                        hint="Defaults to 20% of budget (max 50%)"
                       >
-                        <Calendar className="size-3" aria-hidden="true" />
-                        +{days}d
-                      </button>
-                    ))}
-                  </div>
+                        <Input
+                          required
+                          inputMode="decimal"
+                          value={form.capPerCreatorEtb}
+                          onChange={(e) => {
+                            clearFieldError("capPerCreatorEtb");
+                            setCapPerCreatorTouched(true);
+                            setForm((prev) => ({ ...prev, capPerCreatorEtb: e.target.value }));
+                          }}
+                          placeholder="2000"
+                          className="h-10 rounded-xl bg-surface font-mono"
+                        />
+                        {fieldErrors.capPerCreatorEtb ? (
+                          <p role="alert" className="mt-1 text-xs font-medium text-error">
+                            {fieldErrors.capPerCreatorEtb}
+                          </p>
+                        ) : null}
+                      </Field>
+                    </div>
+                  ) : null}
                 </div>
-              </div>
+              ) : null}
 
               {isUnfunded ? (
                 <Field
@@ -1727,15 +2540,23 @@ export function BrandCampaignForm({
                 </label>
               )}
 
-              <div className="rounded-2xl border border-surface-border bg-base p-4">
+              <div
+                className={cn(
+                  "rounded-2xl border p-4",
+                  fieldErrors.rightsConfirmed
+                    ? "border-error bg-error/[0.04]"
+                    : "border-surface-border bg-base",
+                )}
+              >
                 <h3 className="text-sm font-bold text-copy-primary">Confirm you can share these assets</h3>
                 <label className="mt-2.5 flex cursor-pointer items-start gap-3 text-xs leading-5 text-copy-secondary">
                   <input
                     type="checkbox"
                     checked={form.rightsConfirmed}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, rightsConfirmed: e.target.checked }))
-                    }
+                    onChange={(e) => {
+                      clearFieldError("rightsConfirmed");
+                      setForm((prev) => ({ ...prev, rightsConfirmed: e.target.checked }));
+                    }}
                     className="mt-0.5 size-4 rounded border-surface-border accent-brand"
                   />
                   <span>
@@ -1743,6 +2564,11 @@ export function BrandCampaignForm({
                     and allow creators to edit and post campaign content on social media.
                   </span>
                 </label>
+                {fieldErrors.rightsConfirmed ? (
+                  <p role="alert" className="mt-2 text-xs font-medium text-error">
+                    {fieldErrors.rightsConfirmed}
+                  </p>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -1798,13 +2624,27 @@ export function BrandCampaignForm({
                   onClick={() => {
                     try {
                       if (step === 0) {
-                        if (form.title.trim().length < 3) throw new Error("Title must be at least 3 characters.");
-                        if (form.brief.trim().length < 10) throw new Error("Brief must be at least 10 characters.");
+                        const nextErrors: Record<string, string> = {};
+                        if (form.title.trim().length < 3) {
+                          nextErrors.title = "Campaign title must be at least 3 characters.";
+                        }
+                        if (form.brief.trim().length < 10) {
+                          nextErrors.brief = "Brief must be at least 10 characters so creators know what to make.";
+                        }
+                        if (Object.keys(nextErrors).length > 0) {
+                          setFieldErrors((prev) => ({ ...prev, ...nextErrors }));
+                          throw new Error(Object.values(nextErrors)[0]);
+                        }
+                        clearFieldError("title");
+                        clearFieldError("brief");
                       } else if (step === 1) {
                         splitRuleLines(form.dosRules, "Do");
                         splitRuleLines(form.dontsRules, "Don’t");
-                        if (form.requiresBioLink && !form.bioLinkUrl.trim().startsWith("https://")) {
-                          throw new Error("Bio link URL must start with https://.");
+                        if (form.requiresBioLink && !isValidHttpsUrl(form.bioLinkUrl.trim())) {
+                          setShowAdvancedRules(true);
+                          const msg = "Bio link URL must be a valid https:// address.";
+                          setFieldErrors((prev) => ({ ...prev, bioLinkUrl: msg }));
+                          throw new Error(msg);
                         }
                       } else if (step === 2) {
                         buildPayload();
@@ -1847,28 +2687,30 @@ export function BrandCampaignForm({
         </div>
 
         {/* Visual Live Card Preview + Budget Split */}
-        <aside className={cn("space-y-6 lg:sticky lg:top-6", !mobilePreviewOpen && "hidden lg:block")}>
-          <header className="space-y-1">
-            <h2 className="text-base font-bold text-copy-primary">Creator preview</h2>
-          </header>
-          <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface">
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand">
-              {validCoverUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={validCoverUrl}
-                  alt="Campaign cover preview"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F3D3E] to-[#0A0F14] text-[#F6F1E9]/90">
-                  <SelectedTypeIcon className="size-8" aria-hidden="true" />
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
-                    <ImageIcon className="size-3" aria-hidden="true" />
-                    Add cover URL for custom art
-                  </span>
-                </div>
-              )}
+        <aside className={cn("space-y-6 lg:sticky lg:top-6", step < 3 && !mobilePreviewOpen && "hidden lg:block")}>
+          {step < 3 ? (
+            <>
+              <header className="space-y-1">
+                <h2 className="text-base font-bold text-copy-primary">Live card preview</h2>
+              </header>
+              <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand">
+                  {validCoverUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={validCoverUrl}
+                      alt="Campaign cover preview"
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F3D3E] to-[#0A0F14] text-[#F6F1E9]/90">
+                      <SelectedTypeIcon className="size-8" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/70">
+                        <ImageIcon className="size-3" aria-hidden="true" />
+                        Add a cover image
+                      </span>
+                    </div>
+                  )}
               <div className="absolute top-3 left-3 flex items-center gap-1.5">
                 <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
                   {form.type}
@@ -1950,6 +2792,8 @@ export function BrandCampaignForm({
               )}
             </div>
           </div>
+            </>
+          ) : null}
 
           {mode === "create" && !isAdminMode ? (
             isUnfunded ? (

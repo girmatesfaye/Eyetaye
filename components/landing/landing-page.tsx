@@ -22,6 +22,7 @@ import {
 import { EarningsCalculator } from "@/components/landing/earnings-calculator";
 import { listPublicCampaigns } from "@/lib/campaigns/public";
 import { getPublicCreatorLeaderboard } from "@/lib/profile/leaderboard";
+import { getBrandServiceFeePercent } from "@/lib/system-settings";
 import { formatEtb } from "@/lib/utils";
 
 const questions = [
@@ -94,6 +95,52 @@ async function LiveCampaignsSection() {
 async function LiveLandingLeaderboard() {
   const creators = await getPublicCreatorLeaderboard(5);
   return <LandingLeaderboard creators={creators} />;
+}
+
+async function LivePlatformFeeBanner() {
+  const feePercent = await getBrandServiceFeePercent().catch(() => 0);
+  const isFree = feePercent === 0;
+
+  return (
+    <section
+      aria-label="Current platform fee"
+      className="mx-auto max-w-[82rem] px-[clamp(1rem,4vw,3.5rem)] pt-4 pb-6"
+    >
+      <div
+        className={
+          isFree
+            ? "flex flex-col items-center justify-between gap-4 rounded-3xl border border-[#06D6A0]/35 bg-[#06D6A0]/12 px-6 py-5 text-center sm:flex-row sm:text-left dark:border-[#06D6A0]/30 dark:bg-[#06D6A0]/10"
+            : "flex flex-col items-center justify-between gap-4 rounded-3xl border border-surface-border bg-surface px-6 py-5 text-center shadow-sm sm:flex-row sm:text-left"
+        }
+      >
+        <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-3.5">
+          <span
+            className={
+              isFree
+                ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#06D6A0] px-3 py-1 text-xs font-extrabold tabular-nums text-[#0A0F14]"
+                : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0F3D3E] px-3 py-1 text-xs font-extrabold tabular-nums text-[#F6F1E9] dark:bg-[#EADCC8] dark:text-[#0F3D3E]"
+            }
+          >
+            <BadgeCheck className="size-3.5" aria-hidden="true" />
+            {isFree ? "0% Platform Fee" : `${feePercent}% Platform Fee`}
+          </span>
+          <p className="text-sm font-medium text-[#0A0F14] dark:text-[#F6F1E9]">
+            {isFree
+              ? "Currently 0% platform fee—brands launch and settle campaigns with zero platform fees."
+              : `Current platform fee is ${feePercent}%—clear, transparent settlement with no hidden charges.`}
+          </p>
+        </div>
+
+        <Link
+          href="/sign-up/brand"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0F3D3E] px-4 py-2 text-xs font-bold text-[#F6F1E9] transition-colors hover:bg-[#162629] dark:bg-[#F6F1E9] dark:text-[#0A0F14]"
+        >
+          Launch a campaign
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
+  );
 }
 
 export function LandingPage() {
@@ -372,24 +419,31 @@ export function LandingPage() {
               Quick answers about campaigns, view verification, and payout timing.
             </p>
           </div>
-          <div className="divide-y divide-surface-border rounded-3xl border border-surface-border bg-surface px-6">
+          <div className="divide-y divide-[#E8DFD1] rounded-3xl border border-[#D8CEBD] bg-white px-6 shadow-sm dark:divide-[#233B3F] dark:border-[#233B3F] dark:bg-[#101B1D]">
             {questions.map(({ question, answer }) => (
               <details key={question} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-copy-primary sm:text-base">
-                  <span>{question}</span>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-[#0A0F14] sm:text-base dark:text-[#F6F1E9] [&::-webkit-details-marker]:hidden">
+                  <span className="text-[#0A0F14] dark:text-[#F6F1E9]">{question}</span>
                   <span
-                    className="grid size-7 shrink-0 place-items-center rounded-full bg-subtle text-copy-primary transition-transform group-open:rotate-45"
+                    className="grid size-7 shrink-0 place-items-center rounded-full bg-[#EDE4D5] text-[#0A0F14] transition-transform group-open:rotate-45 dark:bg-[#162629] dark:text-[#F6F1E9]"
                     aria-hidden="true"
                   >
                     +
                   </span>
                 </summary>
-                <p className="mt-3 pr-8 text-sm leading-relaxed text-copy-secondary">{answer}</p>
+                <p className="mt-3 pr-8 text-sm leading-relaxed text-[#334244] dark:text-[#D4E0DE]">
+                  {answer}
+                </p>
               </details>
             ))}
           </div>
         </div>
       </section>
+
+      {/* Live Platform Fee Notice (synced with admin system settings) */}
+      <Suspense fallback={null}>
+        <LivePlatformFeeBanner />
+      </Suspense>
 
       {/* Footer */}
       <footer className="mt-8 border-t border-surface-border bg-surface/60">

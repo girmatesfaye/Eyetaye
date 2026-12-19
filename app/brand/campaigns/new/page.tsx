@@ -22,7 +22,12 @@ export default async function NewBrandCampaignPage() {
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to campaigns
         </Link>
-        <h1 className="mt-3 text-3xl font-bold">New campaign draft</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-copy-primary">
+          Launch a campaign
+        </h1>
+        <p className="mt-1.5 text-sm text-copy-secondary">
+          Set your creative direction, rules, and budget—your draft saves automatically as you go.
+        </p>
       </header>
 
       <BrandCampaignForm

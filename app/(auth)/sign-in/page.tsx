@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { TelegramLoginButton } from "@/components/auth/telegram-login-button";
+import { AuthReelsPanel } from "@/components/auth/auth-reels-panel";
 
 // Render the sign-in form and read OAuth query-string errors via searchParams.
 function SignInContent() {
@@ -51,50 +52,42 @@ function SignInContent() {
   }
 
   return (
-    <main className="min-h-screen bg-base text-copy-primary flex">
-      {/* ── Left panel ── */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-surface border-r border-surface-border px-14 py-12">
-        {/* Logo */}
-        <Link href="/" className="inline-flex items-center">
+    <main className="flex min-h-screen bg-base text-copy-primary">
+      <AuthReelsPanel
+        badge="Ethiopia's Creator Marketplace"
+        title="Sign in to"
+        accent="Eyetaye"
+        description="Pick up where you left off—track verified views, review clips, and manage ETB earnings."
+        features={[
+          "Monitor live campaign performance",
+          "Submit clips & track approvals",
+          "View settled ETB payouts",
+        ]}
+        footerText="Don't have an account?"
+        footerLinkLabel="Sign up"
+        footerLinkHref="/sign-up"
+        showLegal
+      />
+
+      {/* Form Panel */}
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <Link href="/" className="mb-8 flex items-center lg:hidden">
           <EyetayeLogo showAmharic />
         </Link>
 
-        {/* Headline */}
-        <div className="space-y-4">
-          <h1 className="text-4xl font-bold leading-tight text-copy-primary">
-            Sign in to<br />
-            <span className="text-brand">Eyetaye</span>
-          </h1>
-          <p className="text-copy-secondary text-base max-w-xs">
-            Connect creators with brands. Launch campaigns, submit content, and grow together.
-          </p>
-        </div>
-
-        {/* Footer note */}
-        <p className="text-xs text-copy-muted">
-          Don&apos;t have an account?{" "}
-          <Link href="/sign-up" className="text-brand hover:underline underline-offset-4 font-medium">
-            Sign up
-          </Link>
-        </p>
-      </div>
-
-      {/* ── Right panel ── */}
-      <div className="flex flex-1 flex-col justify-center items-center px-6 py-12">
-        {/* Mobile logo */}
-        <Link href="/" className="flex lg:hidden items-center mb-10">
-          <EyetayeLogo />
-        </Link>
-
-        <div className="w-full max-w-sm space-y-8">
+        <div className="ey-auth-card w-full max-w-[26rem] space-y-7 rounded-3xl border border-surface-border bg-surface p-7 shadow-sm sm:p-9">
           <div>
-            <h2 className="text-2xl font-bold text-copy-primary">Welcome back</h2>
-            <p className="mt-1 text-sm text-copy-secondary">Enter your credentials to continue.</p>
+            <h2 className="text-2xl font-extrabold tracking-tight text-copy-primary">
+              Welcome back
+            </h2>
+            <p className="mt-1 text-sm text-copy-secondary">
+              Enter your credentials to continue.
+            </p>
           </div>
 
-          <form className="space-y-5" onSubmit={submit}>
+          <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-sm font-medium text-copy-primary">
+              <label htmlFor="email" className="text-xs font-semibold text-copy-primary">
                 Email
               </label>
               <Input
@@ -104,16 +97,16 @@ function SignInContent() {
                 required
                 autoComplete="email"
                 placeholder="you@example.com"
-                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+                className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="password" className="text-sm font-medium text-copy-primary">
+                <label htmlFor="password" className="text-xs font-semibold text-copy-primary">
                   Password
                 </label>
-                <Link href="/forgot-password" className="text-xs font-medium text-brand hover:underline">
+                <Link href="/forgot-password" className="text-xs font-semibold text-brand hover:underline">
                   Forgot password?
                 </Link>
               </div>
@@ -124,18 +117,18 @@ function SignInContent() {
                 required
                 autoComplete="current-password"
                 placeholder="••••••••••"
-                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+                className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
               />
             </div>
 
             {displayError && (
-              <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg px-3 py-2">
+              <p className="rounded-xl border border-error/20 bg-error/10 px-3.5 py-2.5 text-sm text-error">
                 {displayError}
               </p>
             )}
 
             <Button
-              className="w-full h-11 bg-brand hover:bg-brand-hover text-on-brand font-semibold rounded-lg transition-colors"
+              className="mt-2 h-11 w-full rounded-full bg-brand font-bold text-on-brand transition-all hover:bg-brand-hover"
               disabled={busy}
             >
               {busy ? "Signing in…" : "Continue with email"}
@@ -148,7 +141,7 @@ function SignInContent() {
               <span className="w-full border-t border-surface-border" />
             </div>
             <div className="relative flex justify-center text-xs text-copy-muted">
-              <span className="bg-base px-3">or continue with</span>
+              <span className="bg-surface px-3">or continue with</span>
             </div>
           </div>
 
@@ -160,12 +153,12 @@ function SignInContent() {
             </div>
           </div>
 
-          <div className="pt-1 text-center text-sm text-copy-secondary">
+          <p className="pt-1 text-center text-sm text-copy-secondary">
             New to Eyetaye?{" "}
-            <Link href="/sign-up" className="font-medium text-primary hover:underline">
+            <Link href="/sign-up" className="font-semibold text-brand hover:underline">
               Create an account
             </Link>
-          </div>
+          </p>
         </div>
       </div>
     </main>

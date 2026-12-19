@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { AuthReelsPanel } from "@/components/auth/auth-reels-panel";
 
 export default function BrandSignUpPage() {
   const router = useRouter();
@@ -42,81 +43,42 @@ export default function BrandSignUpPage() {
   }
 
   return (
-    <main className="min-h-screen bg-base text-copy-primary flex">
-      {/* ── Left panel ── */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-surface border-r border-surface-border px-14 py-12">
-        {/* Logo */}
-        <Link href="/" className="inline-flex items-center">
+    <main className="flex min-h-screen bg-base text-copy-primary">
+      <AuthReelsPanel
+        badge="For Brands & Agencies"
+        title="Launch your"
+        accent="Brand"
+        description="Set up your workspace, fund campaigns in ETB, and pay only for platform-verified views."
+        features={[
+          "Set up your company profile",
+          "Review creator submissions",
+          "Approve content at scale",
+        ]}
+        footerText="Already have an account?"
+        footerLinkLabel="Sign in"
+        footerLinkHref="/sign-in"
+        showLegal
+      />
+
+      {/* Form Panel */}
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <Link href="/" className="mb-8 flex items-center lg:hidden">
           <EyetayeLogo showAmharic />
         </Link>
 
-        {/* Headline */}
-        <div className="space-y-4">
-          <h1 className="text-4xl font-bold leading-tight text-copy-primary">
-            Launch your<br />
-            <span className="text-brand">Brand</span> workspace
-          </h1>
-          <p className="text-copy-secondary text-base max-w-xs">
-            Create your account, then complete your company profile before launching campaigns.
-          </p>
-
-          {/* Feature pills */}
-          <ul className="space-y-2.5 pt-2">
-            {[
-              "Set up your company profile",
-              "Review creator submissions",
-              "Approve content at scale",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-2.5 text-sm text-copy-secondary">
-                <span className="size-5 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 24 24" fill="none" className="size-3 text-brand" stroke="currentColor" strokeWidth={3}>
-                    <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Footer note */}
-        <div className="space-y-2 text-xs text-copy-muted">
-          <p>
-            Already have an account?{" "}
-            <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
-              Sign in
-            </Link>
-          </p>
-          <p>
-            By signing up, you agree to our{" "}
-            <Link href="/terms" className="text-brand hover:underline underline-offset-4 font-medium">
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="text-brand hover:underline underline-offset-4 font-medium">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        </div>
-      </div>
-
-      {/* ── Right panel ── */}
-      <div className="flex flex-1 flex-col justify-center items-center px-6 py-12">
-        {/* Mobile logo */}
-        <Link href="/" className="flex lg:hidden items-center mb-10">
-          <EyetayeLogo />
-        </Link>
-
-        <div className="w-full max-w-sm space-y-8">
+        <div className="ey-auth-card w-full max-w-[26rem] space-y-7 rounded-3xl border border-surface-border bg-surface p-7 shadow-sm sm:p-9">
           <div>
-            <h2 className="text-2xl font-bold text-copy-primary">Create brand workspace</h2>
-            <p className="mt-1 text-sm text-copy-secondary">Create your login first. Next, we’ll ask for your name and company details.</p>
+            <h2 className="text-2xl font-extrabold tracking-tight text-copy-primary">
+              Create brand workspace
+            </h2>
+            <p className="mt-1 text-sm text-copy-secondary">
+              Create your login first. Next, we&apos;ll ask for your name and company details.
+            </p>
           </div>
 
-          <form className="space-y-5" onSubmit={submit}>
+          <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-sm font-medium text-copy-primary">
+              <label htmlFor="email" className="text-xs font-semibold text-copy-primary">
                 Work email
               </label>
               <Input
@@ -126,12 +88,12 @@ export default function BrandSignUpPage() {
                 required
                 autoComplete="email"
                 placeholder="you@company.com"
-                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+                className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm font-medium text-copy-primary">
+              <label htmlFor="password" className="text-xs font-semibold text-copy-primary">
                 Password
               </label>
               <Input
@@ -142,18 +104,18 @@ export default function BrandSignUpPage() {
                 minLength={10}
                 autoComplete="new-password"
                 placeholder="Min. 10 characters"
-                className="h-11 bg-elevated border-surface-border focus-visible:ring-brand placeholder:text-copy-muted"
+                className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
               />
             </div>
 
             {error && (
-              <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg px-3 py-2">
+              <p className="rounded-xl border border-error/20 bg-error/10 px-3.5 py-2.5 text-sm text-error">
                 {error}
               </p>
             )}
 
             <Button
-              className="w-full h-11 bg-brand hover:bg-brand-hover text-on-brand font-semibold rounded-lg transition-colors"
+              className="mt-2 h-11 w-full rounded-full bg-brand font-bold text-on-brand transition-all hover:bg-brand-hover"
               disabled={busy}
             >
               {busy ? "Creating workspace…" : "Create brand account"}
@@ -162,14 +124,14 @@ export default function BrandSignUpPage() {
 
           <p className="text-center text-sm text-copy-secondary">
             Already have an account?{" "}
-            <Link href="/sign-in" className="text-brand hover:underline underline-offset-4 font-medium">
+            <Link href="/sign-in" className="font-semibold text-brand hover:underline underline-offset-4">
               Sign in
             </Link>
           </p>
 
-          <p className="text-center text-xs text-copy-muted border-t border-surface-border pt-5">
+          <p className="border-t border-surface-border pt-4 text-center text-xs text-copy-muted">
             Joining as a creator?{" "}
-            <Link href="/sign-up" className="text-brand hover:underline underline-offset-4 font-medium">
+            <Link href="/sign-up" className="font-semibold text-brand hover:underline underline-offset-4">
               Create creator account
             </Link>
           </p>

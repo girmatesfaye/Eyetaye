@@ -186,6 +186,66 @@
   }
 }
 
+@keyframes ey-reel-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes ey-reel-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ey-auth-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ey-auth-reel-up {
+  animation: ey-reel-up 24s linear infinite;
+  will-change: transform;
+}
+
+.ey-auth-reel-up-slow {
+  animation: ey-reel-up 34s linear infinite;
+  will-change: transform;
+}
+
+.ey-auth-reel-down {
+  animation: ey-reel-down 32s linear infinite;
+  will-change: transform;
+}
+
+.ey-auth-reels-wrap:hover .ey-auth-reel-track {
+  animation-play-state: paused;
+}
+
+.ey-auth-card {
+  animation: ey-auth-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ey-auth-reel-up,
+  .ey-auth-reel-down,
+  .ey-auth-card {
+    animation: none;
+  }
+}
+
 .lovely-shimmer {
   position: relative;
   overflow: hidden;
