@@ -25,6 +25,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatEtb, formatEtbInput } from "@/lib/utils";
 
@@ -63,7 +70,6 @@ type CampaignForm = {
 };
 
 const controlClass = "mt-1";
-const selectClass = "mt-1 h-9 w-full rounded-lg border border-surface-border bg-base px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 function toLocalInput(date: Date) {
   const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -624,22 +630,42 @@ export function CampaignManagement({
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {!selected && (
                     <Field label="Brand">
-                      <select className={selectClass} value={form.brandId} onChange={(event) => updateForm("brandId", event.target.value)} required>
-                        <option value="">Select a brand</option>
-                        {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-                      </select>
+                      <Select
+                        value={form.brandId || undefined}
+                        onValueChange={(value) => updateForm("brandId", value)}
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a brand" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {brands.map((brand) => (
+                            <SelectItem key={brand.id} value={brand.id}>
+                              {brand.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </Field>
                   )}
                   <Field label="Campaign title">
                     <Input className={controlClass} value={form.title} onChange={(event) => updateForm("title", event.target.value)} required minLength={3} maxLength={120} />
                   </Field>
                   <Field label="Campaign type">
-                    <select className={selectClass} value={form.type} onChange={(event) => updateForm("type", event.target.value as CampaignType)}>
-                      <option value="CLIPPING">Clipping</option>
-                      <option value="MUSIC">Music</option>
-                      <option value="LOGO">Logo</option>
-                      <option value="UGC">UGC</option>
-                    </select>
+                    <Select
+                      value={form.type}
+                      onValueChange={(value) => updateForm("type", value as CampaignType)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CLIPPING">Clipping</SelectItem>
+                        <SelectItem value="MUSIC">Music</SelectItem>
+                        <SelectItem value="LOGO">Logo</SelectItem>
+                        <SelectItem value="UGC">UGC</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </Field>
                   <Field label="Asset pack URL">
                     <Input className={controlClass} type="url" value={form.assetsUrl} onChange={(event) => updateForm("assetsUrl", event.target.value)} placeholder="https://" />
@@ -693,10 +719,18 @@ export function CampaignManagement({
                   Copyright and ownership confirmation has been reviewed and recorded.
                 </label>
                 <Field label="Clip moderation mode">
-                  <select className={selectClass} value={form.moderationMode} onChange={(event) => updateForm("moderationMode", event.target.value as ModerationMode)}>
-                    <option value="MANUAL">Manual review (Admin approves each clip)</option>
-                    <option value="AUTO">Auto-approve (Clips passing pre-checks start tracking immediately)</option>
-                  </select>
+                  <Select
+                    value={form.moderationMode}
+                    onValueChange={(value) => updateForm("moderationMode", value as ModerationMode)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MANUAL">Manual review (Admin approves each clip)</SelectItem>
+                      <SelectItem value="AUTO">Auto-approve (Clips passing pre-checks start tracking immediately)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </Field>
                 {selected?.reviewStatus === "CHANGES_REQUESTED" && (
                   <label className="flex items-start gap-2 text-sm text-copy-secondary">
@@ -934,19 +968,22 @@ export function CampaignManagement({
                 </span>
                 <label className="inline-flex items-center gap-1.5">
                   <span>Rows</span>
-                  <select
-                    aria-label="Rows per page"
-                    value={pageSize}
-                    onChange={(event) => {
-                      setPageSize(Number(event.target.value));
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(value) => {
+                      setPageSize(Number(value));
                       setCurrentPage(1);
                     }}
-                    className="h-7 rounded-md border border-surface-border bg-base px-2 text-xs font-semibold text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
+                    <SelectTrigger size="sm" aria-label="Rows per page" className="w-18">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
               </div>
 

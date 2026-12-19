@@ -15,6 +15,13 @@ import {
 import { Loading } from "@/components/ui/loading";
 import type { BrandCreatorsResponse } from "@/lib/brand/creators-math";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const PLATFORM_LABELS: Record<SocialPlatform, string> = {
@@ -153,22 +160,25 @@ export function BrandCreatorsRoster({
           >
             Campaign
           </label>
-          <select
-            id="creators-campaign-filter"
-            value={campaignId}
-            onChange={(e) => {
-              setCampaignId(e.target.value);
+          <Select
+            value={campaignId || "__all__"}
+            onValueChange={(value) => {
+              setCampaignId(value === "__all__" ? "" : value);
               setPage(1);
             }}
-            className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            <option value="">All campaigns</option>
-            {data.campaigns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="creators-campaign-filter">
+              <SelectValue placeholder="All campaigns" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All campaigns</SelectItem>
+              {data.campaigns.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="w-full sm:w-44">
@@ -178,41 +188,47 @@ export function BrandCreatorsRoster({
           >
             Platform
           </label>
-          <select
-            id="creators-platform-filter"
-            value={platform}
-            onChange={(e) => {
-              setPlatform(e.target.value as "" | SocialPlatform);
+          <Select
+            value={platform || "__all__"}
+            onValueChange={(value) => {
+              setPlatform(value === "__all__" ? "" : (value as SocialPlatform));
               setPage(1);
             }}
-            className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            <option value="">All platforms</option>
-            <option value="TIKTOK">TikTok</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="YOUTUBE">YouTube</option>
-          </select>
+            <SelectTrigger id="creators-platform-filter">
+              <SelectValue placeholder="All platforms" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All platforms</SelectItem>
+              <SelectItem value="TIKTOK">TikTok</SelectItem>
+              <SelectItem value="INSTAGRAM">Instagram</SelectItem>
+              <SelectItem value="YOUTUBE">YouTube</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
-        <div className="w-full sm:w-48">
+        <div className="w-full sm:w-52">
           <label
             htmlFor="creators-sort-select"
             className="mb-1.5 block text-xs font-semibold text-copy-secondary"
           >
             Sort by
           </label>
-          <select
-            id="creators-sort-select"
+          <Select
             value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as "verifiedViews" | "latestActivity");
+            onValueChange={(value) => {
+              setSort(value as "verifiedViews" | "latestActivity");
               setPage(1);
             }}
-            className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            <option value="verifiedViews">Verified views (high to low)</option>
-            <option value="latestActivity">Latest activity</option>
-          </select>
+            <SelectTrigger id="creators-sort-select">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="verifiedViews">Verified views (high to low)</SelectItem>
+              <SelectItem value="latestActivity">Latest activity</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {hasFilters && (

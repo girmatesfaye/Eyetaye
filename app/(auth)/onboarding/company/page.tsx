@@ -8,6 +8,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { BrandOnboardingProgress } from "@/components/auth/brand-onboarding-progress";
 
 const INDUSTRIES = [
@@ -333,20 +340,22 @@ export default function OnboardingCompanyPage() {
               <label htmlFor="industry" className="text-sm font-medium">
                 Industry <strong className="text-destructive" aria-label="required">*</strong>
               </label>
-              <select
-                id="industry"
-                value={industry}
-                onChange={(e) => setIndustry(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <Select
+                value={industry || undefined}
+                onValueChange={setIndustry}
                 required
               >
-                <option value="">Select an industry</option>
-                {INDUSTRIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="industry">
+                  <SelectValue placeholder="Select an industry" />
+                </SelectTrigger>
+                <SelectContent>
+                  {INDUSTRIES.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </section>
 
             <section className="space-y-2">
@@ -354,19 +363,24 @@ export default function OnboardingCompanyPage() {
                 How did you hear about us?{" "}
                 <small className="text-xs font-normal text-muted-foreground">(optional)</small>
               </label>
-              <select
-                id="referralSource"
-                value={referralSource}
-                onChange={(e) => setReferralSource(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <Select
+                value={referralSource || "__none__"}
+                onValueChange={(value) =>
+                  setReferralSource(value === "__none__" ? "" : value)
+                }
               >
-                <option value="">Select an option</option>
-                {REFERRAL_SOURCES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="referralSource">
+                  <SelectValue placeholder="Select an option" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No preference / skip</SelectItem>
+                  {REFERRAL_SOURCES.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </section>
           </section>
 

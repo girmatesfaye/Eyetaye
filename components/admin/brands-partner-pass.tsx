@@ -7,6 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export interface AdminBrandPartnerPassRow {
@@ -496,19 +503,22 @@ export function BrandsPartnerPass({
                 <label htmlFor="pass-brand" className="text-xs font-medium text-copy-secondary">
                   Restrict to Brand (optional)
                 </label>
-                <select
-                  id="pass-brand"
-                  value={newBrandId}
-                  onChange={(e) => setNewBrandId(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-surface-border bg-base px-3 py-1 text-sm text-copy-primary"
+                <Select
+                  value={newBrandId || "__any__"}
+                  onValueChange={(value) => setNewBrandId(value === "__any__" ? "" : value)}
                 >
-                  <option value="">Any brand</option>
-                  {brands.map((brand) => (
-                    <option key={brand.id} value={brand.id}>
-                      {brand.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="pass-brand" className="h-9 rounded-md">
+                    <SelectValue placeholder="Any brand" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__any__">Any brand</SelectItem>
+                    {brands.map((brand) => (
+                      <SelectItem key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="sm:col-span-2 lg:col-span-5 flex justify-end">

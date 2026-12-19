@@ -6,6 +6,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Send, XCircle } from "lucide-react";
 import { Loading } from "@/components/ui/loading";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { SocialPlatform } from "@prisma/client";
 import {
   Dialog,
@@ -253,15 +260,26 @@ export function ClipSubmissionDialog({
             </div>
             <label className="block space-y-1.5 text-sm font-semibold text-copy-primary">
               Linked account
-              <select
-                value={selectedAccount?.id ?? ""}
-                onChange={(event) => setSelectedAccountId(event.target.value)}
+              <Select
+                value={selectedAccount?.id || undefined}
+                onValueChange={setSelectedAccountId}
                 disabled={!detectedPlatform || matchingAccounts.length === 0}
-                className="min-h-11 w-full rounded-xl border border-surface-border bg-base px-3 text-sm font-normal text-copy-primary outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
               >
-                <option value="">{detectedPlatform ? "No matching account" : "Detect platform first"}</option>
-                {matchingAccounts.map((account) => <option key={account.id} value={account.id}>{platformLabel(account.platform)} · {account.handle}</option>)}
-              </select>
+                <SelectTrigger className="h-11 font-normal">
+                  <SelectValue
+                    placeholder={
+                      detectedPlatform ? "No matching account" : "Detect platform first"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {matchingAccounts.map((account) => (
+                    <SelectItem key={account.id} value={account.id}>
+                      {platformLabel(account.platform)} · {account.handle}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
 

@@ -21,6 +21,13 @@ import { Loading } from "@/components/ui/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn, formatEtb } from "@/lib/utils";
 
 interface LedgerTypeSummary {
@@ -635,21 +642,24 @@ export function ReconciliationView() {
                     </span>
                     <label className="inline-flex items-center gap-1.5">
                       <span>Rows</span>
-                      <select
-                        aria-label="Rows per page"
-                        value={pageSize}
-                        onChange={(event) => {
+                      <Select
+                        value={String(pageSize)}
+                        onValueChange={(value) => {
                           setLoading(true);
-                          setPageSize(Number(event.target.value));
+                          setPageSize(Number(value));
                           setCurrentPage(1);
                         }}
-                        className="h-7 rounded-md border border-surface-border bg-base px-2 text-xs font-semibold text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       >
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                      </select>
+                        <SelectTrigger size="sm" aria-label="Rows per page" className="w-18">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="20">20</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                          <SelectItem value="100">100</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </label>
                   </div>
 

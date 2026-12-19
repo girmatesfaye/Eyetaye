@@ -36,6 +36,13 @@ import type { CampaignType, SocialPlatform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatEtb } from "@/lib/utils";
 import { parseEtbToSantim } from "@/lib/ledger/balance-math";
@@ -1362,19 +1369,22 @@ export function BrandCampaignForm({
 
               {adminBrands && (
                 <Field label="Brand workspace">
-                  <select
+                  <Select
                     required
-                    value={adminBrandId}
-                    onChange={(e) => setAdminBrandId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-surface-border bg-base px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    value={adminBrandId || undefined}
+                    onValueChange={setAdminBrandId}
                   >
-                    <option value="">Select a brand</option>
-                    {adminBrands.map((brand) => (
-                      <option key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a brand" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {adminBrands.map((brand) => (
+                        <SelectItem key={brand.id} value={brand.id}>
+                          {brand.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
               )}
 

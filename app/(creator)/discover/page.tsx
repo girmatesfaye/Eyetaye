@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ArrowRight, CircleHelp, Filter, LayoutGrid, LogIn, Search } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
+import { DiscoverFilterSelect } from "@/components/campaigns/discover-filter-select";
 import { Loading } from "@/components/ui/loading";
 import { getSession } from "@/lib/auth/server";
 import {
@@ -224,17 +225,21 @@ async function DiscoverContent({
               {query && <input type="hidden" name="q" value={query} />}
               <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
                 Content language
-                <select name="language" defaultValue={filters.language ?? ""} className="h-10 rounded-xl border border-surface-border bg-surface px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                  <option value="">All languages</option>
-                  {facets.languages.map((language) => <option key={language} value={language}>{language}</option>)}
-                </select>
+                <DiscoverFilterSelect
+                  name="language"
+                  defaultValue={filters.language ?? ""}
+                  allLabel="All languages"
+                  options={facets.languages}
+                />
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
                 Category
-                <select name="category" defaultValue={filters.category ?? ""} className="h-10 rounded-xl border border-surface-border bg-surface px-3 text-sm text-copy-primary outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                  <option value="">All categories</option>
-                  {facets.categories.map((category) => <option key={category} value={category}>{category}</option>)}
-                </select>
+                <DiscoverFilterSelect
+                  name="category"
+                  defaultValue={filters.category ?? ""}
+                  allLabel="All categories"
+                  options={facets.categories}
+                />
               </label>
               <button type="submit" className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Apply filters</button>
             </form>
