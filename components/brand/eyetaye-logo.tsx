@@ -5,9 +5,9 @@ interface EyetayeIconProps {
 }
 
 /**
- * Eyetaye Hybrid Eye + Play mark.
- * Outer almond eye represents perspective and visibility;
- * inner iris and play triangle represent creator video and influence.
+ * Eyetaye geometric Eye + Play brand mark.
+ * Outer eye contour represents reach and visibility;
+ * terracotta iris with white play glyph represents creator video and earnings.
  */
 export function EyetayeIcon({ className }: EyetayeIconProps) {
   return (
@@ -19,14 +19,28 @@ export function EyetayeIcon({ className }: EyetayeIconProps) {
       aria-hidden="true"
     >
       <rect width="40" height="40" rx="11" fill="#0F3D3E" />
-      <path
-        d="M6.5 20C9.7 13.8 14.5 10.5 20 10.5C25.5 10.5 30.3 13.8 33.5 20C30.3 26.2 25.5 29.5 20 29.5C14.5 29.5 9.7 26.2 6.5 20Z"
+      <rect
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="10"
         stroke="#EADCC8"
-        strokeWidth="2.4"
+        strokeOpacity="0.18"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M6.5 20C10.1 13.9 14.7 11 20 11C25.3 11 29.9 13.9 33.5 20C29.9 26.1 25.3 29 20 29C14.7 29 10.1 26.1 6.5 20Z"
+        stroke="#F6F1E9"
+        strokeWidth="2.5"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="20" cy="20" r="6.25" fill="#2E6F73" />
-      <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#C6601F" />
+      <circle cx="20" cy="20" r="6.4" fill="#C6601F" />
+      <path
+        d="M18.35 16.95L23.45 20L18.35 23.05V16.95Z"
+        fill="#FFFFFF"
+      />
     </svg>
   );
 }

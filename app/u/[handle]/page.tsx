@@ -8,10 +8,10 @@ import {
   ExternalLink,
   Film,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { SharePortfolioButton } from "@/components/profile/share-portfolio-button";
+import { getSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
 
 function PlatformIcon({ platform }: { platform: string }) {
@@ -90,6 +90,7 @@ async function findPublicCreator(rawHandle: string) {
         platform: true,
         postUrl: true,
         finalViews: true,
+        payoutSantim: true,
         campaign: { select: { id: true, title: true } },
       },
     },
@@ -181,9 +182,13 @@ async function CreatorPortfolioContent({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const creator = await findPublicCreator(handle);
+  const [creator, session] = await Promise.all([
+    findPublicCreator(handle),
+    getSession(),
+  ]);
   if (!creator) notFound();
 
+  const isOwner = Boolean(session && session.userId === creator.id);
   const displayHandle = creator.username
     ? `@${creator.username}`
     : creator.telegramUsername
@@ -191,6 +196,9 @@ async function CreatorPortfolioContent({
       : creator.socialAccounts[0]?.handle ?? "Verified Creator";
   const displayName = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
+  const totalEarnedSantim = isOwner
+    ? creator.submissions.reduce((sum, s) => sum + (s.payoutSantim ?? 0), 0)
+    : 0;
   const settledCount = creator.submissions.length;
   const avgViews = settledCount > 0 ? Math.round(totalViews / settledCount) : 0;
   const memberSince = new Intl.DateTimeFormat("en-US", {
@@ -225,10 +233,10 @@ async function CreatorPortfolioContent({
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
         {/* Shareable Creator Identity Card */}
-        <section className="overflow-hidden rounded-3xl bg-brand text-on-brand shadow-lg">
+        <section className="relative overflow-hidden rounded-3xl bg-brand text-on-brand shadow-lg">
           <div className="space-y-6 p-5 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                 <div
                   aria-hidden="true"
                   className="grid size-14 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 font-mono text-xl font-extrabold tracking-tight text-white sm:size-16 sm:text-2xl"
@@ -249,13 +257,19 @@ async function CreatorPortfolioContent({
                 </div>
               </div>
 
-              <SharePortfolioButton
-                displayName={displayName}
-                handle={displayHandle}
-                totalViews={totalViews}
-                settledClips={settledCount}
-                platformCount={creator.socialAccounts.length}
-              />
+              <div className="shrink-0">
+                <SharePortfolioButton
+                  displayName={displayName}
+                  handle={displayHandle}
+                  totalViews={totalViews}
+                  settledClips={settledCount}
+                  platforms={creator.socialAccounts.map((a) => a.platform)}
+                  earnedSantim={totalEarnedSantim}
+                  canShowEarnings={isOwner}
+                  label="Share"
+                  className="h-8 gap-1 rounded-full bg-white px-3 text-xs font-bold text-[#0F3D3E] hover:bg-white/90 sm:h-9 sm:gap-1.5 sm:px-4"
+                />
+              </div>
             </div>
 
             {creator.socialAccounts.length > 0 && (
@@ -298,7 +312,6 @@ async function CreatorPortfolioContent({
               </article>
               <article className="min-w-0 rounded-2xl border border-white/15 bg-black/20 p-3 sm:p-4">
                 <p className="flex items-center gap-1 truncate text-[10px] font-medium uppercase tracking-wider text-white/75 sm:text-xs">
-                  <Sparkles className="hidden size-3.5 shrink-0 text-amber-300 sm:block" aria-hidden="true" />
                   Avg / clip
                 </p>
                 <p className="mt-1 truncate font-mono text-lg font-bold tabular-nums sm:mt-1.5 sm:text-2xl">

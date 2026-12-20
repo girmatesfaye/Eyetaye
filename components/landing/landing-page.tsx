@@ -9,7 +9,7 @@ import {
   Clapperboard,
   Eye,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Video,
   Wallet,
 } from "lucide-react";
@@ -309,7 +309,7 @@ export function LandingPage() {
           <div className="flex flex-col justify-between rounded-3xl border border-surface-border bg-subtle p-6 sm:p-8 md:col-span-5">
             <div>
               <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-surface text-copy-primary shadow-sm">
-                <Sparkles className="size-5 text-brand" aria-hidden="true" />
+                <SlidersHorizontal className="size-5 text-brand" aria-hidden="true" />
               </span>
               <h3 className="mt-5 text-xl font-bold text-copy-primary">
                 Clear terms up front

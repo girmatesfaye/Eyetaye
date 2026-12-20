@@ -11,7 +11,7 @@ import {
   Save,
   Send,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -583,7 +583,7 @@ export function ProfileSettings({
             <div className="flex flex-col gap-4 border-b border-surface-border pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-brand" aria-hidden="true" />
+                  <SlidersHorizontal className="size-4 text-brand" aria-hidden="true" />
                   <h2 id="alerts-heading" className="text-lg font-bold text-copy-primary">
                     Campaign matching
                   </h2>

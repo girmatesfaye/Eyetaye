@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Link2, Plus, Search, ShieldOff, Sparkles } from "lucide-react";
+import { Check, Copy, Link2, Plus, Search, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -437,7 +437,7 @@ export function BrandsPartnerPass({
         <Card className="border-surface-border bg-surface">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="size-4 text-brand" />
+              <Plus className="size-4 text-brand" />
               Generate Partner Pass Code
             </CardTitle>
             <CardDescription>

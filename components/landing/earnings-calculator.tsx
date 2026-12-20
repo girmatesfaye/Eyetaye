@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calculator, Sparkles } from "lucide-react";
+import { ArrowRight, Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const rateOptions = [
@@ -115,7 +115,6 @@ export function EarningsCalculator() {
           <div className="flex flex-col justify-between rounded-3xl border border-white/15 bg-[#0A0F14]/55 p-6 backdrop-blur-md sm:p-8">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5EF2C8]">
-                <Sparkles className="size-3.5" aria-hidden="true" />
                 Estimated creator payout
               </span>
               <p className="mt-3 text-4xl font-extrabold tracking-tight tabular-nums text-white sm:text-5xl">

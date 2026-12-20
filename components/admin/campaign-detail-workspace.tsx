@@ -15,7 +15,7 @@ import {
   Link2,
   Pencil,
   Send,
-  Sparkles,
+  Star,
   X,
 } from "lucide-react";
 import { Loading } from "@/components/ui/loading";
@@ -376,7 +376,7 @@ export function CampaignDetailWorkspace({
             </span>
             {campaign.isFeatured && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-brand/90 px-2.5 py-1 text-xs font-semibold text-on-brand backdrop-blur-sm">
-                <Sparkles className="size-3" aria-hidden="true" />
+                <Star className="size-3" aria-hidden="true" />
                 Featured
               </span>
             )}

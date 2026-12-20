@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight, CircleHelp, Filter, LayoutGrid, LogIn, Search } from "lucide-react";
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { DiscoverFilterSelect } from "@/components/campaigns/discover-filter-select";
 import { Loading } from "@/components/ui/loading";
@@ -127,17 +126,12 @@ async function DiscoverContent({
               <p className="mt-2 text-sm leading-6 text-copy-secondary">Choose a live campaign, publish on your linked social account, and submit your post for review. Views are verified through platform APIs.</p>
             </div>
           </details>
-          {session ? (
-            <SignOutButton
-              variant="outline"
-              className="min-h-10 rounded-xl border-surface-border px-3.5 text-sm font-semibold"
-            />
-          ) : (
+          {!session ? (
             <Link href="/sign-in" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
               <LogIn className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </Link>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -151,11 +145,10 @@ async function DiscoverContent({
                   key={value}
                   href={filterHref(value, filters.platform, filters.language, filters.category, query, filters.compensation)}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 shrink-0 items-center justify-center border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                    active
-                      ? "border-brand text-copy-primary"
-                      : "border-transparent text-copy-muted hover:text-copy-primary"
-                  }`}
+                  className={`inline-flex min-h-11 shrink-0 items-center justify-center border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${active
+                    ? "border-brand text-copy-primary"
+                    : "border-transparent text-copy-muted hover:text-copy-primary"
+                    }`}
                 >
                   {label}
                 </Link>
@@ -164,96 +157,94 @@ async function DiscoverContent({
           </nav>
 
           <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap xl:flex-1">
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0">
-          <nav aria-label="Search by platform" className="flex w-fit shrink-0 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:gap-1 sm:p-1">
-            {platformFilters.map(({ value, label }) => {
-              const active = filters.platform === value;
-              return (
-                <Link
-                  key={value}
-                  href={filterHref(filters.type, value, filters.language, filters.category, query, filters.compensation)}
-                  aria-label={label}
-                  aria-current={active ? "page" : undefined}
-                  title={label}
-                  className={`grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:size-9 ${
-                    active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
-                  }`}
-                >
-                  <PlatformMark platform={value} />
-                </Link>
-              );
-            })}
-          </nav>
-          <nav aria-label="Compensation filter" className="grid min-w-0 flex-1 grid-cols-3 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:flex sm:w-fit sm:flex-none sm:gap-1 sm:p-1">
-            {compensationFilters.map(({ value, label }) => {
-              const active = filters.compensation === value;
-              return (
-                <Link
-                  key={value}
-                  href={filterHref(filters.type, filters.platform, filters.language, filters.category, query, value)}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-8 min-w-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-9 sm:px-2.5 sm:text-xs ${
-                    active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
-                  }`}
-                >
-                  {value === "free" ? (
-                    <>
-                      <span className="truncate sm:hidden">Free</span>
-                      <span className="hidden sm:inline">{label}</span>
-                    </>
-                  ) : (
-                    <span className="truncate">{label}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-          </div>
-          <div className="flex w-full min-w-0 flex-1 items-center gap-2 sm:w-auto sm:min-w-[14rem]">
-          <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
-            {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
-            {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
-            {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
-            {filters.language && <input type="hidden" name="language" value={filters.language} />}
-            {filters.category && <input type="hidden" name="category" value={filters.category} />}
-            <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-surface-border bg-surface px-4 focus-within:ring-2 focus-within:ring-brand">
-              <Search className="size-5 shrink-0 text-copy-muted" aria-hidden="true" />
-              <span className="sr-only">Search campaigns</span>
-              <input name="q" type="search" defaultValue={query} placeholder="Search for a campaign..." className="h-12 min-w-0 flex-1 bg-transparent text-sm text-copy-primary outline-none placeholder:text-copy-muted" />
-              <button type="submit" className="sr-only">Search</button>
-            </label>
-          </form>
-          <details className="group relative shrink-0">
-            <summary aria-label="Open campaign filters" className="grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-surface-border bg-surface text-copy-secondary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-              <Filter className="size-5" aria-hidden="true" />
-            </summary>
-            <form action="/discover" method="get" className="absolute right-0 z-20 mt-2 grid w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg">
-              {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
-              {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
-              {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
-              {query && <input type="hidden" name="q" value={query} />}
-              <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
-                Content language
-                <DiscoverFilterSelect
-                  name="language"
-                  defaultValue={filters.language ?? ""}
-                  allLabel="All languages"
-                  options={facets.languages}
-                />
-              </label>
-              <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
-                Category
-                <DiscoverFilterSelect
-                  name="category"
-                  defaultValue={filters.category ?? ""}
-                  allLabel="All categories"
-                  options={facets.categories}
-                />
-              </label>
-              <button type="submit" className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Apply filters</button>
-            </form>
-          </details>
-          </div>
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0">
+              <nav aria-label="Search by platform" className="flex w-fit shrink-0 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:gap-1 sm:p-1">
+                {platformFilters.map(({ value, label }) => {
+                  const active = filters.platform === value;
+                  return (
+                    <Link
+                      key={value}
+                      href={filterHref(filters.type, value, filters.language, filters.category, query, filters.compensation)}
+                      aria-label={label}
+                      aria-current={active ? "page" : undefined}
+                      title={label}
+                      className={`grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:size-9 ${active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
+                        }`}
+                    >
+                      <PlatformMark platform={value} />
+                    </Link>
+                  );
+                })}
+              </nav>
+              <nav aria-label="Compensation filter" className="grid min-w-0 flex-1 grid-cols-3 items-center gap-0.5 rounded-xl border border-surface-border bg-surface p-0.5 sm:flex sm:w-fit sm:flex-none sm:gap-1 sm:p-1">
+                {compensationFilters.map(({ value, label }) => {
+                  const active = filters.compensation === value;
+                  return (
+                    <Link
+                      key={value}
+                      href={filterHref(filters.type, filters.platform, filters.language, filters.category, query, value)}
+                      aria-current={active ? "page" : undefined}
+                      className={`inline-flex h-8 min-w-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-9 sm:px-2.5 sm:text-xs ${active ? "bg-brand text-on-brand" : "text-copy-muted hover:bg-subtle hover:text-copy-primary"
+                        }`}
+                    >
+                      {value === "free" ? (
+                        <>
+                          <span className="truncate sm:hidden">Free</span>
+                          <span className="hidden sm:inline">{label}</span>
+                        </>
+                      ) : (
+                        <span className="truncate">{label}</span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="flex w-full min-w-0 flex-1 items-center gap-2 sm:w-auto sm:min-w-[14rem]">
+              <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
+                {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
+                {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
+                {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
+                {filters.language && <input type="hidden" name="language" value={filters.language} />}
+                {filters.category && <input type="hidden" name="category" value={filters.category} />}
+                <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-surface-border bg-surface px-4 focus-within:ring-2 focus-within:ring-brand">
+                  <Search className="size-5 shrink-0 text-copy-muted" aria-hidden="true" />
+                  <span className="sr-only">Search campaigns</span>
+                  <input name="q" type="search" defaultValue={query} placeholder="Search for a campaign..." className="h-12 min-w-0 flex-1 bg-transparent text-sm text-copy-primary outline-none placeholder:text-copy-muted" />
+                  <button type="submit" className="sr-only">Search</button>
+                </label>
+              </form>
+              <details className="group relative shrink-0">
+                <summary aria-label="Open campaign filters" className="grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-surface-border bg-surface text-copy-secondary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                  <Filter className="size-5" aria-hidden="true" />
+                </summary>
+                <form action="/discover" method="get" className="absolute right-0 z-20 mt-2 grid w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg">
+                  {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
+                  {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
+                  {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
+                  {query && <input type="hidden" name="q" value={query} />}
+                  <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
+                    Content language
+                    <DiscoverFilterSelect
+                      name="language"
+                      defaultValue={filters.language ?? ""}
+                      allLabel="All languages"
+                      options={facets.languages}
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
+                    Category
+                    <DiscoverFilterSelect
+                      name="category"
+                      defaultValue={filters.category ?? ""}
+                      allLabel="All categories"
+                      options={facets.categories}
+                    />
+                  </label>
+                  <button type="submit" className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Apply filters</button>
+                </form>
+              </details>
+            </div>
           </div>
         </div>
       </section>
@@ -284,8 +275,8 @@ async function DiscoverContent({
           {featured.length > 0 && (
             <CampaignSection title="Featured" campaigns={featured} id="featured" featured />
           )}
-            {newest.length > 0 && <CampaignSection title="New" campaigns={newest} id="new" compactRow />}
-            <CampaignSection title="All campaigns" campaigns={campaigns} id="all" />
+          {newest.length > 0 && <CampaignSection title="New" campaigns={newest} id="new" compactRow />}
+          <CampaignSection title="All campaigns" campaigns={campaigns} id="all" />
         </>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, Heart, Music2, Sparkles, Video } from "lucide-react";
+import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, Heart, Music2, Video } from "lucide-react";
 import { formatEtb } from "@/lib/utils";
 import type { listPublicCampaigns } from "@/lib/campaigns/public";
 
@@ -122,7 +122,7 @@ export function CampaignCard({
             {isUnfunded ? (
               <div className="min-w-0">
                 <p className={`inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-300 ${featured ? "text-base" : "text-xs"}`}>
-                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Heart className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Community · Just for Love</span>
                 </p>
                 <p className="truncate text-[11px] text-copy-muted">

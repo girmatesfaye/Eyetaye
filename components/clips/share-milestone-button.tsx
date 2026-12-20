@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Share2, Sparkles } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,7 +86,7 @@ export function ShareMilestoneButton({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 rounded-lg border-brand/40 text-xs font-semibold text-brand hover:bg-brand-dim">
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Share2 className="size-3.5" aria-hidden="true" />
           Share milestone
         </Button>
       </DialogTrigger>

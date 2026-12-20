@@ -164,7 +164,7 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         onToggle={toggle}
         brandHref="/discover"
         brandTitle="Eyetaye"
-        brandSubtitle="Creator workspace"
+        brandSubtitle="Worker center"
         brandAriaLabel="Eyetaye"
         footer={
           <>

@@ -24,7 +24,6 @@ import {
   Save,
   Scissors,
   Send,
-  Sparkles,
   Stamp,
   Trash2,
   Upload,
@@ -1514,7 +1513,6 @@ export function BrandCampaignForm({
                   <span className="text-sm font-semibold text-copy-primary">Creative brief</span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-copy-muted">
-                      <Sparkles className="size-3 text-brand" aria-hidden="true" />
                       {selectedTypeMeta.label} templates:
                     </span>
                     {formatDefaults.briefTemplates.map((tpl) => (
