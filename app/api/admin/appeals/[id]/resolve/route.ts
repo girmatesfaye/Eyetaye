@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const appeal = await prisma.appeal.findUnique({
     where: { id },
     include: {
-      user: { select: { telegramChatId: true } },
+      user: { select: { telegramChatId: true, alertsEnabled: true } },
       submission: {
         select: {
           id: true,
@@ -68,12 +68,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
 
   // Fire-and-forget Telegram notification
-  void notifyAppealResolved(
-    appeal.user.telegramChatId,
-    appeal.submission.campaign.title,
-    outcome,
-    adminNote,
-  );
+  if (appeal.user.alertsEnabled) {
+    void notifyAppealResolved(
+      appeal.user.telegramChatId,
+      appeal.submission.campaign.title,
+      outcome,
+      adminNote,
+    );
+  }
 
   return NextResponse.json({ appeal: updatedAppeal });
 }

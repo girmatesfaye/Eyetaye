@@ -12,7 +12,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const submission = await prisma.submission.findUnique({
     where: { id },
     include: {
-      user: { select: { telegramChatId: true } },
+      user: { select: { telegramChatId: true, alertsEnabled: true } },
       campaign: { select: { title: true } },
     },
   });
@@ -34,7 +34,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   });
 
   // Fire-and-forget Telegram notification
-  void notifyClipApproved(submission.user.telegramChatId, submission.campaign.title);
+  if (submission.user.alertsEnabled) {
+    void notifyClipApproved(submission.user.telegramChatId, submission.campaign.title);
+  }
 
   return NextResponse.json({ submission: updated });
 }

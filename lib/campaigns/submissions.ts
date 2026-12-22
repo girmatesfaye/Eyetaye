@@ -322,7 +322,7 @@ export async function createClipSubmission(input: {
   try {
     const created = await prisma.$transaction(async (transaction) => {
       const [currentUser, currentAccount, campaign, duplicate] = await Promise.all([
-        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telegramChatId: true } }),
+        transaction.user.findUnique({ where: { id: input.userId }, select: { role: true, isBanned: true, telegramChatId: true, alertsEnabled: true } }),
         transaction.socialAccount.findFirst({ where: { id: account.id, userId: input.userId, platform, isActive: true }, select: { id: true } }),
         transaction.campaign.findUnique({
           where: { id: input.campaignId },
@@ -379,12 +379,13 @@ export async function createClipSubmission(input: {
         submission,
         isAuto,
         telegramChatId: currentUser.telegramChatId,
+        alertsEnabled: currentUser.alertsEnabled,
         campaignTitle: campaign.title,
         handle: account.handle,
       };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    if (created.isAuto) {
+    if (created.isAuto && created.alertsEnabled) {
       void notifyClipApproved(created.telegramChatId, created.campaignTitle);
     }
     void notifyAdminNewSubmission({

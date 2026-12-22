@@ -113,9 +113,18 @@ export async function runLiveSubmissionViewsSync(): Promise<number> {
     select: {
       id: true,
       title: true,
+      brief: true,
+      coverImageUrl: true,
+      fundingMode: true,
+      perksSummary: true,
+      cpmSantim: true,
+      flatFeeSantim: true,
+      minViews: true,
       budgetSantim: true,
       spentSantim: true,
       platforms: true,
+      endsAt: true,
+      brand: { select: { name: true } },
     },
   });
 
@@ -146,7 +155,7 @@ export async function runLiveSubmissionViewsSync(): Promise<number> {
     });
 
     for (const recipient of recipients) {
-      await notifyLowCampaignBudget(recipient.telegramChatId, campaign.title, campaign.id);
+      await notifyLowCampaignBudget(recipient.telegramChatId, campaign);
     }
   }
 

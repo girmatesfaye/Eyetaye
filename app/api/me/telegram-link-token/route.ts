@@ -6,7 +6,9 @@ import { createTelegramLinkToken } from "@/lib/auth/telegram-link";
 export async function POST() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  if (session.role !== "CREATOR") return NextResponse.json({ error: "Creator access required." }, { status: 403 });
+  if (!["CREATOR", "BRAND", "ADMIN"].includes(session.role)) {
+    return NextResponse.json({ error: "Account access required." }, { status: 403 });
+  }
   if (await isRateLimited(`telegram-link:${session.userId}`, 5)) {
     return NextResponse.json({ error: "Too many link attempts. Try again later." }, { status: 429 });
   }

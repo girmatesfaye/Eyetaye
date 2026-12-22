@@ -3,7 +3,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { formatEtb } from "@/lib/utils";
 import { verifyTelegramLinkToken } from "@/lib/auth/telegram-link";
-import { answerCallbackQuery, sendTelegramMessage, type TelegramInlineButton } from "@/lib/telegram/client";
+import {
+  answerCallbackQuery,
+  getTelegramAppUrl,
+  sendTelegramMessage,
+  type TelegramInlineButton,
+} from "@/lib/telegram/client";
+import { sendTelegramCampaignCard } from "@/lib/telegram/campaign-card";
 import { escapeTelegramHtml } from "@/lib/telegram/escape-html";
 
 const telegramUpdateSchema = z.object({
@@ -21,13 +27,24 @@ const telegramUpdateSchema = z.object({
   }).optional(),
 });
 
-function getQuickActionButtons(): TelegramInlineButton[] {
+function getCreatorQuickActionButtons(): TelegramInlineButton[] {
   return [
     { text: "Campaigns", callback_data: "/campaigns" },
     { text: "Earnings", callback_data: "/earnings" },
     { text: "Clip Status", callback_data: "/status" },
     { text: "Help", callback_data: "/help" },
   ];
+}
+
+function getStaffQuickActionButtons(): TelegramInlineButton[] {
+  return [
+    { text: "Toggle Alerts", callback_data: "/alerts" },
+    { text: "Help", callback_data: "/help" },
+  ];
+}
+
+function getQuickActionButtonsForRole(role: string): TelegramInlineButton[] {
+  return role === "CREATOR" ? getCreatorQuickActionButtons() : getStaffQuickActionButtons();
 }
 
 export async function POST(request: Request) {
@@ -66,13 +83,21 @@ export async function POST(request: Request) {
     const userId = token ? verifyTelegramLinkToken(token) : null;
 
     if (!userId) {
-      await sendTelegramMessage(chatId, "This Telegram link is invalid or has expired. Please generate a new link from your eyeta profile.");
+      await sendTelegramMessage(
+        chatId,
+        "This Telegram link is invalid or has expired. Please generate a new link from your eyeta account settings.",
+      );
       return NextResponse.json({ ok: true });
     }
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.role !== "CREATOR") {
-      await sendTelegramMessage(chatId, "This link is available only for an eyeta creator account.");
+    if (!user || !["CREATOR", "BRAND", "ADMIN"].includes(user.role)) {
+      await sendTelegramMessage(chatId, "This link is not valid for this eyeta account.");
+      return NextResponse.json({ ok: true });
+    }
+
+    if (user.isBanned) {
+      await sendTelegramMessage(chatId, "This eyeta account is suspended and cannot be linked.");
       return NextResponse.json({ ok: true });
     }
 
@@ -91,24 +116,75 @@ export async function POST(request: Request) {
         ...(telegramUsername ? { telegramUsername } : {}),
       },
     });
-    await sendTelegramMessage(
-      chatId,
-      "Welcome to eyeta! Your Telegram account is now linked and campaign alerts are enabled.",
-      getQuickActionButtons(),
-    );
+
+    const welcomeMessage =
+      user.role === "CREATOR"
+        ? "Welcome to eyeta! Your Telegram account is now linked and campaign alerts are enabled."
+        : user.role === "ADMIN"
+          ? "Welcome to eyeta Admin alerts! Your Telegram account is now linked for moderation, appeal, and campaign leftover notifications."
+          : "Welcome to eyeta! Your Telegram account is now linked as an optional alert channel alongside email.";
+
+    await sendTelegramMessage(chatId, welcomeMessage, getQuickActionButtonsForRole(user.role));
     return NextResponse.json({ ok: true });
   }
 
   const user = await prisma.user.findUnique({ where: { telegramChatId: chatId } });
-  if (!user || user.role !== "CREATOR") {
-    await sendTelegramMessage(chatId, "Please link your eyeta account first from your creator profile.");
+  if (!user || !["CREATOR", "BRAND", "ADMIN"].includes(user.role)) {
+    await sendTelegramMessage(chatId, "Please link your eyeta account first from your profile or settings.");
+    return NextResponse.json({ ok: true });
+  }
+
+  const appUrl = getTelegramAppUrl();
+  const quickActions = getQuickActionButtonsForRole(user.role);
+
+  if (command === "/alerts") {
+    const nextEnabled = !user.alertsEnabled;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { alertsEnabled: nextEnabled },
+    });
+    await sendTelegramMessage(
+      chatId,
+      nextEnabled
+        ? "Telegram alerts are now <b>enabled</b>."
+        : "Telegram alerts are now <b>paused</b>. Use /alerts anytime to re-enable.",
+      quickActions,
+    );
+    return NextResponse.json({ ok: true });
+  }
+
+  if (command === "/stop") {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { alertsEnabled: false },
+    });
+    await sendTelegramMessage(chatId, "Telegram alerts are now disabled. Send /alerts anytime to re-enable them.");
+    return NextResponse.json({ ok: true });
+  }
+
+  if (command === "/help") {
+    const helpText =
+      user.role === "CREATOR"
+        ? "<b>eyeta Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check your total earnings\n/status — View your recent clip statuses\n/alerts — Toggle Telegram alerts on/off\n/stop — Pause Telegram alerts"
+        : "<b>eyeta Bot Commands</b>\n/alerts — Toggle Telegram alerts on/off\n/stop — Pause Telegram alerts\n/help — Show available commands";
+    await sendTelegramMessage(chatId, helpText, quickActions);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (user.role !== "CREATOR") {
+    await sendTelegramMessage(
+      chatId,
+      "That command is only available for creator accounts. Use /help to see your available commands.",
+      quickActions,
+    );
     return NextResponse.json({ ok: true });
   }
 
   if (command === "/campaigns") {
     const campaigns = await prisma.campaign.findMany({
       where: { status: "LIVE" },
-      orderBy: { isFeatured: "desc" },
+      include: { brand: { select: { name: true } } },
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
       take: 5,
     });
 
@@ -117,16 +193,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
     for (const campaign of campaigns) {
-      const rate = campaign.cpmSantim
-        ? `Earn ${formatEtb(campaign.cpmSantim)} per 1,000 verified views`
-        : campaign.flatFeeSantim > 0
-          ? `Flat fee ${formatEtb(campaign.flatFeeSantim)} per approved post`
-          : "Reward details available on the campaign page";
-      await sendTelegramMessage(chatId, `<b>${escapeTelegramHtml(campaign.title)}</b>\n${rate}`, [
-        { text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` },
-      ]);
+      await sendTelegramCampaignCard(chatId, campaign, "browse");
     }
     return NextResponse.json({ ok: true });
   }
@@ -141,9 +209,9 @@ export async function POST(request: Request) {
 
     await sendTelegramMessage(
       chatId,
-      `Total Earnings: ${formatEtb(totalEarned)}`,
+      `Total Earnings: <b>${escapeTelegramHtml(formatEtb(totalEarned))}</b>`,
       [
-        { text: "Open Wallet", url: `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/wallet` },
+        { text: "Open Wallet", url: `${appUrl}/wallet` },
         { text: "Clip Status", callback_data: "/status" },
       ],
     );
@@ -167,7 +235,7 @@ export async function POST(request: Request) {
       ? recent
         .map(
           (item) =>
-            `• <b>${escapeTelegramHtml(item.campaign.title)}</b> — ${item.status} (${(item.latestViews ?? 0).toLocaleString("en-ET")} views)`,
+            `• <b>${escapeTelegramHtml(item.campaign.title)}</b> — ${escapeTelegramHtml(item.status)} (${(item.latestViews ?? 0).toLocaleString("en-ET")} views)`,
         )
         .join("\n")
       : "No clips submitted yet.";
@@ -176,51 +244,17 @@ export async function POST(request: Request) {
       chatId,
       `<b>Your Clip Status</b>\nPending: ${pendingCount} · Approved: ${approvedCount} · Rejected: ${rejectedCount}\n\n<b>Recent Clips</b>\n${recentLines}`,
       [
-        { text: "View Clips", url: `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/clips` },
+        { text: "View Clips", url: `${appUrl}/clips` },
         { text: "Campaigns", callback_data: "/campaigns" },
       ],
     );
     return NextResponse.json({ ok: true });
   }
 
-  if (command === "/alerts") {
-    const nextEnabled = !user.alertsEnabled;
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { alertsEnabled: nextEnabled },
-    });
-    await sendTelegramMessage(
-      chatId,
-      nextEnabled
-        ? "Campaign alerts are now <b>enabled</b>."
-        : "Campaign alerts are now <b>paused</b>. Use /alerts anytime to re-enable.",
-      getQuickActionButtons(),
-    );
-    return NextResponse.json({ ok: true });
-  }
-
-  if (command === "/help") {
-    await sendTelegramMessage(
-      chatId,
-      "<b>eyeta Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check your total earnings\n/status — View your recent clip statuses\n/alerts — Toggle campaign alerts on/off\n/stop — Pause campaign alerts",
-      getQuickActionButtons(),
-    );
-    return NextResponse.json({ ok: true });
-  }
-
-  if (command === "/stop") {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { alertsEnabled: false },
-    });
-    await sendTelegramMessage(chatId, "Campaign alerts are now disabled. Send /start to re-enable them.");
-    return NextResponse.json({ ok: true });
-  }
-
   await sendTelegramMessage(
     chatId,
     "Unknown command. Use /help or tap a button below:",
-    getQuickActionButtons(),
+    quickActions,
   );
   return NextResponse.json({ ok: true });
 }

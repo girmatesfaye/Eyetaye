@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { sendTelegramMessage } from "@/lib/telegram/client";
+import { getTelegramAppUrl, sendTelegramMessage } from "@/lib/telegram/client";
+import { sendTelegramCampaignCard, type TelegramCampaignCardData } from "@/lib/telegram/campaign-card";
 import { escapeTelegramHtml } from "@/lib/telegram/escape-html";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { formatSantimAsDecimalEtb } from "@/lib/ledger/reconciliation";
@@ -11,7 +12,7 @@ async function notify(chatId: string | null | undefined, text: string): Promise<
 }
 
 export function notifyClipApproved(chatId: string | null | undefined, campaignTitle: string): Promise<boolean> {
-  return notify(chatId, `Your clip for "${campaignTitle}" was approved.`);
+  return notify(chatId, `Your clip for "<b>${escapeTelegramHtml(campaignTitle)}</b>" was approved.`);
 }
 
 export function notifyClipRejected(
@@ -19,11 +20,18 @@ export function notifyClipRejected(
   campaignTitle: string,
   reason: string,
 ): Promise<boolean> {
-  return notify(chatId, `Your clip for "${campaignTitle}" was rejected.\nReason: ${reason}`);
+  return notify(
+    chatId,
+    `Your clip for "<b>${escapeTelegramHtml(campaignTitle)}</b>" was rejected.\nReason: ${escapeTelegramHtml(reason)}`,
+  );
 }
 
 export function notifyCampaignSettled(chatId: string | null | undefined, campaignTitle: string): Promise<boolean> {
-  return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your eyeta wallet.`);
+  const walletUrl = `${getTelegramAppUrl()}/wallet`;
+  return notify(
+    chatId,
+    `Campaign "<b>${escapeTelegramHtml(campaignTitle)}</b>" has settled. View your earnings in your eyeta wallet: ${escapeTelegramHtml(walletUrl)}`,
+  );
 }
 
 export function notifyUnfundedCampaignSettled(
@@ -33,7 +41,7 @@ export function notifyUnfundedCampaignSettled(
 ): Promise<boolean> {
   return notify(
     chatId,
-    `Thank you for participating in "${campaignTitle}"! Your clip(s) finished with ${finalViews.toLocaleString("en-ET")} final views.`,
+    `Thank you for participating in "<b>${escapeTelegramHtml(campaignTitle)}</b>"! Your clip(s) finished with ${finalViews.toLocaleString("en-ET")} final views.`,
   );
 }
 
@@ -47,8 +55,8 @@ export function notifyAppealResolved(
     outcome === "OVERRULED"
       ? "Your appeal was accepted — your clip has been approved."
       : "Your appeal was reviewed and the rejection stands.";
-  const noteText = adminNote ? `\nAdmin note: ${adminNote}` : "";
-  return notify(chatId, `Appeal result for "${campaignTitle}":\n${outcomeText}${noteText}`);
+  const noteText = adminNote ? `\nAdmin note: ${escapeTelegramHtml(adminNote)}` : "";
+  return notify(chatId, `Appeal result for "<b>${escapeTelegramHtml(campaignTitle)}</b>":\n${outcomeText}${noteText}`);
 }
 
 export function notifyMinViewsReached(
@@ -57,27 +65,26 @@ export function notifyMinViewsReached(
   minViews: number,
   fundingMode: "PREPAID" | "UNFUNDED" = "PREPAID",
 ): Promise<boolean> {
+  const safeTitle = escapeTelegramHtml(campaignTitle);
   if (fundingMode === "UNFUNDED") {
     return notify(
       chatId,
-      `Milestone reached! Your clip for "${campaignTitle}" passed ${minViews.toLocaleString("en-ET")} verified views. Thank you for creating with the community!`,
+      `Milestone reached! Your clip for "<b>${safeTitle}</b>" passed ${minViews.toLocaleString("en-ET")} verified views. Thank you for creating with the community!`,
     );
   }
   return notify(
     chatId,
-    `Milestone reached! Your clip for "${campaignTitle}" passed ${minViews.toLocaleString("en-ET")} verified views and is now eligible for payout at settlement.`,
+    `Milestone reached! Your clip for "<b>${safeTitle}</b>" passed ${minViews.toLocaleString("en-ET")} verified views and is now eligible for payout at settlement.`,
   );
 }
 
-export function notifyLowCampaignBudget(
+export async function notifyLowCampaignBudget(
   chatId: string | null | undefined,
-  campaignTitle: string,
-  campaignId: string,
+  campaign: TelegramCampaignCardData,
 ): Promise<boolean> {
-  return notify(
-    chatId,
-    `Last chance to clip: "${campaignTitle}" has less than 20% of its budget remaining. Submit before it closes: /campaigns/${campaignId}`,
-  );
+  if (!chatId) return false;
+  const result = await sendTelegramCampaignCard(chatId, campaign, "low-budget");
+  return result.ok;
 }
 
 async function notifyAdmins(text: string): Promise<void> {
@@ -185,13 +192,12 @@ export async function notifyBrandLeftoverAvailable(params: {
     : "is available to add to your Brand Credit wallet";
   const message = `<b>Campaign funds available</b>\n${title}: ${amount} ETB ${action}.`;
   const path = `/brand/campaigns/${encodeURIComponent(params.campaignId)}`;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
-  const escapedPath = escapeTelegramHtml(`${baseUrl}${path}`);
-  const html = `<p>${title}: ${amount} ETB ${action}.</p><p><a href="${escapedPath}">View campaign</a></p>`;
+  const escapedUrl = escapeTelegramHtml(`${getTelegramAppUrl()}${path}`);
+  const html = `<p>${title}: ${amount} ETB ${action}.</p><p><a href="${escapedUrl}">View campaign</a></p>`;
   await notifyBrandContacts({
     brandId: params.brandId,
     subject: "eyeta campaign balance update",
-    message: `${message}\n${escapedPath}`,
+    message: `${message}\n${escapedUrl}`,
     html,
   });
 }

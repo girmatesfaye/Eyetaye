@@ -1,24 +1,24 @@
 import { prisma } from "../../lib/prisma";
-import { formatEtb } from "../../lib/utils";
-import { sendTelegramMessage, type TelegramSendResult } from "../../lib/telegram/client";
-import { escapeTelegramHtml } from "../../lib/telegram/escape-html";
+import { type TelegramSendResult } from "../../lib/telegram/client";
+import { sendTelegramCampaignCard } from "../../lib/telegram/campaign-card";
 
 export async function runTelegramCampaignBroadcast(campaignId: string): Promise<void> {
   const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
-    include: { brand: true },
+    include: { brand: { select: { name: true } } },
   });
   if (!campaign || campaign.status !== "LIVE") return;
 
+  // Broadcast to all eligible creators with Telegram + alerts enabled for maximum campaign discovery.
   const creators = await prisma.user.findMany({
     where: {
       role: "CREATOR",
       isBanned: false,
       alertsEnabled: true,
+      campaignAlertsEnabled: true,
       telegramChatId: { not: null },
-      languages: campaign.languages.length ? { hasSome: campaign.languages } : undefined,
-      categories: campaign.categories.length ? { hasSome: campaign.categories } : undefined,
     },
+    select: { id: true },
   });
 
   if (creators.length === 0) return;
@@ -36,21 +36,14 @@ export async function runTelegramCampaignBroadcast(campaignId: string): Promise<
     where: {
       campaignId: campaign.id,
       status: "QUEUED",
-      user: { telegramChatId: { not: null } },
+      user: {
+        telegramChatId: { not: null },
+        alertsEnabled: true,
+        campaignAlertsEnabled: true,
+      },
     },
-    include: { user: true },
+    include: { user: { select: { telegramChatId: true } } },
   });
-
-  const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  const rate = campaign.fundingMode === "UNFUNDED"
-    ? campaign.perksSummary?.trim()
-      ? `Community · Just for Love — ${escapeTelegramHtml(campaign.perksSummary.trim())}`
-      : "Community · Just for Love (Unpaid community campaign)"
-    : campaign.cpmSantim
-      ? `Earn ${formatEtb(campaign.cpmSantim)} per 1,000 verified views`
-      : campaign.flatFeeSantim > 0
-        ? `Flat fee ${formatEtb(campaign.flatFeeSantim)} per approved post`
-        : "Reward details available on the campaign page";
 
   for (const [index, delivery] of deliveries.entries()) {
     const chatId = delivery.user.telegramChatId;
@@ -58,16 +51,12 @@ export async function runTelegramCampaignBroadcast(campaignId: string): Promise<
 
     let result: TelegramSendResult;
     try {
-      result = await sendTelegramMessage(
-        chatId,
-        `<b>New live campaign: ${escapeTelegramHtml(campaign.title)}</b>\n${escapeTelegramHtml(campaign.brief.slice(0, 700))}\n${rate}\nBrand: ${escapeTelegramHtml(campaign.brand.name)}`,
-        [{ text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` }],
-      );
+      result = await sendTelegramCampaignCard(chatId, campaign, "new");
 
       if (!result.ok && result.retryAfterSeconds) {
         const retryAfterSeconds = result.retryAfterSeconds;
         await new Promise((resolve) => setTimeout(resolve, retryAfterSeconds * 1000));
-        result = await sendTelegramMessage(chatId, `<b>New live campaign: ${escapeTelegramHtml(campaign.title)}</b>\n${escapeTelegramHtml(campaign.brief.slice(0, 700))}\n${rate}`, [{ text: "View Campaign", url: `${appUrl}/campaigns/${encodeURIComponent(campaign.id)}` }]);
+        result = await sendTelegramCampaignCard(chatId, campaign, "new");
       }
     } catch (error) {
       result = {
