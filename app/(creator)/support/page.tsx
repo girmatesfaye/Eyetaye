@@ -6,7 +6,7 @@ import { CreatorWorkspacePageHeader } from "@/components/layout/creator-workspac
 const faqs = [
   {
     q: "How are my clip views counted and paid?",
-    a: "When you submit a clip, Eyetaye records its current view count as a baseline. At campaign settlement, once your clip's total views meet the campaign's minimum view threshold, all views gained after submission (final views minus baseline) count toward your payout.",
+    a: "When you submit a clip, eyeta records its current view count as a baseline. At campaign settlement, once your clip's total views meet the campaign's minimum view threshold, all views gained after submission (final views minus baseline) count toward your payout.",
   },
   {
     q: "Why does an approved clip show 0 ETB before the campaign ends?",
@@ -35,7 +35,7 @@ const oauthGuides = [
 
 export default function SupportPage() {
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
-  const supportHandle = (process.env.NEXT_PUBLIC_TELEGRAM_SUPPORT_HANDLE ?? "Eyetaye_support").replace(/^@/, "");
+  const supportHandle = (process.env.NEXT_PUBLIC_TELEGRAM_SUPPORT_HANDLE ?? "eyeta_support").replace(/^@/, "");
 
   return (
     <div className="space-y-8">
@@ -55,7 +55,7 @@ export default function SupportPage() {
           <li className="rounded-xl border border-surface-border bg-base p-4">
             <p className="font-semibold text-copy-primary">Baseline View Tracking</p>
             <p className="mt-1 text-xs leading-5 text-copy-muted">
-              Eyetaye captures your post&apos;s baseline views on submission and counts verified view growth during the campaign.
+              eyeta captures your post&apos;s baseline views on submission and counts verified view growth during the campaign.
             </p>
           </li>
           <li className="rounded-xl border border-surface-border bg-base p-4">
@@ -117,7 +117,7 @@ export default function SupportPage() {
             <div>
               <h2 className="text-lg font-bold text-copy-primary">Need Direct Help?</h2>
               <p className="mt-1 text-xs leading-5 text-copy-muted">
-                Reach the Eyetaye creator support desk on Telegram for settlement or account linking issues.
+                Reach the eyeta creator support desk on Telegram for settlement or account linking issues.
               </p>
             </div>
           </div>

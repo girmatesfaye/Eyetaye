@@ -132,7 +132,7 @@ export function PublicReportView({ report }: { report: PublicCampaignReport }) {
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex h-7 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold tracking-tight text-on-brand">
-              Eyetaye
+              eyeta
             </span>
             <span className="truncate text-sm font-medium text-copy-secondary">
               Campaign Report
@@ -168,6 +168,13 @@ export function PublicReportView({ report }: { report: PublicCampaignReport }) {
         <section className="space-y-4 border-b border-surface-border pb-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-copy-secondary">
+              {campaign.brandLogoUrl ? (
+                <img
+                  src={campaign.brandLogoUrl}
+                  alt={`${campaign.brandName} logo`}
+                  className="size-6 shrink-0 rounded-md border border-surface-border bg-white object-contain p-0.5"
+                />
+              ) : null}
               {brandSite ? (
                 <a
                   href={brandSite}
@@ -453,7 +460,7 @@ export function PublicReportView({ report }: { report: PublicCampaignReport }) {
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-6 text-xs text-copy-muted">
           <p className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-brand" aria-hidden="true" />
-            Verified via official platform APIs and Eyetaye&apos;s append-only ETB ledger.
+            Verified via official platform APIs and eyeta&apos;s append-only ETB ledger.
           </p>
           <p>Read-only executive report</p>
         </footer>

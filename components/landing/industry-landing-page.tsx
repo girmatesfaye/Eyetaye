@@ -13,7 +13,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
-import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
+import { EyetaIcon } from "@/components/brand/eyetaye-logo";
 import { getPublicDiscoverData } from "@/lib/campaigns/public";
 import type { CampaignListQuery } from "@/lib/campaigns/public";
 import "./industry-landing-page.module.css";
@@ -71,7 +71,7 @@ const industries: Record<IndustryKey, {
   brands: {
     label: "For brands",
     headline: "Put your brief in the hands of local creators.",
-    description: "Create an Eyetaye workspace to launch campaigns, review creator posts, and track approved views with clear ETB budgets and settlement terms.",
+    description: "Create an eyeta workspace to launch campaigns, review creator posts, and track approved views with clear ETB budgets and settlement terms.",
     filters: { type: "ALL", platform: "ALL" },
     icon: Building2,
     proof: ["Campaigns in one workspace", "Review submitted clips", "Verified activity and ETB"],
@@ -86,9 +86,9 @@ const workflow = [
 
 function BrandMark() {
   return (
-    <Link href="/" className={styles.brand} aria-label="Eyetaye home">
-      <EyetayeIcon className="size-9" />
-      <span>Eyetaye</span>
+    <Link href="/" className={styles.brand} aria-label="eyeta home">
+      <EyetaIcon className="size-9" />
+      <span>eyeta</span>
     </Link>
   );
 }
@@ -116,7 +116,7 @@ function IndustryHeader() {
         </span>
         <span className={styles.headerActions}>
           <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
-          <Link href="/sign-up" className={styles.headerCta}>Join Eyetaye <ArrowRight className="size-4" aria-hidden="true" /></Link>
+          <Link href="/sign-up" className={styles.headerCta}>Join eyeta <ArrowRight className="size-4" aria-hidden="true" /></Link>
         </span>
       </nav>
     </header>
@@ -136,7 +136,7 @@ function CampaignVisual({
   return (
     <aside className={styles.heroVisual} aria-label={campaign ? `Featured campaign: ${campaign.title}` : `${industry.label} preview`}>
       <span className={styles.visualTopline}>
-        <span className={styles.liveIndicator}><span /> {campaign ? "Open campaign" : "Eyetaye campaigns"}</span>
+        <span className={styles.liveIndicator}><span /> {campaign ? "Open campaign" : "eyeta campaigns"}</span>
         <span className={styles.visualLabel}>ETB</span>
       </span>
       {hasImage ? (
@@ -144,7 +144,7 @@ function CampaignVisual({
           <Image src={campaign!.coverImageUrl!} alt="" fill unoptimized loading="eager" sizes="(max-width: 700px) 90vw, 42vw" className="object-cover" />
         </span>
       ) : (
-        <span className={styles.imagePlaceholder} aria-hidden="true"><Icon className="size-16" strokeWidth={1.2} /><span>Eyetaye / {industry.label}</span></span>
+        <span className={styles.imagePlaceholder} aria-hidden="true"><Icon className="size-16" strokeWidth={1.2} /><span>eyeta / {industry.label}</span></span>
       )}
       <span className={styles.visualContent}>
         <span className={styles.visualCategory}>{campaign ? campaign.type.toLowerCase() : "Made for creators in Ethiopia"}</span>
@@ -185,7 +185,7 @@ export async function IndustryLandingPage({ industryKey }: { industryKey: Indust
         <CampaignVisual industry={industry} campaign={campaigns[0]} />
       </section>
 
-      <section className={styles.heroStats} aria-label="Eyetaye campaign principles">
+      <section className={styles.heroStats} aria-label="eyeta campaign principles">
         {industry.proof.map((item) => <span className={styles.heroStat} key={item}><Check className="size-4" aria-hidden="true" /> {item}</span>)}
       </section>
 
@@ -193,7 +193,7 @@ export async function IndustryLandingPage({ industryKey }: { industryKey: Indust
         <header className={styles.sectionHeading}>
           <span>
             <p className={styles.eyebrow}>Open briefs</p>
-            <h2 className={styles.sectionTitle} id="campaigns-heading">{industryKey === "brands" ? "Campaigns live on Eyetaye" : `Open ${industry.label.toLowerCase()}`}</h2>
+            <h2 className={styles.sectionTitle} id="campaigns-heading">{industryKey === "brands" ? "Campaigns live on eyeta" : `Open ${industry.label.toLowerCase()}`}</h2>
           </span>
           <p className={styles.sectionCopy}>{campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"} available</p>
         </header>
@@ -238,7 +238,7 @@ export async function IndustryLandingPage({ industryKey }: { industryKey: Indust
         <article className={styles.brandCopy}>
           <p className={styles.eyebrow}>{industryKey === "brands" ? "Start here" : "For campaign teams"}</p>
           <h2 className={styles.brandTitle}>{industryKey === "brands" ? "Build your next creator campaign." : "Have a brief for local creators?"}</h2>
-          <p className={styles.brandDescription}>Set campaign terms, review submitted clips, and follow verified performance from one Eyetaye workspace.</p>
+          <p className={styles.brandDescription}>Set campaign terms, review submitted clips, and follow verified performance from one eyeta workspace.</p>
         </article>
         <span className={styles.brandActions}>
           <Link href="/sign-up/brand" className={styles.primaryCta}>Set up a brand workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>

@@ -39,6 +39,7 @@ export interface PublicCampaignReport {
   campaign: {
     brandName: string;
     brandWebsite: string | null;
+    brandLogoUrl?: string | null;
     title: string;
     type: CampaignType;
     fundingMode: CampaignFundingMode;
@@ -82,6 +83,7 @@ export function computeVerifiedViews(submission: {
 export function buildPublicCampaignReport(input: {
   brandName: string;
   brandWebsite: string | null;
+  brandLogoUrl?: string | null;
   title: string;
   type: CampaignType;
   fundingMode?: CampaignFundingMode;
@@ -189,6 +191,7 @@ export function buildPublicCampaignReport(input: {
     campaign: {
       brandName: input.brandName,
       brandWebsite: input.brandWebsite,
+      brandLogoUrl: input.brandLogoUrl ?? null,
       title: input.title,
       type: input.type,
       fundingMode: input.fundingMode ?? "PREPAID",

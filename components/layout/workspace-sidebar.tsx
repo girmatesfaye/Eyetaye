@@ -12,12 +12,12 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
-import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
+import { EyetaIcon } from "@/components/brand/eyetaye-logo";
 import { cn } from "@/lib/utils";
 
-const SIDEBAR_STORAGE_KEY = "eyetaye:sidebar-collapsed";
+const SIDEBAR_STORAGE_KEY = "eyeta:sidebar-collapsed";
 
-const SIDEBAR_EVENT = "eyetaye:sidebar-collapsed-change";
+const SIDEBAR_EVENT = "eyeta:sidebar-collapsed-change";
 
 function subscribeSidebar(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -74,8 +74,9 @@ export function WorkspaceSidebar({
   collapsed,
   onToggle,
   brandHref,
-  brandTitle = "Eyetaye",
+  brandTitle = "eyeta",
   brandSubtitle,
+  brandLogo,
   brandAriaLabel,
   children,
   footer,
@@ -85,6 +86,7 @@ export function WorkspaceSidebar({
   brandHref: string;
   brandTitle?: string;
   brandSubtitle?: string;
+  brandLogo?: ReactNode;
   brandAriaLabel?: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -128,7 +130,9 @@ export function WorkspaceSidebar({
           collapsed ? "justify-center gap-0" : "gap-3",
         )}
       >
-        <EyetayeIcon className="size-10 shrink-0 transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
+        {brandLogo ?? (
+          <EyetaIcon className="size-10 shrink-0 transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
+        )}
         <span
           className={cn(
             "min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-all duration-200 ease-out motion-reduce:transition-none",
@@ -267,7 +271,7 @@ export function WorkspaceMobileHeader({
         aria-label={brandAriaLabel ?? brandTitle}
         className="group flex min-w-0 items-center gap-2.5 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
       >
-        <EyetayeIcon className="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
+        <EyetaIcon className="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
         <span className="truncate font-[var(--font-heading)] text-base font-bold text-copy-primary">
           {brandTitle}
         </span>
@@ -322,7 +326,7 @@ export function WorkspaceMobileActionHeader({
         aria-label={brandAriaLabel ?? brandTitle}
         className="group flex min-w-0 items-center gap-2.5 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
       >
-        <EyetayeIcon className="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
+        <EyetaIcon className="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
         <span className="truncate font-[var(--font-heading)] text-base font-bold text-copy-primary">
           {brandTitle}
         </span>

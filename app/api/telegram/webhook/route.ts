@@ -66,19 +66,19 @@ export async function POST(request: Request) {
     const userId = token ? verifyTelegramLinkToken(token) : null;
 
     if (!userId) {
-      await sendTelegramMessage(chatId, "This Telegram link is invalid or has expired. Please generate a new link from your Eyetaye profile.");
+      await sendTelegramMessage(chatId, "This Telegram link is invalid or has expired. Please generate a new link from your eyeta profile.");
       return NextResponse.json({ ok: true });
     }
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.role !== "CREATOR") {
-      await sendTelegramMessage(chatId, "This link is available only for an Eyetaye creator account.");
+      await sendTelegramMessage(chatId, "This link is available only for an eyeta creator account.");
       return NextResponse.json({ ok: true });
     }
 
     const existingOwner = await prisma.user.findUnique({ where: { telegramChatId: chatId } });
     if (existingOwner && existingOwner.id !== userId) {
-      await sendTelegramMessage(chatId, "This Telegram account is already linked to another Eyetaye account.");
+      await sendTelegramMessage(chatId, "This Telegram account is already linked to another eyeta account.");
       return NextResponse.json({ ok: true });
     }
 
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     });
     await sendTelegramMessage(
       chatId,
-      "Welcome to Eyetaye! Your Telegram account is now linked and campaign alerts are enabled.",
+      "Welcome to eyeta! Your Telegram account is now linked and campaign alerts are enabled.",
       getQuickActionButtons(),
     );
     return NextResponse.json({ ok: true });
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
 
   const user = await prisma.user.findUnique({ where: { telegramChatId: chatId } });
   if (!user || user.role !== "CREATOR") {
-    await sendTelegramMessage(chatId, "Please link your Eyetaye account first from your creator profile.");
+    await sendTelegramMessage(chatId, "Please link your eyeta account first from your creator profile.");
     return NextResponse.json({ ok: true });
   }
 
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
   if (command === "/help") {
     await sendTelegramMessage(
       chatId,
-      "<b>Eyetaye Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check your total earnings\n/status — View your recent clip statuses\n/alerts — Toggle campaign alerts on/off\n/stop — Pause campaign alerts",
+      "<b>eyeta Bot Commands</b>\n/campaigns — Browse live campaigns\n/earnings — Check your total earnings\n/status — View your recent clip statuses\n/alerts — Toggle campaign alerts on/off\n/stop — Pause campaign alerts",
       getQuickActionButtons(),
     );
     return NextResponse.json({ ok: true });

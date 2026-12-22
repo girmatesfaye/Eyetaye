@@ -35,10 +35,10 @@ export default function OnboardingRolePage() {
   return (
     <Card className="w-full max-w-xl border-border/80 bg-card shadow-md">
       <CardHeader className="space-y-2 pb-2 text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Welcome to Eyetaye</p>
-        <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">How do you want to use Eyetaye?</CardTitle>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Welcome to eyeta</p>
+        <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">How do you want to use eyeta?</CardTitle>
         <CardDescription className="text-sm">
-          Creators can add a display name or skip to Discover. Businesses complete an owner name and company profile.
+          Creators can add a display name or skip to Discover. Businesses add their company profile to get started.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

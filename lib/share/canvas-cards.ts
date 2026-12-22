@@ -1,4 +1,4 @@
-// Shared HTML5 canvas generator for Eyetaye's 9:16 Story and 1:1 Square shareable milestone and creator cards.
+// Shared HTML5 canvas generator for eyeta's 9:16 Story and 1:1 Square shareable milestone and creator cards.
 
 export type ShareCardFormat = "story" | "square";
 export type ShareCardTheme = "teal" | "obsidian" | "terracotta" | "cream";
@@ -271,7 +271,7 @@ function drawTopBar(
   ctx.textAlign = "left";
   ctx.font = "800 38px Manrope, Inter, system-ui, sans-serif";
   ctx.fillStyle = palette.textPrimary;
-  ctx.fillText("Eyetaye", leftX + 98, topY + 51);
+  ctx.fillText("eyeta", leftX + 98, topY + 51);
 
   // Right status pill
   ctx.font = "700 22px Manrope, Inter, system-ui, sans-serif";

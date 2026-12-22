@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
-const appUrl = process.env.APP_URL?.trim() || "https://Eyetaye.com";
+const appUrl = process.env.APP_URL?.trim() || "https://eyeta.com";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -16,25 +16,25 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
-  applicationName: "Eyetaye",
+  applicationName: "eyeta",
   title: {
-    default: "Eyetaye — Your Perspective. Your Influence.",
-    template: "%s | Eyetaye",
+    default: "eyeta — Your Perspective. Your Influence.",
+    template: "%s | eyeta",
   },
   description:
-    "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+    "eyeta connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   openGraph: {
     type: "website",
-    siteName: "Eyetaye",
-    title: "Eyetaye — Your Perspective. Your Influence.",
+    siteName: "eyeta",
+    title: "eyeta — Your Perspective. Your Influence.",
     description:
-      "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+      "eyeta connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Eyetaye — Your Perspective. Your Influence.",
+    title: "eyeta — Your Perspective. Your Influence.",
     description:
-      "Eyetaye connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
+      "eyeta connects creators and businesses through content, influence, and creator-powered marketing campaigns.",
   },
   icons: {
     icon: [

@@ -143,8 +143,8 @@ export function CreatorShell({ children }: { children: ReactNode }) {
     <div data-creator-shell className="min-h-dvh bg-base text-copy-primary">
       <WorkspaceMobileHeader
         brandHref="/discover"
-        brandTitle="Eyetaye"
-        brandAriaLabel="Eyetaye"
+        brandTitle="eyeta"
+        brandAriaLabel="eyeta"
         sheetTitle="Creator menu"
         menuAriaLabel="Open menu"
         sheetContent={
@@ -163,9 +163,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         collapsed={collapsed}
         onToggle={toggle}
         brandHref="/discover"
-        brandTitle="Eyetaye"
+        brandTitle="eyeta"
         brandSubtitle="Worker center"
-        brandAriaLabel="Eyetaye"
+        brandAriaLabel="eyeta"
         footer={
           <>
             <div className="flex items-center gap-2">

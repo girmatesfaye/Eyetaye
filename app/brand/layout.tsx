@@ -16,5 +16,9 @@ export default async function BrandLayout({ children }: { children: ReactNode })
   });
   if (!membership) redirect("/onboarding/company");
 
-  return <BrandShell brandName={membership.brand.name}>{children}</BrandShell>;
+  return (
+    <BrandShell brandName={membership.brand.name} brandLogoUrl={membership.brand.logoUrl}>
+      {children}
+    </BrandShell>
+  );
 }

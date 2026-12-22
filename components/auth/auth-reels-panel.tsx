@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, Eye } from "lucide-react";
-import { EyetayeLogo } from "@/components/brand/eyetaye-logo";
+import { EyetaLogo } from "@/components/brand/eyetaye-logo";
 
 interface ReelTile {
   id: string;
@@ -92,7 +92,7 @@ export function AuthReelsPanel({
         {/* Top Logo */}
         <div>
           <Link href="/" className="inline-flex items-center">
-            <EyetayeLogo variant="light" showAmharic />
+            <EyetaLogo variant="light" showAmharic />
           </Link>
         </div>
 

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Briefcase, Building2, ImagePlus, Link2, Upload, X } from "lucide-react";
+import { ImagePlus, Link2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BrandOnboardingProgress } from "@/components/auth/brand-onboarding-progress";
 
 const INDUSTRIES = [
   "Music",
@@ -35,32 +34,18 @@ const INDUSTRIES = [
   "Other",
 ];
 
-const REFERRAL_SOURCES = [
-  "Google search",
-  "Instagram",
-  "TikTok",
-  "YouTube",
-  "LinkedIn",
-  "X (Twitter)",
-  "A friend or colleague",
-  "An event or conference",
-  "Other",
-];
-
 const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB
 
 export default function OnboardingCompanyPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [isAgency, setIsAgency] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [website, setWebsite] = useState("");
   const [logoMode, setLogoMode] = useState<"upload" | "url">("upload");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoFileName, setLogoFileName] = useState<string | null>(null);
   const [industry, setIndustry] = useState("");
-  const [referralSource, setReferralSource] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -112,12 +97,10 @@ export default function OnboardingCompanyPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          isAgency,
           companyName,
           website,
           logoUrl,
           industry,
-          referralSource,
           acceptedTerms,
         }),
       });
@@ -142,11 +125,10 @@ export default function OnboardingCompanyPage() {
 
   return (
     <Card className="w-full max-w-xl border-border/80 bg-card shadow-sm">
-      <CardHeader className="space-y-4 pb-4">
-        <BrandOnboardingProgress step={2} />
+      <CardHeader className="space-y-2 pb-4">
         <CardTitle className="text-2xl font-bold tracking-tight">Set up your company workspace</CardTitle>
         <CardDescription>
-          Add the business details creators will see. This is separate from your personal name.
+          Add the business details creators will see on your campaigns and public reports.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -156,51 +138,6 @@ export default function OnboardingCompanyPage() {
               {error}
             </p>
           ) : null}
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">What best describes your business?</legend>
-            <section className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setIsAgency(false)}
-                aria-pressed={!isAgency}
-                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${!isAgency
-                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
-                    : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
-                  }`}
-              >
-                <Building2
-                  className={`mt-0.5 size-8 shrink-0 rounded-lg p-2 ${!isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                    }`}
-                  aria-hidden="true"
-                />
-                <strong className="text-left text-sm font-semibold">
-                  A brand
-                  <small className="block text-xs font-normal text-muted-foreground">Promote my own brand</small>
-                </strong>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsAgency(true)}
-                aria-pressed={isAgency}
-                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${isAgency
-                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
-                    : "border-border bg-background hover:border-border/80 hover:bg-muted/40"
-                  }`}
-              >
-                <Briefcase
-                  className={`mt-0.5 size-8 shrink-0 rounded-lg p-2 ${isAgency ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                    }`}
-                  aria-hidden="true"
-                />
-                <strong className="text-left text-sm font-semibold">
-                  An agency
-                  <small className="block text-xs font-normal text-muted-foreground">Run campaigns for clients</small>
-                </strong>
-              </button>
-            </section>
-          </fieldset>
 
           <section className="grid gap-4 sm:grid-cols-2">
             <section className="space-y-2">
@@ -335,53 +272,26 @@ export default function OnboardingCompanyPage() {
             )}
           </section>
 
-          <section className="grid gap-4 sm:grid-cols-2">
-            <section className="space-y-2">
-              <label htmlFor="industry" className="text-sm font-medium">
-                Industry <strong className="text-destructive" aria-label="required">*</strong>
-              </label>
-              <Select
-                value={industry || undefined}
-                onValueChange={setIndustry}
-                required
-              >
-                <SelectTrigger id="industry">
-                  <SelectValue placeholder="Select an industry" />
-                </SelectTrigger>
-                <SelectContent>
-                  {INDUSTRIES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </section>
-
-            <section className="space-y-2">
-              <label htmlFor="referralSource" className="text-sm font-medium">
-                How did you hear about us?{" "}
-                <small className="text-xs font-normal text-muted-foreground">(optional)</small>
-              </label>
-              <Select
-                value={referralSource || "__none__"}
-                onValueChange={(value) =>
-                  setReferralSource(value === "__none__" ? "" : value)
-                }
-              >
-                <SelectTrigger id="referralSource">
-                  <SelectValue placeholder="Select an option" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">No preference / skip</SelectItem>
-                  {REFERRAL_SOURCES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </section>
+          <section className="space-y-2">
+            <label htmlFor="industry" className="text-sm font-medium">
+              Industry <strong className="text-destructive" aria-label="required">*</strong>
+            </label>
+            <Select
+              value={industry || undefined}
+              onValueChange={setIndustry}
+              required
+            >
+              <SelectTrigger id="industry">
+                <SelectValue placeholder="Select an industry" />
+              </SelectTrigger>
+              <SelectContent>
+                {INDUSTRIES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </section>
 
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3 text-sm text-muted-foreground">
@@ -393,7 +303,7 @@ export default function OnboardingCompanyPage() {
               required
             />
             <small className="text-sm">
-              I agree to Eyetaye’s{" "}
+              I agree to eyeta’s{" "}
               <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-4">
                 Terms of Service
               </Link>{" "}

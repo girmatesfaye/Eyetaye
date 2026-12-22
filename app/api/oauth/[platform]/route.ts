@@ -43,7 +43,11 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
     } else if (parsedPlatform.data === "instagram") {
       authorizationUrl = new URL("https://www.facebook.com/v23.0/dialog/oauth");
       authorizationUrl.searchParams.set("client_id", process.env.META_APP_ID ?? "");
-      authorizationUrl.searchParams.set("scope", "instagram_basic,instagram_manage_insights,pages_read_engagement,pages_show_list");
+      if (process.env.META_CONFIG_ID) {
+        authorizationUrl.searchParams.set("config_id", process.env.META_CONFIG_ID);
+      } else {
+        authorizationUrl.searchParams.set("scope", "instagram_basic,instagram_manage_insights,pages_read_engagement,pages_show_list");
+      }
       authorizationUrl.searchParams.set("response_type", "code");
       authorizationUrl.searchParams.set("redirect_uri", callback);
       authorizationUrl.searchParams.set("state", state);
@@ -99,15 +103,71 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
       if (!user?.open_id) throw new Error("Could not read your TikTok profile.");
       identity = { platform: "TIKTOK", platformUserId: user.open_id, handle: user.username ? `@${user.username}` : user.display_name ?? "TikTok account", accessToken: token.access_token, refreshToken: token.refresh_token, expiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : undefined };
     } else if (parsedPlatform.data === "instagram") {
-      const tokenResponse = await fetch(`https://graph.facebook.com/v23.0/oauth/access_token?client_id=${encodeURIComponent(process.env.META_APP_ID ?? "")}&client_secret=${encodeURIComponent(process.env.META_APP_SECRET ?? "")}&redirect_uri=${encodeURIComponent(callback)}&code=${encodeURIComponent(code)}`, { cache: "no-store" });
-      const token = await tokenResponse.json() as { access_token?: string; expires_in?: number; error?: { message?: string } };
-      if (!tokenResponse.ok || !token.access_token) throw new Error(token.error?.message ?? "Instagram token exchange failed.");
+      const tokenResponse = await fetch(
+        `https://graph.facebook.com/v23.0/oauth/access_token?client_id=${encodeURIComponent(process.env.META_APP_ID ?? "")}&client_secret=${encodeURIComponent(process.env.META_APP_SECRET ?? "")}&redirect_uri=${encodeURIComponent(callback)}&code=${encodeURIComponent(code)}`,
+        { cache: "no-store" },
+      );
+      const token = await tokenResponse.json() as {
+        access_token?: string;
+        expires_in?: number;
+        error?: { message?: string };
+      };
+      if (!tokenResponse.ok || !token.access_token) {
+        throw new Error(token.error?.message ?? "Instagram token exchange failed.");
+      }
 
-      const pagesResponse = await fetch(`https://graph.facebook.com/v23.0/me/accounts?fields=instagram_business_account{id,username}&access_token=${encodeURIComponent(token.access_token)}`, { cache: "no-store" });
-      const pages = await pagesResponse.json() as { data?: Array<{ instagram_business_account?: { id: string; username?: string } }> };
-      const instagram = pages.data?.find((page) => page.instagram_business_account)?.instagram_business_account;
-      if (!instagram) throw new Error("A linked Instagram Professional account is required.");
-      identity = { platform: "INSTAGRAM", platformUserId: instagram.id, handle: instagram.username ? `@${instagram.username}` : "Instagram Professional account", accessToken: token.access_token, expiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : undefined };
+      let instagram: { id: string; username?: string } | undefined;
+
+      const businessesResponse = await fetch(
+        `https://graph.facebook.com/v23.0/me/businesses?fields=owned_instagram_accounts{id,username},instagram_accounts{id,username}&access_token=${encodeURIComponent(token.access_token)}`,
+        { cache: "no-store" },
+      );
+      if (businessesResponse.ok) {
+        const businesses = await businessesResponse.json() as {
+          data?: Array<{
+            owned_instagram_accounts?: { data?: Array<{ id: string; username?: string }> };
+            instagram_accounts?: { data?: Array<{ id: string; username?: string }> };
+          }>;
+        };
+        for (const business of businesses.data ?? []) {
+          instagram = business.owned_instagram_accounts?.data?.[0] ?? business.instagram_accounts?.data?.[0];
+          if (instagram) break;
+        }
+      }
+
+      if (!instagram) {
+        const pagesResponse = await fetch(
+          `https://graph.facebook.com/v23.0/me/accounts?fields=instagram_business_account{id,username}&access_token=${encodeURIComponent(token.access_token)}`,
+          { cache: "no-store" },
+        );
+        if (pagesResponse.ok) {
+          const pages = await pagesResponse.json() as {
+            data?: Array<{ instagram_business_account?: { id: string; username?: string } }>;
+          };
+          instagram = pages.data?.find((page) => page.instagram_business_account)?.instagram_business_account;
+        }
+      }
+
+      if (!instagram) {
+        const meResponse = await fetch(
+          `https://graph.instagram.com/v23.0/me?fields=user_id,username&access_token=${encodeURIComponent(token.access_token)}`,
+          { cache: "no-store" },
+        );
+        if (meResponse.ok) {
+          const me = await meResponse.json() as { id?: string; user_id?: string; username?: string };
+          const id = me.user_id ?? me.id;
+          if (id) instagram = { id, username: me.username };
+        }
+      }
+
+      if (!instagram) throw new Error("An Instagram Professional account is required.");
+      identity = {
+        platform: "INSTAGRAM",
+        platformUserId: instagram.id,
+        handle: instagram.username ? `@${instagram.username}` : "Instagram Professional account",
+        accessToken: token.access_token,
+        expiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : undefined,
+      };
     } else {
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -130,7 +190,7 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
     response.cookies.set(`oauth_state_${parsedPlatform.data}`, "", { ...oauthCookieOptions(), maxAge: 0 });
     if (result.conflict) {
       return NextResponse.json(
-        { error: "This social account is already linked to another Eyetaye user." },
+        { error: "This social account is already linked to another eyeta user." },
         { status: 409 },
       );
     }

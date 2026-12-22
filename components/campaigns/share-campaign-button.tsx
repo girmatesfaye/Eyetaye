@@ -19,7 +19,7 @@ export function ShareCampaignButton({
 
   function buildShareUrl(): string {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const url = new URL(`/campaigns/${encodeURIComponent(campaignId)}`, origin || "https://Eyetaye.com");
+    const url = new URL(`/campaigns/${encodeURIComponent(campaignId)}`, origin || "https://eyeta.com");
     if (referralCode) {
       url.searchParams.set("ref", referralCode);
     }
@@ -31,12 +31,12 @@ export function ShareCampaignButton({
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
         await navigator.share({
-          title: `${campaignTitle} | Eyetaye`,
+          title: `${campaignTitle} | eyeta`,
           text: fundingMode === "UNFUNDED"
-            ? `Join the "${campaignTitle}" community campaign on Eyetaye!`
+            ? `Join the "${campaignTitle}" community campaign on eyeta!`
             : referralCode
-              ? `Earn ETB creating for "${campaignTitle}" on Eyetaye:`
-              : `Check out "${campaignTitle}" on Eyetaye:`,
+              ? `Earn ETB creating for "${campaignTitle}" on eyeta:`
+              : `Check out "${campaignTitle}" on eyeta:`,
           url: shareUrl,
         });
         return;

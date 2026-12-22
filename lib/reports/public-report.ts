@@ -33,6 +33,7 @@ export async function getPublicCampaignReport(
         select: {
           name: true,
           website: true,
+          logoUrl: true,
         },
       },
       submissions: {
@@ -78,6 +79,7 @@ export async function getPublicCampaignReport(
   return buildPublicCampaignReport({
     brandName: campaign.brand.name,
     brandWebsite: campaign.brand.website,
+    brandLogoUrl: campaign.brand.logoUrl,
     title: campaign.title,
     type: campaign.type,
     status: campaign.status,

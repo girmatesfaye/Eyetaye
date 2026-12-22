@@ -160,7 +160,7 @@ export function buildReconciliationCsv(params: {
   const summary = summarizeLedgerEntries(params.entries);
   const lines: string[] = [];
 
-  lines.push(csvRow(["Eyetaye Ledger Reconciliation Export"]));
+  lines.push(csvRow(["eyeta Ledger Reconciliation Export"]));
   lines.push(csvRow(["Date Filter From", params.from ?? "ALL", "Date Filter To", params.to ?? "ALL"]));
   lines.push("");
 

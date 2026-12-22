@@ -1,4 +1,4 @@
-// Instagram Graph API OAuth client for Reels ownership, view stats, and Ethiopia audience share.
+// Instagram API (Unified Login) client for Reels ownership, view stats, and Ethiopia audience share.
 import { decrypt, encrypt } from "../crypto-core";
 import { prisma } from "../prisma";
 import type { SocialStatsClient } from "./types";

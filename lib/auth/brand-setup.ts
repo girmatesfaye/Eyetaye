@@ -6,5 +6,5 @@ export function getBrandSetupDestination(user: {
 }): string | null {
   if (user.role !== "BRAND") return null;
   if (user.onboardingCompletedAt) return "/brand";
-  return user.name ? "/onboarding/company" : "/onboarding/name";
+  return "/onboarding/company";
 }

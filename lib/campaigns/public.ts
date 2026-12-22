@@ -40,6 +40,7 @@ export const publicCampaignSelect = {
 
 const publicCampaignDetailSelect = {
   ...publicCampaignSelect,
+  brand: { select: { name: true, logoUrl: true } },
   brief: true,
   assetsUrl: true,
   exampleVideoUrl: true,

@@ -13,7 +13,7 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
-import { EyetayeIcon } from "@/components/brand/eyetaye-logo";
+import { EyetaIcon } from "@/components/brand/eyetaye-logo";
 import { LandingHero } from "@/components/landing/hero/landing-hero";
 import { LandingLeaderboard } from "@/components/landing/landing-leaderboard";
 import {
@@ -40,7 +40,7 @@ const questions = [
   {
     question: "How are views verified?",
     answer:
-      "Eyetaye verifies performance through supported social platform APIs. Screenshot-based view claims are never used for payouts.",
+      "eyeta verifies performance through supported social platform APIs. Screenshot-based view claims are never used for payouts.",
   },
   {
     question: "How do brands fund campaigns?",
@@ -54,10 +54,10 @@ function BrandMark() {
     <Link
       href="/"
       className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-copy-primary"
-      aria-label="Eyetaye home"
+      aria-label="eyeta home"
     >
-      <EyetayeIcon className="size-9" />
-      <span>Eyetaye</span>
+      <EyetaIcon className="size-9" />
+      <span>eyeta</span>
     </Link>
   );
 }
@@ -238,7 +238,7 @@ export function LandingPage() {
       {/* Interactive ETB Earnings Calculator */}
       <EarningsCalculator />
 
-      {/* Asymmetric Bento Grid: How Eyetaye Works & Trust */}
+      {/* Asymmetric Bento Grid: How eyeta Works & Trust */}
       <section
         id="how-it-works"
         aria-labelledby="bento-heading"
@@ -471,7 +471,7 @@ export function LandingPage() {
               Terms
             </Link>
           </div>
-          <span className="text-xs text-copy-muted">© 2026 Eyetaye · እይታዬ</span>
+          <span className="text-xs text-copy-muted">© 2026 eyeta · እይታዬ</span>
         </div>
       </footer>
     </main>

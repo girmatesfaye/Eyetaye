@@ -30,7 +30,7 @@ export default async function ReportOpenGraphImage({
             fontFamily: "Manrope, sans-serif",
           }}
         >
-          <div style={{ fontSize: 42, fontWeight: 800, color: "#C6601F" }}>Eyetaye</div>
+          <div style={{ fontSize: 42, fontWeight: 800, color: "#C6601F" }}>eyeta</div>
           <div style={{ fontSize: 28, marginTop: 12 }}>Verified Campaign Report</div>
         </div>
       ),
@@ -65,7 +65,7 @@ export default async function ReportOpenGraphImage({
               color: "#7FB3B8",
             }}
           >
-            Eyetaye · Campaign Report
+            eyeta · Campaign Report
           </div>
           <div
             style={{

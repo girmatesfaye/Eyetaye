@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { EyetayeLogo } from "@/components/brand/eyetaye-logo";
+import { EyetaLogo } from "@/components/brand/eyetaye-logo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ function SignInContent() {
       <AuthReelsPanel
         badge="Ethiopia's Creator Marketplace"
         title="Sign in to"
-        accent="Eyetaye"
+        accent="eyeta"
         description="Pick up where you left off—track verified views, review clips, and manage ETB earnings."
         features={[
           "Monitor live campaign performance",
@@ -72,7 +72,7 @@ function SignInContent() {
       {/* Form Panel */}
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
         <Link href="/" className="mb-8 flex items-center lg:hidden">
-          <EyetayeLogo showAmharic />
+          <EyetaLogo showAmharic />
         </Link>
 
         <div className="ey-auth-card w-full max-w-[26rem] space-y-7 rounded-3xl border border-surface-border bg-surface p-7 shadow-sm sm:p-9">
@@ -154,7 +154,7 @@ function SignInContent() {
           </div>
 
           <p className="pt-1 text-center text-sm text-copy-secondary">
-            New to Eyetaye?{" "}
+            New to eyeta?{" "}
             <Link href="/sign-up" className="font-semibold text-brand hover:underline">
               Create an account
             </Link>

@@ -171,12 +171,21 @@ export function BrandAccountPanel({
             <label htmlFor="brandLogoUrl" className="text-xs font-semibold uppercase tracking-wider text-copy-muted">
               Logo URL
             </label>
-            <Input
-              id="brandLogoUrl"
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              placeholder="https://example.com/logo.png"
-            />
+            <div className="flex items-center gap-2.5">
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={`${name || "Brand"} logo preview`}
+                  className="size-10 shrink-0 rounded-lg border border-surface-border bg-white object-contain p-0.5"
+                />
+              ) : null}
+              <Input
+                id="brandLogoUrl"
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                placeholder="https://example.com/logo.png"
+              />
+            </div>
           </div>
           <div className="sm:col-span-2 flex justify-end pt-2">
             <Button type="submit" disabled={saving} className="min-h-10 rounded-xl bg-brand text-on-brand hover:bg-brand-hover">

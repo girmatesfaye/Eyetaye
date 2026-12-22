@@ -18,7 +18,6 @@ const isValidLogo = (val: string) => {
 };
 
 const companySchema = z.object({
-  isAgency: z.boolean(),
   companyName: z.string().trim().min(2, "Company name is required.").max(120),
   website: z
     .string()
@@ -33,7 +32,6 @@ const companySchema = z.object({
     .optional()
     .or(z.literal("")),
   industry: z.string().trim().min(2, "Please select an industry.").max(60),
-  referralSource: z.string().trim().max(80).optional().or(z.literal("")),
   acceptedTerms: z.literal(true, { message: "You must agree to the Terms and Privacy Policy." }),
 });
 
@@ -63,7 +61,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { isAgency, companyName, website, logoUrl, industry, referralSource } = parsed.data;
+    const { companyName, website, logoUrl, industry } = parsed.data;
 
     await prisma.$transaction(async (tx) => {
       const existingMembership = await tx.brandMembership.findFirst({
@@ -77,10 +75,8 @@ export async function POST(request: Request) {
           data: {
             name: companyName,
             website: website || null,
-            isAgency,
             logoUrl: logoUrl || null,
             industry,
-            referralSource: referralSource || null,
           },
         });
       } else {
@@ -88,10 +84,9 @@ export async function POST(request: Request) {
           data: {
             name: companyName,
             website: website || null,
-            isAgency,
+            isAgency: false,
             logoUrl: logoUrl || null,
             industry,
-            referralSource: referralSource || null,
           },
         });
 

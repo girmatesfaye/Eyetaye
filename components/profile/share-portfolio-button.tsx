@@ -85,8 +85,8 @@ export function SharePortfolioButton({
 
   const headline =
     showEarnings && hasEarnings
-      ? "I made this much on Eyetaye"
-      : "My verified reach on Eyetaye";
+      ? "I made this much on eyeta"
+      : "My verified reach on eyeta";
 
   const spotlight =
     showEarnings && hasEarnings ? formattedEarned : `${formattedViews} views`;
@@ -119,7 +119,7 @@ export function SharePortfolioButton({
       stats,
       platforms: Array.from(new Set(platforms.map(formatPlatformLabel))),
       footerLeft: "Clip. Get verified. Earn.",
-      footerRight: "eyetaye.com",
+      footerRight: "eyeta.com",
     });
   }, [open, format, theme, displayName, handle, headline, spotlight, stats, platforms]);
 
@@ -152,7 +152,7 @@ export function SharePortfolioButton({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `eyetaye-${safeSlug}-${format}.png`;
+    link.download = `eyeta-${safeSlug}-${format}.png`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Share card downloaded");
@@ -167,11 +167,11 @@ export function SharePortfolioButton({
     const shareText = `${headline}: ${spotlight}`;
     if (blob) {
       const safeSlug = handle.replace(/^@/, "").replace(/[^a-z0-9_-]/gi, "-") || "creator";
-      const file = new File([blob], `eyetaye-${safeSlug}-${format}.png`, { type: "image/png" });
+      const file = new File([blob], `eyeta-${safeSlug}-${format}.png`, { type: "image/png" });
       if ("share" in navigator && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({
-            title: `${displayName} — Eyetaye`,
+            title: `${displayName} — eyeta`,
             text: `${shareText} ${shareUrl}`.trim(),
             url: shareUrl,
             files: [file],
@@ -185,7 +185,7 @@ export function SharePortfolioButton({
     if ("share" in navigator && shareUrl) {
       try {
         await navigator.share({
-          title: `${displayName} — Eyetaye`,
+          title: `${displayName} — eyeta`,
           text: shareText,
           url: shareUrl,
         });

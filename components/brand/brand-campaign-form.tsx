@@ -200,7 +200,7 @@ const FORMAT_DEFAULTS: Record<
   },
 };
 
-const DRAFT_AUTOSAVE_KEY = "eyetaye:brand-campaign-draft:v1";
+const DRAFT_AUTOSAVE_KEY = "eyeta:brand-campaign-draft:v1";
 
 const PLATFORMS: { value: SocialPlatform; label: string; short: string }[] = [
   { value: "TIKTOK", label: "TikTok", short: "TT" },
@@ -1468,7 +1468,7 @@ export function BrandCampaignForm({
                       </div>
                       <div className="min-w-0 w-full flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-sm font-bold text-copy-primary sm:text-base">
+                          <p className="truncate text-sm font-bold text-copy-primary sm:text-[1rem] sm:leading-6">
                             {option.label}
                           </p>
                           {selected && (

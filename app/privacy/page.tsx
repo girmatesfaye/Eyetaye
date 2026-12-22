@@ -4,7 +4,7 @@ import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Eyetaye collects, uses, and protects personal information for creators and businesses.",
+    "How eyeta collects, uses, and protects personal information for creators and businesses.",
 };
 
 const PRIVACY_SECTIONS: LegalSection[] = [
@@ -14,7 +14,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     content: (
       <>
         <p>
-          When you use Eyetaye as a creator or business, we collect information necessary to operate
+          When you use eyeta as a creator or business, we collect information necessary to operate
           campaigns, verify eligible views, and settle payouts in ETB:
         </p>
         <ul>
@@ -45,7 +45,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
       <>
         <p>We use the information we collect to:</p>
         <ul>
-          <li>Provide, maintain, and improve the Eyetaye platform and campaign workflows.</li>
+          <li>Provide, maintain, and improve the eyeta platform and campaign workflows.</li>
           <li>
             Verify eligible clip views and engagement through supported platform data before
             settling approved earnings.
@@ -69,7 +69,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     content: (
       <>
         <p>
-          Eyetaye integrates with third-party social platforms and infrastructure providers (such as
+          eyeta integrates with third-party social platforms and infrastructure providers (such as
           video/social APIs for view verification, payment processors for ETB settlements, and
           email/hosting providers) strictly to deliver our core services.
         </p>
@@ -100,7 +100,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
         <p>Depending on your jurisdiction, you may request to:</p>
         <ul>
           <li>Access, correct, or update your profile and payout information.</li>
-          <li>Disconnect linked social accounts or request deletion of your Eyetaye account.</li>
+          <li>Disconnect linked social accounts or request deletion of your eyeta account.</li>
           <li>Opt out of non-essential communications.</li>
         </ul>
       </>
@@ -113,7 +113,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
       <p>
         We may update this Privacy Policy from time to time. When we make material changes, we will
         update the &ldquo;Last updated&rdquo; date above. If you have questions about this policy
-        or your data, please reach out through our support channels on Eyetaye.
+        or your data, please reach out through our support channels on eyeta.
       </p>
     ),
   },
@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      subtitle="How Eyetaye collects, uses, and protects your information across creator and business accounts."
+      subtitle="How eyeta collects, uses, and protects your information across creator and business accounts."
       lastUpdated="December 4, 2026"
       otherDocHref="/terms"
       otherDocLabel="Read Terms of Service"

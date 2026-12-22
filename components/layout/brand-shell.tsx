@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Megaphone, UserRound, Users, Wallet } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/layout/navigation-controls";
 import {
   SidebarTooltip,
   WorkspaceBottomNavLink,
@@ -77,7 +76,15 @@ function BrandLinksFallback({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
-export function BrandShell({ children, brandName }: { children: ReactNode; brandName: string }) {
+export function BrandShell({
+  children,
+  brandName,
+  brandLogoUrl,
+}: {
+  children: ReactNode;
+  brandName: string;
+  brandLogoUrl?: string | null;
+}) {
   const router = useRouter();
   const { collapsed, toggle } = useSidebarCollapsed();
 
@@ -111,47 +118,48 @@ export function BrandShell({ children, brandName }: { children: ReactNode; brand
         collapsed={collapsed}
         onToggle={toggle}
         brandHref="/brand"
-        brandTitle="Eyetaye"
-        brandSubtitle="Business workspace"
+        brandTitle={brandName}
+        brandSubtitle="Brand account"
+        brandLogo={
+          brandLogoUrl ? (
+            <img
+              src={brandLogoUrl}
+              alt={`${brandName} logo`}
+              className="size-10 shrink-0 rounded-xl border border-surface-border bg-white object-contain p-1 transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none"
+            />
+          ) : (
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/15 text-sm font-bold text-brand transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none">
+              {brandName.trim().charAt(0).toUpperCase() || "E"}
+            </span>
+          )
+        }
         brandAriaLabel={`${brandName} workspace`}
         footer={
-          <>
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={logout}
-              aria-label="Log out"
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Log out"
+            className={cn(
+              "group relative flex w-full items-center rounded-xl text-sm font-semibold text-copy-muted transition-all duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none",
+              collapsed ? "mx-auto size-10 justify-center gap-0 px-0" : "min-h-11 gap-3 px-3",
+            )}
+          >
+            <LogOut
+              className="size-5 shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+            <span
               className={cn(
-                "group relative flex w-full items-center rounded-xl text-sm font-semibold text-copy-muted transition-all duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none",
-                collapsed ? "mx-auto size-10 justify-center gap-0 px-0" : "min-h-11 gap-3 px-3",
+                "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
+                collapsed
+                  ? "sr-only"
+                  : "opacity-100 group-hover:translate-x-0.5",
               )}
             >
-              <LogOut
-                className="size-5 shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none"
-                aria-hidden="true"
-              />
-              <span
-                className={cn(
-                  "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
-                  collapsed
-                    ? "sr-only"
-                    : "opacity-100 group-hover:translate-x-0.5",
-                )}
-              >
-                Log out
-              </span>
-              <SidebarTooltip label="Log out" visible={collapsed} />
-            </button>
-            <div
-              className={cn(
-                "w-full overflow-hidden border-t border-surface-border pt-3 transition-[opacity,height] duration-200 motion-reduce:transition-none",
-                collapsed && "h-0 border-0 p-0 opacity-0",
-              )}
-            >
-              <p className="truncate text-sm font-semibold">{brandName}</p>
-              <p className="mt-0.5 text-xs text-copy-muted">Brand account</p>
-            </div>
-          </>
+              Log out
+            </span>
+            <SidebarTooltip label="Log out" visible={collapsed} />
+          </button>
         }
       >
         <nav aria-label="Brand navigation" className="space-y-1">

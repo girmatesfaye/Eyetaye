@@ -5,7 +5,7 @@ import "./landing-hero.css";
 
 export function LandingHero() {
   return (
-    <section className="ru-hero" aria-labelledby="Eyetaye-hero-heading">
+    <section className="ru-hero" aria-labelledby="eyeta-hero-heading">
       <div className="ru-hero-glow" aria-hidden="true" />
 
       <div className="ru-hero-intro">
@@ -14,7 +14,7 @@ export function LandingHero() {
           Ethiopia&apos;s Creator Clipping Marketplace
         </p>
 
-        <h1 id="Eyetaye-hero-heading" className="ru-hero-heading">
+        <h1 id="eyeta-hero-heading" className="ru-hero-heading">
           Engage Audiences
           <br />
           <span>with Viral Clips</span>

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hasActiveUnfundedAccess } from "@/lib/brand/unfunded-access";
 import { BrandPartnerPassCard } from "@/components/brand/brand-partner-pass-card";
 import { BrandAccountPanel } from "@/components/brand/brand-account-panel";
+import { ThemeToggle } from "@/components/layout/navigation-controls";
 
 export const instant = false;
 
@@ -28,7 +29,13 @@ export default async function BrandAccountPage(props: {
 
   return (
     <div className="space-y-6">
-      <header className="border-b border-surface-border pb-6"><h1 className="text-3xl font-bold">Account</h1></header>
+      <header className="flex items-center justify-between gap-4 border-b border-surface-border pb-6">
+        <h1 className="text-3xl font-bold">Account</h1>
+        <div className="flex items-center gap-2.5">
+          <span className="text-sm font-medium text-copy-muted">Theme</span>
+          <ThemeToggle />
+        </div>
+      </header>
       <BrandAccountPanel
         workspace={{
           name: membership.brand.name,

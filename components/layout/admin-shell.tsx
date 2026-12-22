@@ -103,7 +103,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <WorkspaceMobileActionHeader
         brandHref="/admin"
         brandTitle="Admin workspace"
-        brandAriaLabel="Eyetaye admin workspace"
+        brandAriaLabel="eyeta admin workspace"
         actions={
           <SignOutButton
             variant="outline"
@@ -116,9 +116,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
         collapsed={collapsed}
         onToggle={toggle}
         brandHref="/admin"
-        brandTitle="Eyetaye"
+        brandTitle="eyeta"
         brandSubtitle="Admin workspace"
-        brandAriaLabel="Eyetaye admin workspace"
+        brandAriaLabel="eyeta admin workspace"
         footer={
           <>
             <div className="flex items-center gap-2">

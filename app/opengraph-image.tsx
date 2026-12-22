@@ -32,7 +32,7 @@ export default function OpenGraphImage() {
             <path d="M18.1 16.9L23.5 20L18.1 23.1V16.9Z" fill="#C6601F" />
           </svg>
           <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.02em" }}>
-            Eyetaye
+            eyeta
           </span>
         </div>
 
@@ -68,7 +68,7 @@ export default function OpenGraphImage() {
             color: "#7FB3B8",
           }}
         >
-          <span>Eyetaye.com</span>
+          <span>eyeta.com</span>
           <span style={{ color: "#06D6A0", fontWeight: 700 }}>Creator Marketing Marketplace</span>
         </div>
       </div>

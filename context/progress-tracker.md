@@ -39,7 +39,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Refined the public landing page presentation toward a calmer product walkthrough: desktop hero copy now sits beside the existing creator/campaign preview, introductory alignment and motion are more restrained, the header is flatter, and the trust section uses theme surfaces. Existing copy, links, and page functionality remain in place.
 
-- Replaced the landing hero's generated creator/stat constellation with playable footage from `public/video/`, centered the Eyetaye play mark on the featured clip, generated lightweight poster frames, and retained responsive desktop/mobile layouts. `video1.mp4` and `video2.mp4` are exact duplicates, so the hero presents the three unique clips.
+- Replaced the landing hero's generated creator/stat constellation with playable footage from `public/video/`, centered the eyeta play mark on the featured clip, generated lightweight poster frames, and retained responsive desktop/mobile layouts. `video1.mp4` and `video2.mp4` are exact duplicates, so the hero presents the three unique clips.
 
 ## Completed
 

@@ -13,12 +13,12 @@ export function ThemeToggle() {
       type="button"
       variant="outline"
       size="icon"
-      className="h-10 w-10 border-surface-border bg-surface"
+      className="h-10 w-10 border-surface-border bg-surface text-copy-primary"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label="Toggle theme"
       title="Toggle theme"
     >
-      <SunMoon aria-hidden="true" />
+      <SunMoon className="size-5" aria-hidden="true" />
     </Button>
   );
 }

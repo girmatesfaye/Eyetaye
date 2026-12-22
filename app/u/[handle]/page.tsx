@@ -139,8 +139,8 @@ export async function generateMetadata({
       : creator.socialAccounts[0]?.handle ?? "Creator";
   const display = creator.name?.trim() || displayHandle;
   const totalViews = creator.submissions.reduce((sum, s) => sum + (s.finalViews ?? 0), 0);
-  const title = `${display} — Verified Eyetaye Creator`;
-  const description = `${totalViews.toLocaleString("en-US")} verified views across ${creator.submissions.length} settled posts on Eyetaye.`;
+  const title = `${display} — Verified eyeta Creator`;
+  const description = `${totalViews.toLocaleString("en-US")} verified views across ${creator.submissions.length} settled posts on eyeta.`;
   return {
     title,
     description,
@@ -148,7 +148,7 @@ export async function generateMetadata({
       title,
       description,
       type: "profile",
-      siteName: "Eyetaye",
+      siteName: "eyeta",
     },
     twitter: {
       card: "summary_large_image",
@@ -215,7 +215,7 @@ async function CreatorPortfolioContent({
             className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-copy-primary"
           >
             <strong className="inline-flex h-7 shrink-0 items-center rounded-lg bg-brand px-2.5 text-xs font-extrabold text-on-brand">
-              Eyetaye
+              eyeta
             </strong>
             <small className="truncate text-xs font-medium text-copy-muted">
               Creator Card
@@ -384,7 +384,7 @@ async function CreatorPortfolioContent({
         <section className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-surface-border bg-surface p-4 sm:flex-row sm:items-center sm:p-5">
           <div className="min-w-0">
             <p className="text-sm font-bold text-copy-primary">
-              Verified results on Eyetaye
+              Verified results on eyeta
             </p>
             <p className="mt-0.5 text-xs text-copy-secondary">
               Views are tracked and verified through official platform APIs.

@@ -27,7 +27,11 @@ export async function GET(request: Request, context: { params: Promise<{ platfor
   } else if (parsed.data === "instagram") {
     authorizationUrl = new URL("https://www.facebook.com/v23.0/dialog/oauth");
     authorizationUrl.searchParams.set("client_id", process.env.META_APP_ID ?? "");
-    authorizationUrl.searchParams.set("scope", "instagram_basic,instagram_manage_insights,pages_read_engagement,pages_show_list");
+    if (process.env.META_CONFIG_ID) {
+      authorizationUrl.searchParams.set("config_id", process.env.META_CONFIG_ID);
+    } else {
+      authorizationUrl.searchParams.set("scope", "instagram_basic,instagram_manage_insights,pages_read_engagement,pages_show_list");
+    }
   } else {
     authorizationUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     authorizationUrl.searchParams.set("client_id", process.env.GOOGLE_CLIENT_ID ?? "");

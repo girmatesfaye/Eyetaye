@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   });
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const filename = `Eyetaye-reconciliation-${stamp}.csv`;
+  const filename = `eyeta-reconciliation-${stamp}.csv`;
 
   return new NextResponse(csv, {
     status: 200,

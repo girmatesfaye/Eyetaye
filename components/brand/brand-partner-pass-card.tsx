@@ -205,7 +205,7 @@ export function BrandPartnerPassCard({
             </p>
           ) : (
             <p className="text-xs text-copy-muted">
-              Codes are provided by the Eyetaye team for approved partner or community initiatives.
+              Codes are provided by the eyeta team for approved partner or community initiatives.
             </p>
           )}
         </div>

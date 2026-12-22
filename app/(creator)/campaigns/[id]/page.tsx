@@ -241,9 +241,17 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
 
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brand text-xs font-bold text-on-brand">
-              {brandInitial}
-            </span>
+            {campaign.brand.logoUrl ? (
+              <img
+                src={campaign.brand.logoUrl}
+                alt={`${campaign.brand.name} logo`}
+                className="size-6 shrink-0 rounded-md border border-white/20 bg-white object-contain p-0.5"
+              />
+            ) : (
+              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brand text-xs font-bold text-on-brand">
+                {brandInitial}
+              </span>
+            )}
             <p className="text-sm font-semibold text-white/90">
               {campaign.brand.name} <span className="text-white/50">·</span>{" "}
               <span className="capitalize">{categoryLabel}</span>
@@ -592,7 +600,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           )}
 
           <p className="text-xs text-copy-muted">
-            Campaign language preferences target content only; Eyetaye stays in English.
+            Campaign language preferences target content only; eyeta stays in English.
           </p>
         </div>
 

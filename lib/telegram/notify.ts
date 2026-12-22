@@ -23,7 +23,7 @@ export function notifyClipRejected(
 }
 
 export function notifyCampaignSettled(chatId: string | null | undefined, campaignTitle: string): Promise<boolean> {
-  return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your Eyetaye wallet.`);
+  return notify(chatId, `Campaign "${campaignTitle}" has settled. View your earnings in your eyeta wallet.`);
 }
 
 export function notifyUnfundedCampaignSettled(
@@ -190,7 +190,7 @@ export async function notifyBrandLeftoverAvailable(params: {
   const html = `<p>${title}: ${amount} ETB ${action}.</p><p><a href="${escapedPath}">View campaign</a></p>`;
   await notifyBrandContacts({
     brandId: params.brandId,
-    subject: "Eyetaye campaign balance update",
+    subject: "eyeta campaign balance update",
     message: `${message}\n${escapedPath}`,
     html,
   });

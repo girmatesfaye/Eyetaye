@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       twoFactorVerified: session.twoFactorVerified,
     });
 
-    const next = role === "BRAND" ? "/onboarding/name" : "/onboarding/creator-profile";
+    const next = role === "BRAND" ? "/onboarding/company" : "/onboarding/creator-profile";
     const response = NextResponse.json({ ok: true, role: user.role, next });
     response.cookies.set({ ...sessionCookieOptions(), value: token });
     return response;

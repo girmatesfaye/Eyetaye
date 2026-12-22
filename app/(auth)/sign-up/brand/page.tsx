@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { EyetayeLogo } from "@/components/brand/eyetaye-logo";
+import { EyetaLogo } from "@/components/brand/eyetaye-logo";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -35,7 +35,7 @@ export default function BrandSignUpPage() {
         setBusy(false);
         return;
       }
-      router.replace("/onboarding/name");
+      router.replace("/onboarding/company");
     } catch {
       setError("Network error. Please try again.");
       setBusy(false);
@@ -63,7 +63,7 @@ export default function BrandSignUpPage() {
       {/* Form Panel */}
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
         <Link href="/" className="mb-8 flex items-center lg:hidden">
-          <EyetayeLogo showAmharic />
+          <EyetaLogo showAmharic />
         </Link>
 
         <div className="ey-auth-card w-full max-w-[26rem] space-y-7 rounded-3xl border border-surface-border bg-surface p-7 shadow-sm sm:p-9">
@@ -72,7 +72,7 @@ export default function BrandSignUpPage() {
               Create brand workspace
             </h2>
             <p className="mt-1 text-sm text-copy-secondary">
-              Create your login first. Next, we&apos;ll ask for your name and company details.
+              Create your login first. Next, we&apos;ll ask for your company details.
             </p>
           </div>
 
