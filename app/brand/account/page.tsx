@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hasActiveUnfundedAccess } from "@/lib/brand/unfunded-access";
 import { BrandPartnerPassCard } from "@/components/brand/brand-partner-pass-card";
 import { BrandAccountPanel } from "@/components/brand/brand-account-panel";
+import { TelegramLinkCard } from "@/components/settings/telegram-link-card";
 import { ThemeToggle } from "@/components/layout/navigation-controls";
 
 export const instant = false;
@@ -19,7 +20,10 @@ export default async function BrandAccountPage(props: {
     typeof resolvedSearchParams.pass === "string" ? resolvedSearchParams.pass.trim().toUpperCase() : "";
 
   const [user, membership] = await Promise.all([
-    prisma.user.findUnique({ where: { id: session.userId }, select: { email: true, emailVerifiedAt: true } }),
+    prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { email: true, emailVerifiedAt: true, telegramChatId: true, telegramUsername: true },
+    }),
     prisma.brandMembership.findFirst({ where: { userId: session.userId, role: { in: ["OWNER", "MEMBER"] } }, include: { brand: true } }),
   ]);
 
@@ -56,6 +60,13 @@ export default async function BrandAccountPage(props: {
             : null,
           hasActiveAccess,
         }}
+      />
+      <TelegramLinkCard
+        title="Telegram Alerts (Optional)"
+        description="We always email you important campaign balance updates. Optionally link Telegram for instant pings too."
+        initialConnected={Boolean(user?.telegramChatId)}
+        initialUsername={user?.telegramUsername ?? null}
+        subtle
       />
     </div>
   );

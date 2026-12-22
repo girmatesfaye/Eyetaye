@@ -13,6 +13,7 @@ export const profileUpdateSchema = z.object({
   languages: z.array(z.enum(CONTENT_LANGUAGES)).max(CONTENT_LANGUAGES.length).optional(),
   categories: z.array(z.enum(CREATOR_CATEGORIES)).max(CREATOR_CATEGORIES.length).optional(),
   alertsEnabled: z.boolean().optional(),
+  campaignAlertsEnabled: z.boolean().optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, {
   message: "Choose at least one profile setting to update.",
 });

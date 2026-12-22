@@ -24,7 +24,7 @@ function ResetPasswordContent() {
       return;
     }
     if (password.length < 10) {
-      setError("Password must be at least 10 characters.");
+      setError("Password must be at least 6 characters.");
       return;
     }
     if (password !== confirmPassword) {
@@ -59,7 +59,7 @@ function ResetPasswordContent() {
         <div>
           <h1 className="text-2xl font-bold text-copy-primary">Set a new password</h1>
           <p className="mt-1 text-sm text-copy-secondary">
-            Choose a strong password of at least 10 characters.
+            Choose a strong password of at least 6 characters.
           </p>
         </div>
 
@@ -86,11 +86,11 @@ function ResetPasswordContent() {
                 name="password"
                 type="password"
                 required
-                minLength={10}
+                minLength={6}
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Min. 10 characters"
+                placeholder="Min. 6 characters"
                 className="h-11 border-surface-border bg-elevated placeholder:text-copy-muted focus-visible:ring-brand"
               />
             </div>
@@ -104,7 +104,7 @@ function ResetPasswordContent() {
                 name="confirmPassword"
                 type="password"
                 required
-                minLength={10}
+                minLength={6}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}

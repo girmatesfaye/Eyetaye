@@ -32,8 +32,7 @@ export default async function BrandWalletPage() {
     <article className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-surface-border pb-6">
         <section>
-          <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">Brand workspace</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">Wallet</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-copy-primary">Wallet</h1>
         </section>
         <Link
           href="/brand/campaigns/new"

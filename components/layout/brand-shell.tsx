@@ -138,22 +138,20 @@ export function BrandShell({
           <button
             type="button"
             onClick={logout}
-            aria-label="Log out"
-            className={cn(
-              "group relative flex w-full items-center rounded-xl text-sm font-semibold text-copy-muted transition-all duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none",
-              collapsed ? "mx-auto size-10 justify-center gap-0 px-0" : "min-h-11 gap-3 px-3",
-            )}
+            aria-label={collapsed ? "Log out" : undefined}
+            className="group relative flex h-11 w-full items-center gap-3 rounded-xl pl-3.5 pr-3 text-sm font-semibold text-copy-muted transition-colors duration-200 ease-out hover:bg-subtle hover:text-copy-primary active:scale-[0.98] motion-reduce:transition-none"
           >
             <LogOut
               className="size-5 shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none"
               aria-hidden="true"
             />
             <span
+              aria-hidden={collapsed}
               className={cn(
-                "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
+                "overflow-hidden truncate whitespace-nowrap transition-[max-width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                 collapsed
-                  ? "sr-only"
-                  : "opacity-100 group-hover:translate-x-0.5",
+                  ? "pointer-events-none max-w-0 -translate-x-1 opacity-0"
+                  : "max-w-36 translate-x-0 opacity-100 group-hover:translate-x-0.5",
               )}
             >
               Log out

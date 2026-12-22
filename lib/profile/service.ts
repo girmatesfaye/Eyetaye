@@ -16,6 +16,7 @@ export async function getCreatorProfile(userId: string) {
       languages: true,
       categories: true,
       alertsEnabled: true,
+      campaignAlertsEnabled: true,
       telegramChatId: true,
       telegramUsername: true,
       socialAccounts: {
@@ -41,6 +42,7 @@ export async function getCreatorProfile(userId: string) {
     languages: user.languages,
     categories: user.categories,
     alertsEnabled: user.alertsEnabled,
+    campaignAlertsEnabled: user.campaignAlertsEnabled,
     telegram: {
       connected: user.telegramChatId !== null,
       username: user.telegramUsername,
@@ -67,6 +69,7 @@ export async function updateCreatorProfile(
       languages: true,
       categories: true,
       alertsEnabled: true,
+      campaignAlertsEnabled: true,
     },
   });
 }

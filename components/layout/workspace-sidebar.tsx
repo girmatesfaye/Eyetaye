@@ -98,14 +98,14 @@ export function WorkspaceSidebar({
         collapsed ? "w-[4.5rem]" : "w-60",
       )}
     >
-      <div className={cn("mb-4 flex", collapsed ? "justify-center" : "justify-end")}>
+      <div className="mb-4 flex justify-end pr-1.5">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-pressed={collapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="group grid size-9 place-items-center rounded-lg text-copy-muted transition-all duration-150 hover:bg-subtle hover:text-copy-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+          className="group grid size-9 shrink-0 place-items-center rounded-lg text-copy-muted transition-colors duration-150 hover:bg-subtle hover:text-copy-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
         >
           <span
             className="relative grid size-5 place-items-center transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none"
@@ -125,18 +125,18 @@ export function WorkspaceSidebar({
       <Link
         href={brandHref}
         aria-label={brandAriaLabel ?? brandTitle}
-        className={cn(
-          "group flex min-w-0 items-center rounded-xl py-1 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none",
-          collapsed ? "justify-center gap-0" : "gap-3",
-        )}
+        className="group flex min-w-0 items-center gap-3 rounded-xl py-1 pl-1 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
       >
         {brandLogo ?? (
           <EyetaIcon className="size-10 shrink-0 transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
         )}
         <span
+          aria-hidden={collapsed}
           className={cn(
-            "min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-all duration-200 ease-out motion-reduce:transition-none",
-            collapsed ? "sr-only" : "max-w-40 opacity-100",
+            "min-w-0 overflow-hidden whitespace-nowrap leading-tight transition-[max-width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            collapsed
+              ? "pointer-events-none max-w-0 -translate-x-1 opacity-0"
+              : "max-w-40 translate-x-0 opacity-100",
           )}
         >
           <span className="block truncate font-[var(--font-heading)] text-lg font-bold text-copy-primary">
@@ -151,12 +151,7 @@ export function WorkspaceSidebar({
       <div className="mt-5 flex min-h-0 flex-1 flex-col">{children}</div>
 
       {footer ? (
-        <div
-          className={cn(
-            "mt-auto space-y-3 border-t border-surface-border pt-4",
-            collapsed && "flex flex-col items-center",
-          )}
-        >
+        <div className="mt-auto space-y-3 border-t border-surface-border pt-4">
           {footer}
         </div>
       ) : null}
@@ -185,23 +180,23 @@ export function WorkspaceSidebarLink({
     <Link
       href={href}
       onClick={onNavigate}
+      aria-label={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center rounded-xl text-sm font-semibold transition-all duration-200 ease-out active:scale-[0.98] motion-reduce:transition-none",
-        collapsed
-          ? "mx-auto size-10 justify-center gap-0 px-0"
-          : cn("gap-3 px-3", compact ? "min-h-10" : "min-h-11"),
+        "group relative flex w-full items-center gap-3 rounded-xl pr-3 text-sm font-semibold transition-colors duration-200 ease-out active:scale-[0.98] motion-reduce:transition-none",
+        compact ? "h-10 pl-4" : "h-11 pl-3.5",
         active
           ? "bg-brand-dim text-brand shadow-[inset_0_0_0_1px_rgba(198,96,31,0.18)]"
           : "text-copy-secondary hover:bg-subtle/85 hover:text-copy-primary",
       )}
     >
-      {active && !collapsed ? (
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand transition-all duration-200"
-        />
-      ) : null}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand transition-opacity duration-200 motion-reduce:transition-none",
+          active && !collapsed ? "opacity-100" : "opacity-0",
+        )}
+      />
       <Icon
         className={cn(
           "shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:transition-none",
@@ -211,11 +206,12 @@ export function WorkspaceSidebarLink({
         aria-hidden="true"
       />
       <span
+        aria-hidden={collapsed}
         className={cn(
-          "truncate whitespace-nowrap transition-all duration-200 ease-out motion-reduce:transition-none",
+          "min-w-0 overflow-hidden truncate whitespace-nowrap transition-[max-width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           collapsed
-            ? "sr-only"
-            : "max-w-40 opacity-100 group-hover:translate-x-0.5",
+            ? "pointer-events-none max-w-0 -translate-x-1 opacity-0"
+            : "max-w-40 translate-x-0 opacity-100 group-hover:translate-x-0.5",
         )}
       >
         {label}
@@ -237,7 +233,7 @@ export function WorkspaceMain({
   return (
     <main
       className={cn(
-        "mx-auto min-h-[calc(100dvh-4rem)] w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-10 pt-6 transition-[margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 md:min-h-dvh md:w-auto md:px-10 md:pt-10",
+        "mx-auto min-h-[calc(100dvh-4rem)] w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-10 pt-6 transition-[margin-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 md:min-h-dvh md:w-auto md:px-10 md:pt-10",
         collapsed ? "md:ml-[4.5rem]" : "md:ml-60",
         className,
       )}

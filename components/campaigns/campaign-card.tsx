@@ -61,7 +61,10 @@ export function CampaignCard({
         ? Video
         : Clapperboard;
 
-  const imageIsValid = campaign.coverImageUrl?.startsWith("https://") ?? false;
+  const imageIsValid =
+    (campaign.coverImageUrl?.startsWith("https://") ||
+      campaign.coverImageUrl?.startsWith("/")) ??
+    false;
 
   return (
     <article className={`group relative overflow-hidden rounded-2xl border bg-surface transition-colors ${

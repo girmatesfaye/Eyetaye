@@ -2,22 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Flame, Wallet } from "lucide-react";
+import { ArrowRight, Flame } from "lucide-react";
+import { CampaignCard } from "@/components/campaigns/campaign-card";
+import type { listPublicCampaigns } from "@/lib/campaigns/public";
 import { cn } from "@/lib/utils";
 
-export interface LandingCampaignCardItem {
-  id: string;
-  title: string;
-  brandName: string;
-  type: string;
-  coverImageUrl: string | null;
-  platforms: string[];
-  rateLabel: string;
-  budgetLabel: string;
-  remainingPercent: number;
-  href: string;
-  isSample?: boolean;
-}
+export type LandingCampaignCardData = Awaited<ReturnType<typeof listPublicCampaigns>>[number];
 
 const categoryTabs = [
   { id: "ALL", label: "All", href: "/discover" },
@@ -27,65 +17,82 @@ const categoryTabs = [
   { id: "LOGO", label: "Logo", href: "/brands" },
 ] as const;
 
-const fallbackPosters = [
-  "/video/posters/stage.jpg",
-  "/video/posters/courtside.jpg",
-  "/video/posters/jersey.jpg",
-];
+const sampleCreatedAt = new Date("2026-12-20T10:00:00.000Z");
+const sampleEndsAt = new Date("2027-01-15T23:59:59.000Z");
 
-export const sampleCampaigns: LandingCampaignCardItem[] = [
+export const sampleCampaigns: LandingCampaignCardData[] = [
   {
     id: "sample-1",
     title: "Mesob Sessions — Album Launch Clips",
-    brandName: "Abyssinia Sound",
-    type: "MUSIC",
     coverImageUrl: "/video/posters/stage.jpg",
+    type: "MUSIC",
+    fundingMode: "PREPAID",
+    perksSummary: null,
+    categories: ["MUSIC"],
+    languages: ["Amharic", "English"],
     platforms: ["TIKTOK", "YOUTUBE"],
-    rateLabel: "35 ETB / 1K views",
-    budgetLabel: "25,000 ETB pool",
-    remainingPercent: 72,
-    href: "/discover",
-    isSample: true,
+    budgetSantim: 2_500_000,
+    spentSantim: 700_000,
+    remainingBudgetSantim: 1_800_000,
+    remainingBudgetPercent: 72,
+    cpmSantim: 3_500,
+    flatFeeSantim: 0,
+    capPerPostSantim: 150_000,
+    endsAt: sampleEndsAt,
+    createdAt: sampleCreatedAt,
+    isFeatured: true,
+    brand: { name: "Abyssinia Sound" },
   },
   {
     id: "sample-2",
     title: "Addis Hoops — Courtside Highlights",
-    brandName: "Ethio Sports Live",
-    type: "CLIPPING",
     coverImageUrl: "/video/posters/courtside.jpg",
+    type: "CLIPPING",
+    fundingMode: "PREPAID",
+    perksSummary: null,
+    categories: ["SPORTS"],
+    languages: ["Amharic", "English"],
     platforms: ["TIKTOK", "INSTAGRAM"],
-    rateLabel: "30 ETB / 1K views",
-    budgetLabel: "40,000 ETB pool",
-    remainingPercent: 58,
-    href: "/discover",
-    isSample: true,
+    budgetSantim: 4_000_000,
+    spentSantim: 1_680_000,
+    remainingBudgetSantim: 2_320_000,
+    remainingBudgetPercent: 58,
+    cpmSantim: 3_000,
+    flatFeeSantim: 0,
+    capPerPostSantim: 200_000,
+    endsAt: sampleEndsAt,
+    createdAt: sampleCreatedAt,
+    isFeatured: false,
+    brand: { name: "Ethio Sports Live" },
   },
   {
     id: "sample-3",
     title: "Game Day Jersey Drop",
-    brandName: "Zema Streetwear",
-    type: "UGC",
     coverImageUrl: "/video/posters/jersey.jpg",
+    type: "UGC",
+    fundingMode: "PREPAID",
+    perksSummary: null,
+    categories: ["FASHION"],
+    languages: ["English"],
     platforms: ["INSTAGRAM", "TIKTOK"],
-    rateLabel: "42 ETB / 1K views",
-    budgetLabel: "18,000 ETB pool",
-    remainingPercent: 84,
-    href: "/discover",
-    isSample: true,
+    budgetSantim: 1_800_000,
+    spentSantim: 288_000,
+    remainingBudgetSantim: 1_512_000,
+    remainingBudgetPercent: 84,
+    cpmSantim: 4_200,
+    flatFeeSantim: 0,
+    capPerPostSantim: 120_000,
+    endsAt: sampleEndsAt,
+    createdAt: sampleCreatedAt,
+    isFeatured: false,
+    brand: { name: "Zema Streetwear" },
   },
 ];
-
-function formatPlatform(p: string) {
-  if (p === "TIKTOK") return "TikTok";
-  if (p === "INSTAGRAM") return "Reels";
-  if (p === "YOUTUBE") return "Shorts";
-  return p;
-}
 
 export function LiveCampaignsShowcase({
   campaigns,
 }: {
-  campaigns: LandingCampaignCardItem[];
+  campaigns: LandingCampaignCardData[];
 }) {
   const [activeTab, setActiveTab] = useState<string>("ALL");
   const isSampleMode = campaigns.length === 0;
@@ -158,86 +165,11 @@ export function LiveCampaignsShowcase({
         })}
       </div>
 
-      {/* Campaign Cards Grid */}
-      <div className="mt-7 grid gap-5 md:grid-cols-3">
-        {displayed.map((campaign, idx) => {
-          const thumb = campaign.coverImageUrl || fallbackPosters[idx % fallbackPosters.length];
-          return (
-            <Link
-              key={campaign.id}
-              href={campaign.href}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-surface-border bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F3D3E]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={thumb}
-                  alt={campaign.title}
-                  className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F14]/75 via-[#0A0F14]/15 to-transparent" />
-
-                <div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#0A0F14]/65 px-2.5 py-1 text-[11px] font-semibold text-[#F6F1E9] backdrop-blur-md">
-                    {campaign.type}
-                  </span>
-                  {campaign.isSample && (
-                    <span className="rounded-full bg-[#EADCC8]/95 px-2.5 py-1 text-[10px] font-bold text-[#0F3D3E]">
-                      Sample
-                    </span>
-                  )}
-                </div>
-
-                <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2">
-                  <span className="rounded-full border border-[#06D6A0]/45 bg-[#06D6A0]/20 px-3 py-1 text-xs font-bold tabular-nums text-[#5EF2C8] backdrop-blur-md">
-                    {campaign.rateLabel}
-                  </span>
-                  <span className="grid size-8 place-items-center rounded-full bg-white/90 text-[#0F3D3E] transition-transform group-hover:scale-110">
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-1 flex-col p-5">
-                <p className="text-xs font-semibold text-copy-muted">{campaign.brandName}</p>
-                <h3 className="mt-1 line-clamp-2 text-base font-bold leading-snug text-copy-primary group-hover:text-brand">
-                  {campaign.title}
-                </h3>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {(campaign.platforms.length > 0 ? campaign.platforms : ["TIKTOK", "REELS"]).map(
-                    (platform) => (
-                      <span
-                        key={platform}
-                        className="rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-copy-secondary"
-                      >
-                        {formatPlatform(platform)}
-                      </span>
-                    ),
-                  )}
-                </div>
-
-                <div className="mt-auto pt-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1 font-semibold text-copy-secondary">
-                      <Wallet className="size-3.5 text-brand" aria-hidden="true" />
-                      {campaign.budgetLabel}
-                    </span>
-                    <span className="font-bold tabular-nums text-copy-primary">
-                      {campaign.remainingPercent}% left
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
-                    <div
-                      className="h-full rounded-full bg-brand transition-all duration-500"
-                      style={{ width: `${Math.max(8, campaign.remainingPercent)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </Link>
-          );
-        })}
+      {/* Exact Discover Page Campaign Cards Grid */}
+      <div className="mt-7 grid gap-4 md:grid-cols-3">
+        {displayed.map((campaign) => (
+          <CampaignCard key={campaign.id} campaign={campaign} />
+        ))}
       </div>
     </section>
   );

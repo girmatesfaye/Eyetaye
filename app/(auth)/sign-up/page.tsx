@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EyetaLogo } from "@/components/brand/eyetaye-logo";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
@@ -14,6 +15,7 @@ export default function CreatorSignUpPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,16 +97,31 @@ export default function CreatorSignUpPage() {
               <label htmlFor="password" className="text-xs font-semibold text-copy-primary">
                 Password
               </label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                required
-                minLength={10}
-                autoComplete="new-password"
-                placeholder="Min. 10 characters"
-                className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  placeholder="Min. 6 characters"
+                  className="h-11 rounded-xl border-surface-border bg-base pr-11 focus-visible:ring-brand placeholder:text-copy-muted"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-xl text-copy-muted transition-colors hover:text-copy-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {error && (

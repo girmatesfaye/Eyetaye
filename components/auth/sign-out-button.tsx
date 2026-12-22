@@ -41,11 +41,22 @@ export function SignOutButton({
       variant={variant}
       onClick={handleSignOut}
       disabled={busy}
-      className={cn("gap-2", className)}
+      className={cn("gap-3", className)}
+      aria-label={iconOnly ? label : undefined}
       title={label}
     >
       <LogOut className="size-4 shrink-0" aria-hidden="true" />
-      <span className={iconOnly ? "sr-only" : undefined}>{busy ? "Signing out…" : label}</span>
+      <span
+        aria-hidden={iconOnly}
+        className={cn(
+          "overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          iconOnly
+            ? "pointer-events-none max-w-0 -translate-x-1 opacity-0"
+            : "max-w-36 translate-x-0 opacity-100",
+        )}
+      >
+        {busy ? "Signing out…" : label}
+      </span>
     </Button>
   );
 }

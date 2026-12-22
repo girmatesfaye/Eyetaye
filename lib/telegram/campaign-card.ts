@@ -171,3 +171,4 @@ export async function sendTelegramCampaignCard(
 
   return sendTelegramMessage(chatId, card.text, card.buttons);
 }
+

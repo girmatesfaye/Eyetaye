@@ -38,6 +38,7 @@ type CreatorProfile = {
   languages: string[];
   categories: string[];
   alertsEnabled: boolean;
+  campaignAlertsEnabled: boolean;
   telegram: { connected: boolean; username: string | null };
   socialAccounts: SocialAccount[];
 };
@@ -169,6 +170,7 @@ export function ProfileSettings({
           languages: profile.languages,
           categories: profile.categories,
           alertsEnabled: profile.alertsEnabled,
+          campaignAlertsEnabled: profile.campaignAlertsEnabled,
         }),
       });
       const data = (await response.json()) as ProfileResponse;
@@ -589,15 +591,27 @@ export function ProfileSettings({
                   </h2>
                 </div>
               </div>
-              <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-surface-border bg-base px-3.5 py-2 text-xs font-semibold text-copy-primary">
-                <input
-                  type="checkbox"
-                  checked={profile.alertsEnabled}
-                  onChange={(event) => updateProfile("alertsEnabled", event.target.checked)}
-                  className="size-4 accent-brand"
-                />
-                Enable alerts
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-surface-border bg-base px-3.5 py-2 text-xs font-semibold text-copy-primary">
+                  <input
+                    type="checkbox"
+                    checked={profile.alertsEnabled}
+                    onChange={(event) => updateProfile("alertsEnabled", event.target.checked)}
+                    className="size-4 accent-brand"
+                  />
+                  Telegram alerts
+                </label>
+                <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-surface-border bg-base px-3.5 py-2 text-xs font-semibold text-copy-primary">
+                  <input
+                    type="checkbox"
+                    checked={profile.campaignAlertsEnabled}
+                    disabled={!profile.alertsEnabled}
+                    onChange={(event) => updateProfile("campaignAlertsEnabled", event.target.checked)}
+                    className="size-4 accent-brand disabled:opacity-50"
+                  />
+                  Campaign broadcasts
+                </label>
+              </div>
             </div>
 
             <div className="mt-5 space-y-6">

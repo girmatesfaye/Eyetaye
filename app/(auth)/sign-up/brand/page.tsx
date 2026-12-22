@@ -101,9 +101,9 @@ export default function BrandSignUpPage() {
                 name="password"
                 type="password"
                 required
-                minLength={10}
+                minLength={6}
                 autoComplete="new-password"
-                placeholder="Min. 10 characters"
+                placeholder="Min. 6 characters"
                 className="h-11 rounded-xl border-surface-border bg-base focus-visible:ring-brand placeholder:text-copy-muted"
               />
             </div>

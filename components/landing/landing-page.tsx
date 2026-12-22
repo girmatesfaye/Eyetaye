@@ -16,15 +16,11 @@ import {
 import { EyetaIcon } from "@/components/brand/eyetaye-logo";
 import { LandingHero } from "@/components/landing/hero/landing-hero";
 import { LandingLeaderboard } from "@/components/landing/landing-leaderboard";
-import {
-  LiveCampaignsShowcase,
-  type LandingCampaignCardItem,
-} from "@/components/landing/live-campaigns-showcase";
+import { LiveCampaignsShowcase } from "@/components/landing/live-campaigns-showcase";
 import { EarningsCalculator } from "@/components/landing/earnings-calculator";
 import { listPublicCampaigns } from "@/lib/campaigns/public";
 import { getPublicCreatorLeaderboard } from "@/lib/profile/leaderboard";
 import { getBrandServiceFeePercent } from "@/lib/system-settings";
-import { formatEtb } from "@/lib/utils";
 
 const questions = [
   {
@@ -69,28 +65,7 @@ async function LiveCampaignsSection() {
     compensation: "paid",
   }).catch(() => []);
 
-  const items: LandingCampaignCardItem[] = campaigns.slice(0, 6).map((c) => {
-    const rateLabel = c.cpmSantim
-      ? `${formatEtb(c.cpmSantim)} / 1K`
-      : c.flatFeeSantim
-        ? `${formatEtb(c.flatFeeSantim)} flat`
-        : "Rewarded";
-
-    return {
-      id: c.id,
-      title: c.title,
-      brandName: c.brand.name,
-      type: c.type,
-      coverImageUrl: c.coverImageUrl,
-      platforms: c.platforms,
-      rateLabel,
-      budgetLabel: `${formatEtb(c.budgetSantim)} pool`,
-      remainingPercent: c.remainingBudgetPercent,
-      href: `/discover/${c.id}`,
-    };
-  });
-
-  return <LiveCampaignsShowcase campaigns={items} />;
+  return <LiveCampaignsShowcase campaigns={campaigns.slice(0, 6)} />;
 }
 
 async function LiveLandingLeaderboard() {

@@ -190,10 +190,7 @@ export function BrandOverviewDashboard({
     <div className="space-y-8">
       <header className="flex flex-col gap-6 border-b border-surface-border pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">
-            Brand Workspace
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
+          <h1 className="text-3xl font-bold tracking-tight text-copy-primary">
             {brandName}
           </h1>
         </div>

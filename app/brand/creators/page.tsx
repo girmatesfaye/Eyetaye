@@ -14,10 +14,7 @@ export default async function BrandCreatorsPage() {
   return (
     <div className="space-y-8">
       <header className="border-b border-surface-border pb-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-copy-muted">
-          Brand Workspace
-        </p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-copy-primary">
+        <h1 className="text-3xl font-bold tracking-tight text-copy-primary">
           Creators
         </h1>
       </header>

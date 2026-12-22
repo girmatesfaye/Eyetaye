@@ -12,7 +12,7 @@ import { REFERRAL_COOKIE_NAME, resolveReferrerUserId } from "@/lib/referrals";
 
 const schema = z.object({
   email: z.string().email().max(254).transform((value) => value.trim().toLowerCase()),
-  password: z.string().min(10).max(128),
+  password: z.string().min(6).max(128),
 });
 
 export async function POST(request: Request) {

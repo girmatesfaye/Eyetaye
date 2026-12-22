@@ -121,15 +121,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
         brandAriaLabel="eyeta admin workspace"
         footer={
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center pl-1.5">
               <ThemeToggle />
             </div>
             <SignOutButton
               iconOnly={collapsed}
-              className={cn(
-                "h-11 w-full justify-start rounded-xl px-3 text-copy-muted transition-all duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]",
-                collapsed && "mx-auto size-10 justify-center gap-0 px-0",
-              )}
+              className="h-11 w-full justify-start rounded-xl pl-4 pr-3 text-copy-muted transition-colors duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]"
             />
           </>
         }

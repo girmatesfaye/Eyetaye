@@ -7,7 +7,7 @@ import { hashPasswordResetToken } from "@/lib/auth/password-reset";
 
 const schema = z.object({
   token: z.string().min(10).max(256),
-  password: z.string().min(10, "Password must be at least 10 characters.").max(128),
+  password: z.string().min(6, "Password must be at least 6 characters.").max(128),
 });
 
 export async function POST(request: Request) {

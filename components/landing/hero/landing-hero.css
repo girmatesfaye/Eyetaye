@@ -152,7 +152,7 @@
   min-height: clamp(30rem, 42vw, 38rem);
   margin-top: clamp(2rem, 4.5vw, 3.25rem);
   overflow: hidden;
-  padding-block: 1.5rem 2.5rem;
+  padding-block: 2rem;
   perspective: 1050px;
   perspective-origin: center center;
 }
@@ -177,7 +177,7 @@
   position: relative;
   flex: 0 0 var(--ru-screen-w);
   width: var(--ru-screen-w);
-  aspect-ratio: var(--ru-screen-aspect);
+  height: calc(var(--ru-screen-w) * 17.2 / 9);
   overflow: hidden;
   padding: 0;
   border: 0;
