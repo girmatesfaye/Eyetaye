@@ -11,9 +11,16 @@ import {
   ChevronRight,
   Clipboard,
   ExternalLink,
+  Heart,
+  LayoutGrid,
+  List,
+  Music2,
   Pencil,
   Plus,
+  Scissors,
   Search,
+  Stamp,
+  Video,
   X,
 } from "lucide-react";
 import { Loading } from "@/components/ui/loading";
@@ -33,13 +40,109 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { formatEtb, formatEtbInput } from "@/lib/utils";
+import { cn, formatEtb, formatEtbInput } from "@/lib/utils";
 
 type CampaignStatus = "DRAFT" | "LIVE" | "SETTLING" | "CLOSED";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
 type CampaignType = "CLIPPING" | "MUSIC" | "LOGO" | "UGC";
 type ModerationMode = "MANUAL" | "AUTO";
 type SocialPlatform = "TIKTOK" | "INSTAGRAM" | "YOUTUBE";
+
+const ADMIN_TYPE_META: Record<CampaignType, { label: string; icon: typeof Scissors }> = {
+  CLIPPING: { label: "Clipping", icon: Scissors },
+  MUSIC: { label: "Music", icon: Music2 },
+  LOGO: { label: "Logo", icon: Stamp },
+  UGC: { label: "UGC", icon: Video },
+};
+
+const ADMIN_PLATFORM_LABELS: Record<SocialPlatform, string> = {
+  TIKTOK: "TikTok",
+  INSTAGRAM: "Instagram",
+  YOUTUBE: "YouTube",
+};
+
+function AdminPlatformIcon({ platform }: { platform: SocialPlatform }) {
+  if (platform === "TIKTOK") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.71a8.21 8.21 0 0 0 4.76 1.52V6.78a4.85 4.85 0 0 1-1-.09z" />
+      </svg>
+    );
+  }
+  if (platform === "INSTAGRAM") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className="size-3.5 fill-none stroke-current"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true">
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" />
+    </svg>
+  );
+}
+
+function AdminPlatformIcons({ platforms }: { platforms: SocialPlatform[] }) {
+  const list: SocialPlatform[] =
+    platforms.length > 0 ? platforms : ["TIKTOK", "INSTAGRAM", "YOUTUBE"];
+  return (
+    <div className="flex items-center gap-1">
+      {list.map((platform) => (
+        <span
+          key={platform}
+          title={ADMIN_PLATFORM_LABELS[platform]}
+          aria-label={ADMIN_PLATFORM_LABELS[platform]}
+          className="grid size-6 place-items-center rounded-md border border-border-subtle bg-subtle text-copy-secondary"
+        >
+          <AdminPlatformIcon platform={platform} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function AdminCampaignThumb({
+  campaign,
+  size = "card",
+}: {
+  campaign: Campaign;
+  size?: "card" | "row";
+}) {
+  const Icon = ADMIN_TYPE_META[campaign.type].icon;
+  if (campaign.coverImageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={campaign.coverImageUrl}
+        alt={campaign.title}
+        className={cn(
+          "object-cover transition-transform duration-300 group-hover:scale-[1.03]",
+          size === "card" ? "h-full w-full" : "size-11 shrink-0 rounded-lg",
+        )}
+      />
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "grid place-items-center bg-gradient-to-br from-midnight via-midnight/95 to-brand/40 text-white/90",
+        size === "card" ? "h-full w-full" : "size-11 shrink-0 rounded-lg",
+      )}
+    >
+      <Icon className={size === "card" ? "size-9 opacity-80" : "size-4 opacity-90"} aria-hidden="true" />
+    </div>
+  );
+}
 
 type Campaign = AdminCampaignDetail;
 
@@ -190,6 +293,7 @@ export function CampaignManagement({
   const [selectedId, setSelectedId] = useState<string | null>(campaignId ?? null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "NEEDS_REVIEW" | "LIVE" | "CLOSED">("ALL");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [formOpen, setFormOpen] = useState(false);
@@ -820,29 +924,68 @@ export function CampaignManagement({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {([
-              { id: "ALL", label: "All", count: campaigns.length },
-              { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
-              { id: "LIVE", label: "Live", count: liveCount },
-              { id: "CLOSED", label: "Closed", count: closedCount },
-            ] as const).map((tab) => (
-              <Button
-                key={tab.id}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {([
+                { id: "ALL", label: "All", count: campaigns.length },
+                { id: "NEEDS_REVIEW", label: "Needs review", count: needsReviewCount },
+                { id: "LIVE", label: "Live", count: liveCount },
+                { id: "CLOSED", label: "Closed", count: closedCount },
+              ] as const).map((tab) => (
+                <Button
+                  key={tab.id}
+                  type="button"
+                  size="sm"
+                  variant={statusFilter === tab.id ? "default" : "outline"}
+                  onClick={() => {
+                    setStatusFilter(tab.id);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {tab.label}
+                  <span className="ml-1.5 rounded-full bg-black/10 px-1.5 py-0.5 text-[11px] tabular-nums dark:bg-white/10">
+                    {tab.count}
+                  </span>
+                </Button>
+              ))}
+            </div>
+
+            <div
+              role="group"
+              aria-label="View mode"
+              className="inline-flex shrink-0 items-center rounded-xl border border-surface-border bg-subtle/50 p-1"
+            >
+              <button
                 type="button"
-                size="sm"
-                variant={statusFilter === tab.id ? "default" : "outline"}
-                onClick={() => {
-                  setStatusFilter(tab.id);
-                  setCurrentPage(1);
-                }}
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                aria-label="Card view"
+                title="Card view"
+                className={cn(
+                  "grid size-7 place-items-center rounded-lg transition-colors",
+                  viewMode === "grid"
+                    ? "bg-surface text-copy-primary shadow-xs"
+                    : "text-copy-muted hover:text-copy-primary",
+                )}
               >
-                {tab.label}
-                <span className="ml-1.5 rounded-full bg-black/10 px-1.5 py-0.5 text-[11px] tabular-nums dark:bg-white/10">
-                  {tab.count}
-                </span>
-              </Button>
-            ))}
+                <LayoutGrid className="size-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                aria-pressed={viewMode === "list"}
+                aria-label="List view"
+                title="List view"
+                className={cn(
+                  "grid size-7 place-items-center rounded-lg transition-colors",
+                  viewMode === "list"
+                    ? "bg-surface text-copy-primary shadow-xs"
+                    : "text-copy-muted hover:text-copy-primary",
+                )}
+              >
+                <List className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -869,6 +1012,141 @@ export function CampaignManagement({
           </div>
         ) : (
           <>
+            {viewMode === "grid" ? (
+              <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                {paginatedCampaigns.map((campaign) => {
+                  const isUnfunded = campaign.fundingMode === "UNFUNDED";
+                  const spentPct =
+                    campaign.budgetSantim > 0
+                      ? Math.min(100, Math.round((campaign.spentSantim / campaign.budgetSantim) * 100))
+                      : 0;
+                  return (
+                    <article
+                      key={campaign.id}
+                      className={cn(
+                        "group flex flex-col overflow-hidden rounded-2xl border bg-base transition-all duration-200 hover:border-brand/40 hover:shadow-md",
+                        selectedId === campaign.id ? "border-brand" : "border-surface-border",
+                      )}
+                    >
+                      <Link
+                        href={`/admin/campaigns/${campaign.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative aspect-[16/9] w-full overflow-hidden bg-midnight"
+                      >
+                        <AdminCampaignThumb campaign={campaign} size="card" />
+                        <div
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"
+                          aria-hidden="true"
+                        />
+                        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                          <Badge variant="outline" className={cn("backdrop-blur-sm bg-surface/90", campaignStatusClass(campaign.status))}>
+                            {campaign.status}
+                          </Badge>
+                          {isUnfunded ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                              <Heart className="size-3 fill-current" aria-hidden="true" />
+                              Community
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                              {ADMIN_TYPE_META[campaign.type].label}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+
+                      <div className="flex flex-1 flex-col p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-medium text-copy-muted">
+                              {campaign.brand.name} · {reviewLabel(campaign.reviewStatus)}
+                            </p>
+                            <Link
+                              href={`/admin/campaigns/${campaign.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-0.5 block text-sm font-bold leading-snug text-copy-primary transition-colors group-hover:text-brand"
+                            >
+                              <span className="line-clamp-2">{campaign.title}</span>
+                            </Link>
+                          </div>
+                          <AdminPlatformIcons platforms={campaign.platforms} />
+                        </div>
+
+                        <div className="mt-4 space-y-1.5">
+                          {isUnfunded ? (
+                            <div className="flex items-center justify-between rounded-xl bg-subtle/60 px-3 py-2 text-xs">
+                              <span className="font-medium text-copy-secondary">Just for Love</span>
+                              <span className="font-semibold text-copy-primary">Unfunded</span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-baseline justify-between gap-2 text-xs">
+                                <span className="font-mono font-semibold tabular-nums text-copy-primary">
+                                  {formatEtb(campaign.spentSantim)}{" "}
+                                  <span className="font-sans font-normal text-copy-muted">spent</span>
+                                </span>
+                                <span className="font-mono text-[11px] tabular-nums text-copy-muted">
+                                  {spentPct}% of {formatEtb(campaign.budgetSantim)}
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                                <div
+                                  className="h-full rounded-full bg-brand transition-[width] duration-300"
+                                  style={{ width: `${spentPct}%` }}
+                                />
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border-subtle pt-3 text-xs">
+                          <div>
+                            <p className="text-[11px] text-copy-muted">Submissions</p>
+                            <p className="mt-0.5 font-mono font-semibold tabular-nums text-copy-primary">
+                              {campaign.submissionCount}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-copy-muted">Funding</p>
+                            <p className="mt-0.5 font-semibold text-copy-primary">
+                              {isUnfunded ? (
+                                <span className="text-brand">Community</span>
+                              ) : campaign.depositVerified ? (
+                                <span className="text-state-success">Verified</span>
+                              ) : (
+                                <span className="text-copy-muted">Pending</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-auto flex items-center justify-between gap-2 pt-3.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Copy report link for ${campaign.title}`}
+                            title="Copy public report link"
+                            onClick={() => void copyReport(campaign.publicReportToken)}
+                          >
+                            <Clipboard aria-hidden="true" />
+                          </Button>
+                          <Button asChild type="button" variant="outline" size="sm">
+                            <Link href={`/admin/campaigns/${campaign.id}`} target="_blank" rel="noopener noreferrer">
+                              <Pencil aria-hidden="true" />
+                              Manage
+                              <ExternalLink className="size-3.5 text-copy-muted" aria-hidden="true" />
+                            </Link>
+                          </Button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
                 <thead className="bg-subtle/70 text-[11px] font-bold uppercase tracking-wider text-copy-muted">
@@ -889,12 +1167,17 @@ export function CampaignManagement({
                     const remainingSantim = Math.max(0, campaign.budgetSantim - campaign.spentSantim);
                     return (
                       <tr key={campaign.id} className={selectedId === campaign.id ? "bg-brand-dim/30" : "transition-colors hover:bg-subtle/50"}>
-                        <td className="max-w-64 px-4 py-3.5">
-                          <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
-                          <p className="mt-0.5 truncate text-xs text-copy-muted">
-                            {campaign.brand.name} · {campaign.type}
-                            {isUnfunded ? " · Community (Unfunded)" : ""}
-                          </p>
+                        <td className="max-w-72 px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <AdminCampaignThumb campaign={campaign} size="row" />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-copy-primary">{campaign.title}</p>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-copy-muted">
+                                <span className="truncate">{campaign.brand.name} · {campaign.type}</span>
+                                <AdminPlatformIcons platforms={campaign.platforms} />
+                              </div>
+                            </div>
+                          </div>
                         </td>
                         <td className="max-w-48 px-3 py-3.5 text-xs text-copy-secondary">
                           <span className="block truncate">{campaign.submitter?.email ?? (campaign.submitter?.telegramUsername ? `@${campaign.submitter.telegramUsername}` : "Not recorded")}</span>
@@ -958,6 +1241,7 @@ export function CampaignManagement({
                 </tbody>
               </table>
             </div>
+            )}
 
             {/* Pagination Footer */}
             <div className="flex flex-col gap-3 border-t border-surface-border bg-subtle/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

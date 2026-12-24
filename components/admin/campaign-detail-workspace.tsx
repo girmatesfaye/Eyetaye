@@ -133,6 +133,37 @@ const PLATFORM_LABELS: Record<AdminSocialPlatform, string> = {
   YOUTUBE: "YouTube",
 };
 
+function PlatformIcon({ platform }: { platform: AdminSocialPlatform }) {
+  if (platform === "TIKTOK") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.71a8.21 8.21 0 0 0 4.76 1.52V6.78a4.85 4.85 0 0 1-1-.09z" />
+      </svg>
+    );
+  }
+  if (platform === "INSTAGRAM") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4 fill-none stroke-current"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" />
+    </svg>
+  );
+}
+
 const TYPE_LABELS: Record<AdminCampaignType, string> = {
   CLIPPING: "Clipping",
   MUSIC: "Music",
@@ -278,10 +309,6 @@ export function CampaignDetailWorkspace({
 
   const dosRules = campaign.dosRules ?? [];
   const dontsRules = campaign.dontsRules ?? [];
-  const references = campaign.references ?? [];
-  const hasAnyResources = Boolean(
-    campaign.assetsUrl || campaign.exampleVideoUrl || coverUrl || references.length > 0,
-  );
 
   return (
     <div className="space-y-6">
@@ -617,95 +644,70 @@ export function CampaignDetailWorkspace({
           </section>
 
           <section className="rounded-2xl border border-surface-border bg-surface p-5 sm:p-6 space-y-5">
-            <h2 className="text-base font-bold text-copy-primary">Targeting & assets</h2>
+            <h2 className="text-base font-bold text-copy-primary">Targeting</h2>
 
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-medium text-copy-muted">Platforms</dt>
-                <dd className="mt-1 font-medium text-copy-primary">
-                  {campaign.platforms.length > 0
-                    ? campaign.platforms.map((platform) => PLATFORM_LABELS[platform]).join(", ")
-                    : "All platforms (TikTok, Instagram, YouTube)"}
+                <dd className="mt-2 flex flex-wrap gap-2">
+                  {(campaign.platforms.length > 0
+                    ? campaign.platforms
+                    : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as AdminSocialPlatform[])
+                  ).map((platform) => (
+                    <span
+                      key={platform}
+                      title={PLATFORM_LABELS[platform]}
+                      aria-label={PLATFORM_LABELS[platform]}
+                      className="grid size-8 place-items-center rounded-lg border border-border-subtle bg-subtle text-copy-primary"
+                    >
+                      <PlatformIcon platform={platform} />
+                    </span>
+                  ))}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-copy-muted">Daily submission limit</dt>
-                <dd className="mt-1 font-medium text-copy-primary tabular-nums">
+                <dd className="mt-2 font-medium text-copy-primary tabular-nums">
                   {campaign.maxSubsPerDay ? `${campaign.maxSubsPerDay} per day` : "No daily limit"}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-copy-muted">Categories</dt>
-                <dd className="mt-1 font-medium text-copy-primary">
-                  {campaign.categories.length > 0 ? campaign.categories.join(", ") : "Any category"}
+                <dd className="mt-2 flex flex-wrap gap-1.5">
+                  {campaign.categories.length > 0 ? (
+                    campaign.categories.map((category) => (
+                      <Badge
+                        key={category}
+                        variant="outline"
+                        className="border-brand/25 bg-brand-dim text-brand"
+                      >
+                        {category}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-copy-muted">Any category</span>
+                  )}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-copy-muted">Languages</dt>
-                <dd className="mt-1 font-medium text-copy-primary">
-                  {campaign.languages.length > 0 ? campaign.languages.join(", ") : "Any language"}
+                <dd className="mt-2 flex flex-wrap gap-1.5">
+                  {campaign.languages.length > 0 ? (
+                    campaign.languages.map((language) => (
+                      <Badge
+                        key={language}
+                        variant="secondary"
+                        className="bg-subtle text-copy-secondary"
+                      >
+                        {language}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-copy-muted">Any language</span>
+                  )}
                 </dd>
               </div>
             </dl>
-
-            <div className="border-t border-border-subtle pt-4">
-              <p className="text-xs font-medium text-copy-muted">Attached media & links</p>
-              {hasAnyResources ? (
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {campaign.assetsUrl && isSafeHttpUrl(campaign.assetsUrl) && (
-                    <a
-                      href={campaign.assetsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-primary transition-colors hover:border-brand hover:text-brand"
-                    >
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                      Brand assets
-                    </a>
-                  )}
-                  {campaign.exampleVideoUrl && isSafeHttpUrl(campaign.exampleVideoUrl) && (
-                    <a
-                      href={campaign.exampleVideoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-primary transition-colors hover:border-brand hover:text-brand"
-                    >
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                      Example video
-                    </a>
-                  )}
-                  {coverUrl && (
-                    <a
-                      href={coverUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-primary transition-colors hover:border-brand hover:text-brand"
-                    >
-                      <ImageIcon className="size-3.5" aria-hidden="true" />
-                      Full cover banner
-                    </a>
-                  )}
-                  {references.map((ref) =>
-                    isSafeHttpUrl(ref.url) ? (
-                      <a
-                        key={ref.id}
-                        href={ref.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border bg-base px-3 py-1.5 text-xs font-semibold text-copy-primary transition-colors hover:border-brand hover:text-brand"
-                      >
-                        <ExternalLink className="size-3.5" aria-hidden="true" />
-                        {ref.label || "Reference link"}
-                      </a>
-                    ) : null,
-                  )}
-                </div>
-              ) : (
-                <p className="mt-1.5 text-sm text-copy-muted">
-                  No brand assets or reference links attached.
-                </p>
-              )}
-            </div>
           </section>
         </div>
 
