@@ -599,9 +599,6 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
             </section>
           )}
 
-          <p className="text-xs text-copy-muted">
-            Campaign language preferences target content only; eyeta stays in English.
-          </p>
         </div>
 
         {/* Right Sticky Action Sidebar */}

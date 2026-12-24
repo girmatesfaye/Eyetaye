@@ -102,26 +102,26 @@ export function CampaignCard({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <p className="truncate text-xs font-medium text-copy-muted">
                 <span className="capitalize">{campaign.type.toLowerCase()}</span><span aria-hidden="true"> · </span><PostedAgo date={campaign.createdAt} />
               </p>
-              <h3 className={`${featured ? "mt-2 text-lg sm:text-xl" : "mt-1 text-sm"} line-clamp-2 font-bold leading-snug text-copy-primary`}>
-                <Link href={`/campaigns/${campaign.id}`} className="outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-brand">
-                  {campaign.title}
-                </Link>
-              </h3>
-              {featured && <p className="mt-1 truncate text-xs text-copy-muted">{campaign.brand.name}</p>}
+              {isUnfunded ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-300">
+                  <Heart className="lovely-heart-pulse size-2.5 fill-current" aria-hidden="true" />
+                  Free
+                </span>
+              ) : lowBudget ? (
+                <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning">Low funds</span>
+              ) : null}
             </div>
-            {isUnfunded ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-500/12 px-2 py-1 text-[10px] font-bold text-rose-600 dark:text-rose-300">
-                <Heart className="lovely-heart-pulse size-3 fill-current" aria-hidden="true" />
-                Community · Just for Love
-              </span>
-            ) : lowBudget ? (
-              <span className="shrink-0 rounded-lg bg-warning/15 px-2 py-1 text-[10px] font-bold text-warning">Low funds</span>
-            ) : null}
+            <h3 className={`${featured ? "mt-2 text-lg sm:text-xl" : "mt-1 text-sm"} line-clamp-2 font-bold leading-snug text-copy-primary`}>
+              <Link href={`/campaigns/${campaign.id}`} className="outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-brand">
+                {campaign.title}
+              </Link>
+            </h3>
+            {featured && <p className="mt-1 truncate text-xs text-copy-muted">{campaign.brand.name}</p>}
           </div>
 
           <div className={`flex items-end justify-between gap-2 ${featured ? "mt-auto" : ""}`}>

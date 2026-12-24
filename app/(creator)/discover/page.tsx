@@ -28,9 +28,9 @@ const platformFilters = [
 ] as const;
 
 const compensationFilters = [
+  { value: "all", label: "All" },
   { value: "paid", label: "Paid" },
   { value: "free", label: "Community (Free)" },
-  { value: "all", label: "All" },
 ] as const;
 
 function PlatformMark({ platform }: { platform: (typeof platformFilters)[number]["value"] }) {
@@ -74,7 +74,7 @@ function filterHref(
   const query = new URLSearchParams();
   if (type !== "ALL") query.set("type", type);
   if (platform !== "ALL") query.set("platform", platform);
-  if (compensation && compensation !== "paid") query.set("compensation", compensation);
+  if (compensation && compensation !== "all") query.set("compensation", compensation);
   if (language) query.set("language", language);
   if (category) query.set("category", category);
   if (q) query.set("q", q);
@@ -204,7 +204,7 @@ async function DiscoverContent({
               <form action="/discover" method="get" className="flex min-w-0 flex-1 gap-2">
                 {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
                 {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
-                {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
+                {filters.compensation !== "all" && <input type="hidden" name="compensation" value={filters.compensation} />}
                 {filters.language && <input type="hidden" name="language" value={filters.language} />}
                 {filters.category && <input type="hidden" name="category" value={filters.category} />}
                 <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-surface-border bg-surface px-4 focus-within:ring-2 focus-within:ring-brand">
@@ -221,7 +221,7 @@ async function DiscoverContent({
                 <form action="/discover" method="get" className="absolute right-0 z-20 mt-2 grid w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-surface-border bg-elevated p-4 shadow-lg">
                   {filters.type !== "ALL" && <input type="hidden" name="type" value={filters.type} />}
                   {filters.platform !== "ALL" && <input type="hidden" name="platform" value={filters.platform} />}
-                  {filters.compensation !== "paid" && <input type="hidden" name="compensation" value={filters.compensation} />}
+                  {filters.compensation !== "all" && <input type="hidden" name="compensation" value={filters.compensation} />}
                   {query && <input type="hidden" name="q" value={query} />}
                   <label className="grid gap-1.5 text-xs font-semibold text-copy-secondary">
                     Content language
