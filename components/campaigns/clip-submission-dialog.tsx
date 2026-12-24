@@ -93,13 +93,17 @@ export function ClipSubmissionDialog({
   const [bioLinkOptIn, setBioLinkOptIn] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
-  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
+  const [preflightState, setPreflight] = useState<PreflightResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isUnfunded = fundingMode === "UNFUNDED";
   const detectedPlatform = detectPlatform(postUrl);
   const shortTikTokLink = !detectedPlatform && isTikTokShortLink(postUrl);
   const matchingAccounts = detectedPlatform ? accounts.filter((account) => account.platform === detectedPlatform) : [];
   const selectedAccount = matchingAccounts.find((account) => account.id === selectedAccountId) ?? matchingAccounts[0];
+  const shouldCheckPreflight = Boolean(
+    open && postUrl.trim() && detectedPlatform && matchingAccounts.length > 0,
+  );
+  const preflight = shouldCheckPreflight ? preflightState : null;
   const canSend =
     canSubmit &&
     Boolean(postUrl && detectedPlatform && selectedAccount) &&
@@ -111,8 +115,7 @@ export function ClipSubmissionDialog({
 
   useEffect(() => {
     const trimmed = postUrl.trim();
-    if (!open || !trimmed || !detectedPlatform || matchingAccounts.length === 0) {
-      setPreflight(null);
+    if (!shouldCheckPreflight) {
       return;
     }
 
@@ -152,7 +155,7 @@ export function ClipSubmissionDialog({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, campaignId, postUrl, detectedPlatform, matchingAccounts.length, selectedAccount?.id]);
+  }, [shouldCheckPreflight, campaignId, postUrl, selectedAccount?.id]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

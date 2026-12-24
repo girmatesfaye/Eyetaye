@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { Input } from "@/components/ui/input";
 import { CreatorLeaderboard } from "@/components/profile/creator-leaderboard";
+import { ThemeToggle } from "@/components/layout/navigation-controls";
 import type { CreatorLeaderboardSummary } from "@/lib/profile/leaderboard-math";
 import { CONTENT_LANGUAGES, CREATOR_CATEGORIES } from "@/lib/profile/options";
 import { cn, formatEtb } from "@/lib/utils";
@@ -277,7 +278,13 @@ export function ProfileSettings({
   const userStats = leaderboard?.currentUser;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-6xl space-y-4">
+      <div className="flex items-center justify-end gap-2">
+        <span className="text-sm font-medium text-copy-muted">Theme</span>
+        <ThemeToggle />
+      </div>
+
+      <div className="space-y-8">
       {/* Creator Standing Hero */}
       <section className="overflow-hidden rounded-3xl bg-brand text-on-brand">
         <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.25fr_1fr] lg:items-center">
@@ -727,6 +734,7 @@ export function ProfileSettings({
             <CreatorLeaderboard leaderboard={leaderboard} />
           </aside>
         )}
+      </div>
       </div>
     </div>
   );

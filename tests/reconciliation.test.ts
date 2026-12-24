@@ -25,10 +25,10 @@ test("summarizeLedgerEntries computes exact per-type totals and net balances", (
   assert.equal(summary.brandDepositSantim, 100_000);
   assert.equal(summary.platformFeeSantim, 5_000);
   assert.equal(summary.creatorEarningSantim, 50_000);
-  assert.equal(summary.byType.length, 5);
+  assert.equal(summary.byType.length, 7);
 });
 
-test("buildReconciliationCsv includes all 5 entry types and matching SUM(ledger_entries)", () => {
+test("buildReconciliationCsv includes all 7 entry types and matching SUM(ledger_entries)", () => {
   const csv = buildReconciliationCsv({
     from: "2026-11-01",
     to: "2026-11-30",
@@ -65,6 +65,8 @@ test("buildReconciliationCsv includes all 5 entry types and matching SUM(ledger_
   assert.match(csv, /CREATOR_EARNING,1,20000,200\.00/);
   assert.match(csv, /PLATFORM_FEE,0,0,0\.00/);
   assert.match(csv, /BRAND_REFUND,0,0,0\.00/);
+  assert.match(csv, /PAYOUT_DEBIT,0,0,0\.00/);
+  assert.match(csv, /PAYOUT_REVERSAL,0,0,0\.00/);
   assert.match(csv, /SUM\(ledger_entries\),70000,700\.00/);
   assert.match(csv, /campaign_id,brand_id,actor_id,user_id,submission_id,deposit_ref_code,note/);
   assert.match(csv, /camp_1,brand_1,admin_1,user_1,sub_1/);

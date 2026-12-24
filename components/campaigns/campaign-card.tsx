@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Clapperboard, Clock3, Gamepad2, Heart, Music2, Video } from "lucide-react";
@@ -18,12 +18,15 @@ function formatPostedAgo(date: Date) {
   return relativeTime.format(-Math.floor(hours / 24), "day");
 }
 
+const emptySubscribe = () => () => {};
+
 function PostedAgo({ date }: { date: Date }) {
-  const [label, setLabel] = useState("");
-  useEffect(() => {
-    setLabel(formatPostedAgo(new Date(date)));
-  }, [date]);
-  return <>{label}</>;
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  return <>{isClient ? formatPostedAgo(new Date(date)) : ""}</>;
 }
 
 function formatCampaignRate(campaign: CampaignCardData) {

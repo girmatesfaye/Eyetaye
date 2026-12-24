@@ -4,6 +4,8 @@ export const LEDGER_ENTRY_TYPES = [
   "CREATOR_EARNING",
   "PLATFORM_FEE",
   "BRAND_REFUND",
+  "PAYOUT_DEBIT",
+  "PAYOUT_REVERSAL",
 ] as const;
 
 export type LedgerEntryTypeValue = (typeof LEDGER_ENTRY_TYPES)[number];

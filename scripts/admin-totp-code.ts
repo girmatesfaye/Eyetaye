@@ -23,7 +23,7 @@ async function printAdminTotpCode() {
     secret: Secret.fromBase32(admin.totpSecretEnc),
     digits: 6,
     period: 30,
-    issuer: "KlipET",
+    issuer: "eyeta",
   });
   const remainingSeconds = 30 - (Math.floor(Date.now() / 1000) % 30);
   console.log(`Current admin verification code: ${totp.generate()}`);

@@ -21,6 +21,29 @@ test("computeCreatorWalletBalance returns zero when no CREATOR_EARNING rows exis
   const result = computeCreatorWalletBalance([]);
   assert.equal(result.totalEarnedSantim, 0);
   assert.equal(result.availableSantim, 0);
+  assert.equal(result.pendingWithdrawalSantim, 0);
+  assert.equal(result.totalPaidSantim, 0);
+});
+
+test("computeCreatorWalletBalance applies PAYOUT_DEBIT, PAYOUT_REVERSAL, and withdrawal aggregates", () => {
+  const result = computeCreatorWalletBalance(
+    [
+      { entryType: "CREATOR_EARNING", amountSantim: 100_000 },
+      { entryType: "PAYOUT_DEBIT", amountSantim: -30_000 },
+      { entryType: "PAYOUT_DEBIT", amountSantim: -20_000 },
+      { entryType: "PAYOUT_REVERSAL", amountSantim: 20_000 },
+    ],
+    [
+      { status: "PAID", amountSantim: 30_000 },
+      { status: "FAILED", amountSantim: 20_000 },
+      { status: "PROCESSING", amountSantim: 10_000 },
+    ],
+  );
+
+  assert.equal(result.totalEarnedSantim, 100_000);
+  assert.equal(result.availableSantim, 70_000);
+  assert.equal(result.totalPaidSantim, 30_000);
+  assert.equal(result.pendingWithdrawalSantim, 10_000);
 });
 
 test("parseEtbToSantim parses integer and decimal ETB without float drift", () => {

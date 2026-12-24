@@ -15,11 +15,7 @@ function VerifyEmailContent() {
   const [nextPath, setNextPath] = useState("/discover");
 
   useEffect(() => {
-    if (!token) {
-      setState("error");
-      setMessage("This verification link is missing its token.");
-      return;
-    }
+    if (!token) return;
 
     void fetch("/api/auth/verify-email", {
       method: "POST",

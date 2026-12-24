@@ -222,6 +222,7 @@ export async function listBrandCampaigns(userId: string) {
       id: true,
       brandId: true,
       title: true,
+      coverImageUrl: true,
       type: true,
       fundingMode: true,
       perksSummary: true,

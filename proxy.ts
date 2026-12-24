@@ -9,7 +9,7 @@ function startsWithAny(pathname: string, routes: string[]): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("klipet_session")?.value;
+  const token = request.cookies.get("eyeta_session")?.value;
   const session = await verifySession(token);
 
   const isCreatorPrivate = startsWithAny(pathname, creatorRoutes);

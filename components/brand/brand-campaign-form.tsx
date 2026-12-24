@@ -533,15 +533,15 @@ export function BrandCampaignForm({
     () =>
       Boolean(
         initial?.maxSubsPerDay ||
-          initial?.requiresBioLink ||
-          (initial?.references && initial.references.length > 0),
+        initial?.requiresBioLink ||
+        (initial?.references && initial.references.length > 0),
       ),
   );
   const [showAdvancedPricing, setShowAdvancedPricing] = useState(
     () =>
       Boolean(
         (initial?.flatFeeEtb && initial.flatFeeEtb !== "0") ||
-          initial?.capPerPostEtb,
+        initial?.capPerPostEtb,
       ),
   );
   const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null);
@@ -575,33 +575,37 @@ export function BrandCampaignForm({
   // Restore local draft on create mode (once).
   useEffect(() => {
     if (isAdminMode || mode !== "create" || initial || hasCheckedAutosaveRef.current) return;
-    hasCheckedAutosaveRef.current = true;
-    try {
-      const raw = window.localStorage.getItem(DRAFT_AUTOSAVE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as {
-        savedAt?: string;
-        form?: Partial<BrandCampaignFormInitial>;
-        fundingMode?: "PREPAID" | "UNFUNDED";
-        perksSummary?: string;
-        capPerCreatorTouched?: boolean;
-      };
-      if (!parsed?.form) return;
-      const hasMeaningfulContent = Boolean(
-        parsed.form.title?.trim() ||
+    const timer = window.setTimeout(() => {
+      if (hasCheckedAutosaveRef.current) return;
+      hasCheckedAutosaveRef.current = true;
+      try {
+        const raw = window.localStorage.getItem(DRAFT_AUTOSAVE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as {
+          savedAt?: string;
+          form?: Partial<BrandCampaignFormInitial>;
+          fundingMode?: "PREPAID" | "UNFUNDED";
+          perksSummary?: string;
+          capPerCreatorTouched?: boolean;
+        };
+        if (!parsed?.form) return;
+        const hasMeaningfulContent = Boolean(
+          parsed.form.title?.trim() ||
           parsed.form.brief?.trim() ||
           parsed.form.coverImageUrl?.trim() ||
           parsed.form.assetsUrl?.trim(),
-      );
-      if (!hasMeaningfulContent) return;
-      setForm((prev) => ({ ...prev, ...parsed.form, id: undefined }));
-      if (parsed.fundingMode) setFundingMode(parsed.fundingMode);
-      if (typeof parsed.perksSummary === "string") setPerksSummary(parsed.perksSummary);
-      if (typeof parsed.capPerCreatorTouched === "boolean") {
-        setCapPerCreatorTouched(parsed.capPerCreatorTouched);
-      }
-      if (parsed.savedAt) setRestoredDraftAt(parsed.savedAt);
-    } catch { }
+        );
+        if (!hasMeaningfulContent) return;
+        setForm((prev) => ({ ...prev, ...parsed.form, id: undefined }));
+        if (parsed.fundingMode) setFundingMode(parsed.fundingMode);
+        if (typeof parsed.perksSummary === "string") setPerksSummary(parsed.perksSummary);
+        if (typeof parsed.capPerCreatorTouched === "boolean") {
+          setCapPerCreatorTouched(parsed.capPerCreatorTouched);
+        }
+        if (parsed.savedAt) setRestoredDraftAt(parsed.savedAt);
+      } catch { }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [isAdminMode, mode, initial]);
 
   // Autosave local draft on create mode.
@@ -609,10 +613,10 @@ export function BrandCampaignForm({
     if (isAdminMode || mode !== "create" || form.id) return;
     const hasMeaningfulContent = Boolean(
       form.title.trim() ||
-        form.brief.trim() ||
-        form.coverImageUrl.trim() ||
-        form.assetsUrl.trim() ||
-        form.budgetEtb.trim(),
+      form.brief.trim() ||
+      form.coverImageUrl.trim() ||
+      form.assetsUrl.trim() ||
+      form.budgetEtb.trim(),
     );
     if (!hasMeaningfulContent) return;
     const timer = window.setTimeout(() => {
@@ -1149,11 +1153,6 @@ export function BrandCampaignForm({
     };
   }, [form.budgetEtb, form.cpmEtb, form.flatFeeEtb]);
 
-  const activePlatforms =
-    form.platforms.length > 0
-      ? form.platforms.map((p) => PLATFORMS.find((x) => x.value === p)?.label ?? p)
-      : ["TikTok", "Instagram Reels", "YouTube Shorts"];
-
   const selectedTypeMeta = CAMPAIGN_TYPES.find((t) => t.value === form.type) ?? CAMPAIGN_TYPES[0];
   const SelectedTypeIcon = selectedTypeMeta.icon;
   const selectedCategories = splitList(form.categories);
@@ -1169,19 +1168,19 @@ export function BrandCampaignForm({
     () => [
       form.title.trim().length >= 3 && form.brief.trim().length >= 10,
       (!form.requiresBioLink || isValidHttpsUrl(form.bioLinkUrl.trim())) &&
-        form.references.every(
-          (r) =>
-            (!r.label.trim() && !r.url.trim()) ||
-            (Boolean(r.label.trim()) && isValidHttpsUrl(r.url.trim())),
-        ),
+      form.references.every(
+        (r) =>
+          (!r.label.trim() && !r.url.trim()) ||
+          (Boolean(r.label.trim()) && isValidHttpsUrl(r.url.trim())),
+      ),
       isUnfunded
         ? Boolean(form.endsAt && form.rightsConfirmed)
         : Boolean(
-            estimator.budgetSantim > 0 &&
-              (estimator.cpmSantim > 0 || estimator.flatSantim > 0) &&
-              form.endsAt &&
-              form.rightsConfirmed,
-          ),
+          estimator.budgetSantim > 0 &&
+          (estimator.cpmSantim > 0 || estimator.flatSantim > 0) &&
+          form.endsAt &&
+          form.rightsConfirmed,
+        ),
       false,
     ],
     [
@@ -1708,7 +1707,6 @@ export function BrandCampaignForm({
             <section className="space-y-6">
               <header>
                 <h2 className="text-lg font-bold text-copy-primary">Review &amp; launch</h2>
-                <p className="mt-1 text-sm text-copy-secondary">Double-check what creators will see before you submit.</p>
               </header>
               {checkoutError ? (
                 <section
@@ -1811,7 +1809,24 @@ export function BrandCampaignForm({
                   </p>
                 ) : null}
                 <dl className="grid gap-3 border-t border-border-subtle pt-3 text-sm sm:grid-cols-2">
-                  <section><dt className="text-copy-muted">Platforms <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}>Edit</Button></dt><dd className="mt-1 flex flex-wrap gap-2">{activePlatforms.map((platform) => <span key={platform} className="rounded-md bg-subtle px-2 py-1">{platform}</span>)}</dd></section>
+                  <section>
+                    <dt className="text-copy-muted">Platforms</dt>
+                    <dd className="mt-1 flex flex-wrap gap-2">
+                      {(form.platforms.length > 0 ? form.platforms : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])).map((platform) => {
+                        const label = PLATFORMS.find((x) => x.value === platform)?.label ?? platform;
+                        return (
+                          <span
+                            key={platform}
+                            title={label}
+                            aria-label={label}
+                            className="grid size-8 place-items-center rounded-lg border border-border-subtle bg-subtle text-copy-primary"
+                          >
+                            <PlatformIcon platform={platform} />
+                          </span>
+                        );
+                      })}
+                    </dd>
+                  </section>
                   <p><dt className="text-copy-muted">Dates</dt><dd className="mt-1 font-medium">Live on approval until {form.endsAt ? new Date(form.endsAt).toLocaleDateString() : "Not set"}</dd></p>
                   {!isUnfunded ? (
                     <section className="sm:col-span-2"><dt className="text-copy-muted">Advanced controls</dt><dd className="mt-1 font-medium">{form.capPerCreatorEtb ? `Max ${formatEtb(parseEtbToSantim(form.capPerCreatorEtb) ?? 0)} per creator` : "No per-creator limit"}, paid from {Number(form.minViews || 0).toLocaleString("en-ET")} views{form.maxSubsPerDay ? `, ${form.maxSubsPerDay} posts a day per account` : ""}</dd></section>
@@ -1843,7 +1858,6 @@ export function BrandCampaignForm({
                   {form.references.map((reference) => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer" className="break-words font-medium text-brand underline">{reference.label}</a>)}
                   {form.requiresBioLink ? <p className="basis-full"><span className="text-copy-muted">Link in bio: </span><a href={form.bioLinkUrl} target="_blank" rel="noreferrer" className="break-all font-medium text-brand underline">{form.bioLinkUrl}</a></p> : null}
                 </section>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}><Pencil className="size-4" aria-hidden="true" />Edit creator rules</Button>
               </section>
             </section>
           ) : null}
@@ -2164,105 +2178,105 @@ export function BrandCampaignForm({
                         </p>
                       ) : null}
 
-                {form.references.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-surface-border bg-surface/60 px-3.5 py-3 text-xs text-copy-muted">
-                    No reference links added yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {form.references.map((ref, index) => (
-                      <div
-                        key={index}
-                        className="grid gap-2 rounded-xl border border-surface-border bg-surface p-3 sm:grid-cols-[auto_1fr_1.4fr_auto]"
-                      >
-                        <span className="flex h-10 items-center font-mono text-xs font-semibold text-copy-muted">
-                          #{index + 1}
-                        </span>
-                        <Input
-                          type="text"
-                          required
-                          maxLength={MAX_REFERENCE_LABEL_LENGTH}
-                          value={ref.label}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              references: prev.references.map((item, idx) =>
-                                idx === index ? { ...item, label: e.target.value } : item,
-                              ),
-                            }))
-                          }
-                          placeholder="Label (e.g. Product landing page)"
-                          aria-label={`Reference ${index + 1} label`}
-                          className="h-10 rounded-xl bg-base"
-                        />
-                        <Input
-                          type="url"
-                          required
-                          maxLength={MAX_REFERENCE_URL_LENGTH}
-                          value={ref.url}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              references: prev.references.map((item, idx) =>
-                                idx === index ? { ...item, url: e.target.value } : item,
-                              ),
-                            }))
-                          }
-                          placeholder="https://..."
-                          aria-label={`Reference ${index + 1} URL`}
-                          className="h-10 rounded-xl bg-base"
-                        />
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            disabled={index === 0}
-                            onClick={() =>
-                              setForm((prev) => {
-                                if (index === 0) return prev;
-                                const next = [...prev.references];
-                                [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                                return { ...prev, references: next };
-                              })
-                            }
-                            aria-label={`Move reference ${index + 1} up`}
-                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
-                          >
-                            <ArrowUp className="size-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={index === form.references.length - 1}
-                            onClick={() =>
-                              setForm((prev) => {
-                                if (index >= prev.references.length - 1) return prev;
-                                const next = [...prev.references];
-                                [next[index], next[index + 1]] = [next[index + 1], next[index]];
-                                return { ...prev, references: next };
-                              })
-                            }
-                            aria-label={`Move reference ${index + 1} down`}
-                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
-                          >
-                            <ArrowDown className="size-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                references: prev.references.filter((_, idx) => idx !== index),
-                              }))
-                            }
-                            aria-label={`Remove reference ${index + 1}`}
-                            className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-state-error transition-colors hover:bg-state-error/10"
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                          </button>
+                      {form.references.length === 0 ? (
+                        <p className="rounded-xl border border-dashed border-surface-border bg-surface/60 px-3.5 py-3 text-xs text-copy-muted">
+                          No reference links added yet.
+                        </p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {form.references.map((ref, index) => (
+                            <div
+                              key={index}
+                              className="grid gap-2 rounded-xl border border-surface-border bg-surface p-3 sm:grid-cols-[auto_1fr_1.4fr_auto]"
+                            >
+                              <span className="flex h-10 items-center font-mono text-xs font-semibold text-copy-muted">
+                                #{index + 1}
+                              </span>
+                              <Input
+                                type="text"
+                                required
+                                maxLength={MAX_REFERENCE_LABEL_LENGTH}
+                                value={ref.label}
+                                onChange={(e) =>
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    references: prev.references.map((item, idx) =>
+                                      idx === index ? { ...item, label: e.target.value } : item,
+                                    ),
+                                  }))
+                                }
+                                placeholder="Label (e.g. Product landing page)"
+                                aria-label={`Reference ${index + 1} label`}
+                                className="h-10 rounded-xl bg-base"
+                              />
+                              <Input
+                                type="url"
+                                required
+                                maxLength={MAX_REFERENCE_URL_LENGTH}
+                                value={ref.url}
+                                onChange={(e) =>
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    references: prev.references.map((item, idx) =>
+                                      idx === index ? { ...item, url: e.target.value } : item,
+                                    ),
+                                  }))
+                                }
+                                placeholder="https://..."
+                                aria-label={`Reference ${index + 1} URL`}
+                                className="h-10 rounded-xl bg-base"
+                              />
+                              <div className="flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  disabled={index === 0}
+                                  onClick={() =>
+                                    setForm((prev) => {
+                                      if (index === 0) return prev;
+                                      const next = [...prev.references];
+                                      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                                      return { ...prev, references: next };
+                                    })
+                                  }
+                                  aria-label={`Move reference ${index + 1} up`}
+                                  className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
+                                >
+                                  <ArrowUp className="size-3.5" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={index === form.references.length - 1}
+                                  onClick={() =>
+                                    setForm((prev) => {
+                                      if (index >= prev.references.length - 1) return prev;
+                                      const next = [...prev.references];
+                                      [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                                      return { ...prev, references: next };
+                                    })
+                                  }
+                                  aria-label={`Move reference ${index + 1} down`}
+                                  className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-copy-secondary transition-colors hover:text-copy-primary disabled:opacity-40"
+                                >
+                                  <ArrowDown className="size-3.5" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      references: prev.references.filter((_, idx) => idx !== index),
+                                    }))
+                                  }
+                                  aria-label={`Remove reference ${index + 1}`}
+                                  className="inline-flex size-9 items-center justify-center rounded-lg border border-surface-border bg-base text-state-error transition-colors hover:bg-state-error/10"
+                                >
+                                  <Trash2 className="size-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      )}
                     </div>
                   </div>
                 ) : null}
@@ -2275,9 +2289,7 @@ export function BrandCampaignForm({
             <div className="space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-copy-primary">Set your budget and launch</h2>
-                <p className="mt-1 text-sm text-copy-secondary">
-                  Pick a budget and payout rate—your estimated reach updates live below.
-                </p>
+
               </div>
 
               {/* Primary pricing row: Budget | CPM | Campaign ends */}
@@ -2581,7 +2593,6 @@ export function BrandCampaignForm({
               {isUnfunded ? (
                 <Field
                   label="Creator perks & shoutouts"
-                  hint="Optional — shown to creators on the campaign page"
                 >
                   <Textarea
                     rows={3}
@@ -2814,87 +2825,87 @@ export function BrandCampaignForm({
                       </span>
                     </div>
                   )}
-              <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
-                  {form.type}
-                </span>
-                <span className="rounded-full bg-[#EADCC8]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F3D3E]">
-                  Live preview
-                </span>
-              </div>
-            </div>
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
+                      {form.type}
+                    </span>
+                    <span className="rounded-full bg-[#EADCC8]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F3D3E]">
+                      Live preview
+                    </span>
+                  </div>
+                </div>
 
-            <div className="space-y-4 p-4 sm:p-6">
-              <div>
-                <h3 className="line-clamp-2 text-base font-bold text-copy-primary">
-                  {form.title.trim() || "Your campaign title"}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-copy-secondary">
-                  {form.brief.trim() ||
-                    "Creators will see your creative brief, hooks, and deliverables here."}
-                </p>
-              </div>
+                <div className="space-y-4 p-4 sm:p-6">
+                  <div>
+                    <h3 className="line-clamp-2 text-base font-bold text-copy-primary">
+                      {form.title.trim() || "Your campaign title"}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-copy-secondary">
+                      {form.brief.trim() ||
+                        "Creators will see your creative brief, hooks, and deliverables here."}
+                    </p>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(form.platforms.length > 0 ? form.platforms : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])).map(
-                  (platform) => {
-                    const label = PLATFORMS.find((x) => x.value === platform)?.label ?? platform;
-                    return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(form.platforms.length > 0 ? form.platforms : (["TIKTOK", "INSTAGRAM", "YOUTUBE"] as SocialPlatform[])).map(
+                      (platform) => {
+                        const label = PLATFORMS.find((x) => x.value === platform)?.label ?? platform;
+                        return (
+                          <span
+                            key={platform}
+                            title={label}
+                            aria-label={label}
+                            className="grid size-7 place-items-center rounded-lg border border-border-subtle bg-base text-copy-secondary"
+                          >
+                            <PlatformIcon platform={platform} />
+                          </span>
+                        );
+                      },
+                    )}
+                    {selectedCategories.map((category) => (
                       <span
-                        key={platform}
-                        title={label}
-                        aria-label={label}
-                        className="grid size-7 place-items-center rounded-lg border border-border-subtle bg-base text-copy-secondary"
+                        key={category}
+                        className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-[11px] font-semibold text-brand"
                       >
-                        <PlatformIcon platform={platform} />
+                        {category}
                       </span>
-                    );
-                  },
-                )}
-                {selectedCategories.map((category) => (
-                  <span
-                    key={category}
-                    className="rounded-lg border border-brand/20 bg-brand-dim px-2.5 py-1 text-[11px] font-semibold text-brand"
-                  >
-                    {category}
-                  </span>
-                ))}
-              </div>
+                    ))}
+                  </div>
 
-              {isUnfunded ? (
-                <div className="space-y-2 border-t border-border-subtle pt-3">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-dim px-3 py-1 text-xs font-semibold text-brand">
-                    <Heart className="size-3.5" aria-hidden="true" />
-                    Community · Just for Love
-                  </div>
-                  {perksSummary.trim() ? (
-                    <p className="line-clamp-2 text-xs text-copy-secondary">
-                      Perks: {perksSummary.trim()}
-                    </p>
-                  ) : null}
+                  {isUnfunded ? (
+                    <div className="space-y-2 border-t border-border-subtle pt-3">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-dim px-3 py-1 text-xs font-semibold text-brand">
+                        <Heart className="size-3.5" aria-hidden="true" />
+                        Community · Just for Love
+                      </div>
+                      {perksSummary.trim() ? (
+                        <p className="line-clamp-2 text-xs text-copy-secondary">
+                          Perks: {perksSummary.trim()}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
+                      <div>
+                        <p className="text-[11px] text-copy-muted">Payout rate</p>
+                        <p className="font-mono text-sm font-bold tabular-nums text-brand">
+                          {estimator.cpmSantim > 0
+                            ? `${formatEtb(estimator.cpmSantim)} / 1K`
+                            : estimator.flatSantim > 0
+                              ? `${formatEtb(estimator.flatSantim)} flat`
+                              : "Set rate"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-copy-muted">Total budget</p>
+                        <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
+                          {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-3">
-                  <div>
-                    <p className="text-[11px] text-copy-muted">Payout rate</p>
-                    <p className="font-mono text-sm font-bold tabular-nums text-brand">
-                      {estimator.cpmSantim > 0
-                        ? `${formatEtb(estimator.cpmSantim)} / 1K`
-                        : estimator.flatSantim > 0
-                          ? `${formatEtb(estimator.flatSantim)} flat`
-                          : "Set rate"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-copy-muted">Total budget</p>
-                    <p className="font-mono text-sm font-bold tabular-nums text-copy-primary">
-                      {estimator.budgetSantim > 0 ? formatEtb(estimator.budgetSantim) : "—"}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+              </div>
             </>
           ) : null}
 
@@ -2915,51 +2926,51 @@ export function BrandCampaignForm({
                 </p>
               </section>
             ) : (
-            <section className="min-w-0 space-y-4 rounded-2xl border border-surface-border bg-surface p-4 sm:p-5">
-              <header className="flex flex-wrap items-start justify-between gap-2">
-                <section className="min-w-0">
-                  <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
-                  <p className="mt-1 text-xs text-copy-muted">Pay with Brand Credit or per-campaign JamiDev checkout</p>
-                </section>
-                <p className="font-mono text-xl font-bold tabular-nums text-copy-primary sm:text-2xl">{formatEtb(estimator.budgetSantim)}</p>
-              </header>
-              <dl className="space-y-2 border-t border-border-subtle pt-3 text-sm">
-                <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Available Brand Credit</dt><dd className="font-mono font-semibold tabular-nums">{formatEtb(walletBalanceSantim)}</dd></p>
-                {useBrandCredit && walletBalanceSantim > 0 && estimator.budgetSantim > 0 ? (
-                  <>
-                    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                      <dt className="text-copy-muted">Brand Credit applied</dt>
-                      <dd className="font-mono font-semibold tabular-nums text-brand">
-                        -{formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))}
-                      </dd>
-                    </p>
-                    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                      <dt className="text-copy-muted">Due via JamiDev</dt>
-                      <dd className="font-mono font-semibold tabular-nums">
-                        {formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))}
-                      </dd>
-                    </p>
-                  </>
+              <section className="min-w-0 space-y-4 rounded-2xl border border-surface-border bg-surface p-4 sm:p-5">
+                <header className="flex flex-wrap items-start justify-between gap-2">
+                  <section className="min-w-0">
+                    <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
+                    <p className="mt-1 text-xs text-copy-muted">Pay with Brand Credit or per-campaign JamiDev checkout</p>
+                  </section>
+                  <p className="font-mono text-xl font-bold tabular-nums text-copy-primary sm:text-2xl">{formatEtb(estimator.budgetSantim)}</p>
+                </header>
+                <dl className="space-y-2 border-t border-border-subtle pt-3 text-sm">
+                  <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Available Brand Credit</dt><dd className="font-mono font-semibold tabular-nums">{formatEtb(walletBalanceSantim)}</dd></p>
+                  {useBrandCredit && walletBalanceSantim > 0 && estimator.budgetSantim > 0 ? (
+                    <>
+                      <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                        <dt className="text-copy-muted">Brand Credit applied</dt>
+                        <dd className="font-mono font-semibold tabular-nums text-brand">
+                          -{formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))}
+                        </dd>
+                      </p>
+                      <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                        <dt className="text-copy-muted">Due via JamiDev</dt>
+                        <dd className="font-mono font-semibold tabular-nums">
+                          {formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))}
+                        </dd>
+                      </p>
+                    </>
+                  ) : (
+                    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Funding source</dt><dd className="font-semibold">JamiDev checkout</dd></p>
+                  )}
+                </dl>
+                {useBrandCredit && walletBalanceSantim >= estimator.budgetSantim ? (
+                  <p className="flex items-start gap-2 rounded-xl bg-brand-dim px-3 py-3 text-xs font-medium text-brand">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    Budget covered 100% by Brand Credit. Submit the campaign for admin review.
+                  </p>
+                ) : useBrandCredit && walletBalanceSantim > 0 ? (
+                  <p className="text-xs leading-5 text-copy-muted">
+                    1. Apply {formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))} Brand Credit and pay the remaining{" "}
+                    {formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))} via JamiDev checkout. 2. Once paid, your campaign is submitted for admin review automatically.
+                  </p>
                 ) : (
-                  <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><dt className="text-copy-muted">Funding source</dt><dd className="font-semibold">JamiDev checkout</dd></p>
+                  <p className="text-xs leading-5 text-copy-muted">
+                    1. Pay the exact campaign budget via JamiDev checkout (any excess is credited to your Brand Wallet). 2. Once paid, your campaign is submitted for admin review automatically.
+                  </p>
                 )}
-              </dl>
-              {useBrandCredit && walletBalanceSantim >= estimator.budgetSantim ? (
-                <p className="flex items-start gap-2 rounded-xl bg-brand-dim px-3 py-3 text-xs font-medium text-brand">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  Budget covered 100% by Brand Credit. Submit the campaign for admin review.
-                </p>
-              ) : useBrandCredit && walletBalanceSantim > 0 ? (
-                <p className="text-xs leading-5 text-copy-muted">
-                  1. Apply {formatEtb(Math.min(walletBalanceSantim, estimator.budgetSantim))} Brand Credit and pay the remaining{" "}
-                  {formatEtb(Math.max(0, estimator.budgetSantim - walletBalanceSantim))} via JamiDev checkout. 2. Once paid, your campaign is submitted for admin review automatically.
-                </p>
-              ) : (
-                <p className="text-xs leading-5 text-copy-muted">
-                  1. Pay the exact campaign budget via JamiDev checkout (any excess is credited to your Brand Wallet). 2. Once paid, your campaign is submitted for admin review automatically.
-                </p>
-              )}
-            </section>
+              </section>
             )
           ) : null}
 

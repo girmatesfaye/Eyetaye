@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isEmailVerificationEnforced } from "@/lib/auth/email-verification";
+import { isRateLimited } from "@/lib/auth/rate-limit";
 import { getSession } from "@/lib/auth/server";
 import { createClipSubmission, SubmissionError } from "@/lib/campaigns/submissions";
+import { prisma } from "@/lib/prisma";
 
 const submissionSchema = z.object({
   postUrl: z.string().trim().url().max(2048),
@@ -12,6 +15,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (session.role !== "CREATOR") return NextResponse.json({ error: "Creator access required." }, { status: 403 });
+
+  if (await isRateLimited(`submission:${session.userId}`, 10, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many clip submissions. Please wait a few minutes and try again." }, { status: 429 });
+  }
+
+  if (isEmailVerificationEnforced()) {
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { email: true, emailVerifiedAt: true },
+    });
+    if (user?.email && !user.emailVerifiedAt) {
+      return NextResponse.json(
+        { error: "Verify your email address before submitting a clip." },
+        { status: 403 },
+      );
+    }
+  }
 
   const [params, body] = await Promise.all([
     context.params,

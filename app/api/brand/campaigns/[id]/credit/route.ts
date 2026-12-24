@@ -1,4 +1,4 @@
-// Moves unspent campaign budget into the brand's reusable Klipet Credit wallet.
+// Moves unspent campaign budget into the brand's reusable eyeta Credit wallet.
 
 import { NextResponse } from "next/server";
 import { requireBrandApi } from "@/lib/brand/http";

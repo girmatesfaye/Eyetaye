@@ -9,7 +9,7 @@ export interface SessionPayload {
   twoFactorVerified: boolean;
 }
 
-const COOKIE_NAME = "klipet_session";
+const COOKIE_NAME = "eyeta_session";
 
 function getSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;

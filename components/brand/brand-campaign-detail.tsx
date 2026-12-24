@@ -553,9 +553,6 @@ export function BrandCampaignDetail({
 
           {isUnfunded ? (
             <div className="space-y-3 text-sm">
-              <p className="text-xs leading-5 text-copy-secondary">
-                This is an unpaid community campaign. No deposit, Brand Credit, or creator cash payout is required.
-              </p>
               {campaign.perksSummary ? (
                 <div className="rounded-xl border border-border-subtle bg-base p-3.5">
                   <p className="text-xs font-semibold text-copy-muted">Community perks</p>

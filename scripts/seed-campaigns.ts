@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { LedgerEntryType } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 
-const brandName = "KlipET Preview Brand";
+const brandName = "eyeta Preview Brand";
 const demoDepositNote = "DEMO DATA ONLY: simulated funding for local UI preview; not a real bank deposit.";
 const daysFromNow = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 

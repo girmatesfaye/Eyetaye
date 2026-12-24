@@ -13,7 +13,6 @@ import {
 import { Suspense, type ReactNode } from "react";
 import { SheetClose } from "@/components/ui/sheet";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { ThemeToggle } from "@/components/layout/navigation-controls";
 import { TelegramConnectBanner } from "@/components/layout/telegram-connect-banner";
 import {
   WorkspaceBottomNavLink,
@@ -167,17 +166,10 @@ export function CreatorShell({ children }: { children: ReactNode }) {
         brandSubtitle="Worker center"
         brandAriaLabel="eyeta"
         footer={
-          <>
-            <div className="flex items-center pl-1.5">
-              <ThemeToggle />
-            </div>
-            <div className="border-t border-surface-border pt-3">
-              <SignOutButton
-                iconOnly={collapsed}
-                className="h-10 w-full justify-start rounded-xl pl-4 pr-3 text-copy-muted transition-colors duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]"
-              />
-            </div>
-          </>
+          <SignOutButton
+            iconOnly={collapsed}
+            className="h-10 w-full justify-start rounded-xl pl-4 pr-3 text-copy-muted transition-colors duration-150 hover:bg-subtle hover:text-copy-primary active:scale-[0.98]"
+          />
         }
       >
         <nav aria-label="Creator navigation" className="space-y-1">

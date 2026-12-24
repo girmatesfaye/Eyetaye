@@ -20,7 +20,7 @@ export function TelegramLoginButton({ onError }: { onError?: (message: string) =
     const container = containerRef.current;
     if (!botName || !container) return;
 
-    const callbackName = "klipetTelegramLogin";
+    const callbackName = "eyetaTelegramLogin";
     (window as unknown as Record<string, unknown>)[callbackName] = async (payload: Record<string, unknown>) => {
       setLocalError("");
       onErrorRef.current?.("");

@@ -2,7 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export const REFERRAL_COOKIE_NAME = "klipet_ref";
+export const REFERRAL_COOKIE_NAME = "eyeta_ref";
 export const REFERRAL_BONUS_SANTIM = 5_000; // 50 ETB
 
 export async function resolveReferrerUserId(

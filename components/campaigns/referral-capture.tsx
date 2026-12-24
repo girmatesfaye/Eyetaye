@@ -10,7 +10,7 @@ export function ReferralCapture() {
   useEffect(() => {
     const ref = searchParams.get("ref")?.trim();
     if (!ref || ref.length > 100) return;
-    document.cookie = `klipet_ref=${encodeURIComponent(ref)}; Path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+    document.cookie = `eyeta_ref=${encodeURIComponent(ref)}; Path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
   }, [searchParams]);
 
   return null;

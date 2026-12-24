@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isEmailVerificationEnforced } from "@/lib/auth/email-verification";
+import { isRateLimited } from "@/lib/auth/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/server";
 import { notifyAdminNewAppeal } from "@/lib/telegram/notify";
@@ -15,6 +17,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (session.role !== "CREATOR") {
     return NextResponse.json({ error: "Only creators can appeal submissions." }, { status: 403 });
+  }
+
+  if (await isRateLimited(`appeal:${session.userId}`, 5, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many appeal requests. Please wait a few minutes and try again." }, { status: 429 });
+  }
+
+  if (isEmailVerificationEnforced()) {
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { email: true, emailVerifiedAt: true },
+    });
+    if (user?.email && !user.emailVerifiedAt) {
+      return NextResponse.json(
+        { error: "Verify your email address before submitting an appeal." },
+        { status: 403 },
+      );
+    }
   }
 
   const { id } = await params;

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 
 export function verifyCronAuth(request: Request): NextResponse | null {
   const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) return null;
+  if (!cronSecret) {
+    return NextResponse.json({ error: "CRON_SECRET is not configured." }, { status: 500 });
+  }
 
   const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${cronSecret}`) {

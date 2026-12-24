@@ -69,6 +69,27 @@ enum LedgerEntryType {
   CREATOR_EARNING
   PLATFORM_FEE
   BRAND_REFUND
+  PAYOUT_DEBIT
+  PAYOUT_REVERSAL
+}
+
+enum PayoutProvider {
+  TELEBIRR
+  MPESA
+  BANK
+}
+
+enum PayoutGateway {
+  JAMI
+  CHAPA
+  TELEBIRR_DIRECT
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
 }
 
 enum BrandWalletTxType {
@@ -136,6 +157,8 @@ model User {
   submittedCampaigns      Campaign[]               @relation("CampaignSubmitter")
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  payoutMethods           CreatorPayoutMethod[]
+  withdrawals             WithdrawalRequest[]
 
   @@index([referredByUserId])
 }
@@ -303,6 +326,7 @@ model LedgerEntry {
   campaignId     String?
   userId         String?
   submissionId   String?
+  withdrawalId   String?
   depositRefCode String?         @unique
   // JamiDev checkout session and unique order IDs for idempotent webhook settlement.
   jamiSessionId  String?
@@ -314,11 +338,13 @@ model LedgerEntry {
   brand          Brand?          @relation(fields: [brandId], references: [id], onDelete: Restrict)
   campaign       Campaign?       @relation(fields: [campaignId], references: [id], onDelete: Restrict)
   user           User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
-  submission     Submission?     @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  submission     Submission?        @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  withdrawal     WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([brandId])
   @@index([campaignId])
+  @@index([withdrawalId])
   @@index([entryType])
 }
 
@@ -461,4 +487,48 @@ model UnfundedCodeRedemption {
   @@unique([codeId, brandId])
   @@index([brandId])
   @@index([redeemedByUserId])
+}
+
+model CreatorPayoutMethod {
+  id            String              @id @default(cuid())
+  userId        String
+  provider      PayoutProvider
+  accountName   String
+  accountNumber String
+  bankCode      String?
+  label         String?
+  isDefault     Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  withdrawals   WithdrawalRequest[]
+
+  @@unique([userId, provider, accountNumber])
+  @@index([userId])
+}
+
+model WithdrawalRequest {
+  id             String               @id @default(cuid())
+  userId         String
+  payoutMethodId String?
+  provider       PayoutProvider
+  gateway        PayoutGateway
+  accountName    String
+  accountNumber  String
+  bankCode       String?
+  amountSantim   Int
+  feeSantim      Int                  @default(0)
+  status         WithdrawalStatus     @default(PENDING)
+  idempotencyKey String               @unique
+  providerRef    String?              @unique
+  failureReason  String?
+  processedAt    DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payoutMethod   CreatorPayoutMethod? @relation(fields: [payoutMethodId], references: [id], onDelete: SetNull)
+  ledgerEntries  LedgerEntry[]
+
+  @@index([userId, createdAt])
+  @@index([status])
 }

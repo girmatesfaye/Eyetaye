@@ -38,7 +38,7 @@ export type JobPayload =
   | BrandRefundFallbackSweepPayload;
 
 const globalQueue = globalThis as typeof globalThis & {
-  __klipetPgBoss?: PgBoss;
+  __eyetaPgBoss?: PgBoss;
 };
 
 export async function getQueue(): Promise<PgBoss> {
@@ -46,7 +46,7 @@ export async function getQueue(): Promise<PgBoss> {
     throw new Error("DATABASE_URL is required to use the background job queue.");
   }
 
-  if (!globalQueue.__klipetPgBoss) {
+  if (!globalQueue.__eyetaPgBoss) {
     const boss = new PgBoss({
       connectionString: process.env.DATABASE_URL,
     });
@@ -61,8 +61,8 @@ export async function getQueue(): Promise<PgBoss> {
     ] as const) {
       await boss.createQueue(queueName);
     }
-    globalQueue.__klipetPgBoss = boss;
+    globalQueue.__eyetaPgBoss = boss;
   }
 
-  return globalQueue.__klipetPgBoss;
+  return globalQueue.__eyetaPgBoss;
 }
