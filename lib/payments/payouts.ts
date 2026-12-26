@@ -27,9 +27,12 @@ export class PayoutProviderNotConfiguredError extends Error {
 }
 
 export class PayoutProviderError extends Error {
-  constructor(message: string) {
+  readonly isDefinitive: boolean;
+
+  constructor(message: string, isDefinitive = true) {
     super(message);
     this.name = "PayoutProviderError";
+    this.isDefinitive = isDefinitive;
   }
 }
 
@@ -109,6 +112,7 @@ async function dispatchJamiPayout(
     const body = await response.text().catch(() => "");
     throw new PayoutProviderError(
       `Jami payout failed (${response.status}): ${body.slice(0, 180)}`,
+      response.status >= 400 && response.status < 500,
     );
   }
 
@@ -152,6 +156,7 @@ async function dispatchChapaPayout(
     const body = await response.text().catch(() => "");
     throw new PayoutProviderError(
       `Chapa transfer failed (${response.status}): ${body.slice(0, 180)}`,
+      response.status >= 400 && response.status < 500,
     );
   }
 
@@ -204,6 +209,7 @@ async function dispatchTelebirrPayout(
     const body = await response.text().catch(() => "");
     throw new PayoutProviderError(
       `Telebirr payout failed (${response.status}): ${body.slice(0, 180)}`,
+      response.status >= 400 && response.status < 500,
     );
   }
 

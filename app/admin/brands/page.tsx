@@ -78,12 +78,5 @@ export default async function AdminBrandsPage() {
     createdAt: row.createdAt.toISOString(),
   }));
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-copy-primary">Brands & Partner Pass</h1>
-      </div>
-      <BrandsPartnerPass initialBrands={initialBrands} initialCodes={initialCodes} />
-    </div>
-  );
+  return <BrandsPartnerPass initialBrands={initialBrands} initialCodes={initialCodes} />;
 }

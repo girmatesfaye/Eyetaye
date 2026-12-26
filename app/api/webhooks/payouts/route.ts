@@ -92,14 +92,20 @@ export async function POST(request: Request) {
     }
 
     if (isPaid) {
-      await tx.withdrawalRequest.update({
-        where: { id: withdrawal.id },
+      const claimed = await tx.withdrawalRequest.updateMany({
+        where: {
+          id: withdrawal.id,
+          status: { notIn: ["PAID", "FAILED"] },
+        },
         data: {
           status: "PAID",
           providerRef: payload.providerRef?.trim() || withdrawal.providerRef || reference,
           processedAt: new Date(),
         },
       });
+      if (claimed.count !== 1) {
+        return { found: true as const, alreadyFinalized: true as const };
+      }
       return { found: true as const, status: "PAID" as const };
     }
 
@@ -107,8 +113,12 @@ export async function POST(request: Request) {
       payload.failureReason?.trim().slice(0, 300) ||
       "Payout provider reported transfer failure.";
 
-    await tx.withdrawalRequest.update({
-      where: { id: withdrawal.id },
+    // Atomically claim the transition to FAILED so duplicate webhooks cannot double-reverse.
+    const claimed = await tx.withdrawalRequest.updateMany({
+      where: {
+        id: withdrawal.id,
+        status: { notIn: ["PAID", "FAILED"] },
+      },
       data: {
         status: "FAILED",
         failureReason: reason,
@@ -116,6 +126,9 @@ export async function POST(request: Request) {
         processedAt: new Date(),
       },
     });
+    if (claimed.count !== 1) {
+      return { found: true as const, alreadyFinalized: true as const };
+    }
 
     await tx.ledgerEntry.create({
       data: {

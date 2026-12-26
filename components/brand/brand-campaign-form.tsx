@@ -237,10 +237,10 @@ const BUDGET_PRESETS = ["10000", "25000", "50000", "100000"] as const;
 const CPM_PRESETS = ["80", "120", "180"] as const;
 
 const STEPS = [
-  { id: 0, title: "Format & Brief", subtitle: "Type, title & visuals" },
-  { id: 1, title: "Targeting & Rules", subtitle: "Channels & rules" },
-  { id: 2, title: "Budget & Rights", subtitle: "ETB pricing & rights" },
-  { id: 3, title: "Review & Fund", subtitle: "Confirm & submit" },
+  { id: 0, title: "Format & Brief" },
+  { id: 1, title: "Targeting & Rules" },
+  { id: 2, title: "Budget & Rights" },
+  { id: 3, title: "Review & Fund" },
 ] as const;
 
 function parseNonNegativeEtb(raw: string, label: string): number {
@@ -1236,9 +1236,6 @@ export function BrandCampaignForm({
                 {STEPS[step].title}
               </p>
             </div>
-            <span className="shrink-0 truncate text-xs text-copy-secondary">
-              {STEPS[step].subtitle}
-            </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {STEPS.map((item) => {
@@ -1310,14 +1307,6 @@ export function BrandCampaignForm({
                         aria-hidden="true"
                       />
                     ) : null}
-                  </span>
-                  <span
-                    className={cn(
-                      "block truncate text-xs",
-                      active ? "text-on-brand/80" : "text-copy-muted",
-                    )}
-                  >
-                    {item.subtitle}
                   </span>
                 </span>
               </button>
@@ -1597,7 +1586,6 @@ export function BrandCampaignForm({
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-copy-primary">
                           Cover image{" "}
-                          <span className="font-normal text-copy-muted">(optional)</span>
                         </p>
                         <p className="truncate text-xs text-copy-muted">
                           {uploadingField === "cover"
@@ -1622,7 +1610,7 @@ export function BrandCampaignForm({
                         <span>{form.coverImageUrl ? "Replace" : "Upload"}</span>
                         <input
                           type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          accept="image/png,image/jpeg,image/webp"
                           className="sr-only"
                           disabled={uploadingField !== null}
                           onChange={(e) => {
@@ -1659,7 +1647,7 @@ export function BrandCampaignForm({
                 </div>
 
                 <div className="grid gap-4 border-t border-border-subtle pt-3 sm:grid-cols-2">
-                  <Field label="Brand assets" hint="Logo, raw clips, or sound pack">
+                  <Field label="Brand assets" >
                     <div className="flex items-center gap-2">
                       <Input
                         type="url"
@@ -1689,7 +1677,7 @@ export function BrandCampaignForm({
                     </div>
                   </Field>
 
-                  <Field label="Example video (optional)" hint="Show creators the style you want">
+                  <Field label="Example video (optional)">
                     <Input
                       type="url"
                       value={form.exampleVideoUrl}
@@ -1999,7 +1987,7 @@ export function BrandCampaignForm({
               <div className={cn("grid gap-4", !isUnfunded && "sm:grid-cols-2")}>
                 {!isUnfunded ? (
                   <div className="space-y-2">
-                    <Field label="Min views per post" hint="Clips must reach this to qualify">
+                    <Field label="Min views per post">
                       <Input
                         required
                         inputMode="numeric"
@@ -2045,7 +2033,7 @@ export function BrandCampaignForm({
                 ) : null}
 
                 <div>
-                  <Field label="Max clips / day" hint="Per creator (leave empty for no limit)">
+                  <Field label="Max clips / day" >
                     <Input
                       inputMode="numeric"
                       value={form.maxSubsPerDay}
@@ -2297,7 +2285,7 @@ export function BrandCampaignForm({
                 <div className="space-y-2">
                   <Field
                     label="Campaign budget (ETB)"
-                    hint={isUnfunded ? "Disabled for free campaign" : "Total pool for payouts"}
+                    hint={isUnfunded ? "Disabled for free campaign" : undefined}
                   >
                     <Input
                       required={!isUnfunded}
@@ -2361,7 +2349,7 @@ export function BrandCampaignForm({
                 <div className="space-y-2">
                   <Field
                     label="Pay per 1,000 views (ETB)"
-                    hint={isUnfunded ? "Disabled for free campaign" : "Often 80–180 ETB"}
+                    hint={isUnfunded ? "Disabled for free campaign" : undefined}
                   >
                     <Input
                       disabled={isUnfunded}
@@ -2409,7 +2397,7 @@ export function BrandCampaignForm({
                 </div>
 
                 <div className="space-y-2">
-                  <Field label="Campaign ends" hint="Last day to submit">
+                  <Field label="Campaign ends">
                     <Input
                       required
                       type="datetime-local"
@@ -2930,7 +2918,6 @@ export function BrandCampaignForm({
                 <header className="flex flex-wrap items-start justify-between gap-2">
                   <section className="min-w-0">
                     <h3 className="text-sm font-bold text-copy-primary">Campaign budget</h3>
-                    <p className="mt-1 text-xs text-copy-muted">Pay with Brand Credit or per-campaign JamiDev checkout</p>
                   </section>
                   <p className="font-mono text-xl font-bold tabular-nums text-copy-primary sm:text-2xl">{formatEtb(estimator.budgetSantim)}</p>
                 </header>

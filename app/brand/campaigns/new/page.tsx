@@ -25,9 +25,6 @@ export default async function NewBrandCampaignPage() {
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-copy-primary sm:text-3xl">
           Launch a campaign
         </h1>
-        <p className="mt-1.5 text-sm text-copy-secondary">
-          Set your creative direction, rules, and budget—your draft saves automatically as you go.
-        </p>
       </header>
 
       <BrandCampaignForm

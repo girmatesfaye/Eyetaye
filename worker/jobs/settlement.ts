@@ -31,21 +31,25 @@ async function ensureFreshSocialAccount(account: SocialAccount): Promise<SocialA
 
 export async function runCampaignSettlementSweep(boss: PgBoss): Promise<number> {
   const now = new Date();
-  const expiredCampaigns = await prisma.campaign.findMany({
+  const candidates = await prisma.campaign.findMany({
     where: {
-      status: "LIVE",
-      endsAt: { lte: now },
+      OR: [
+        { status: "LIVE", endsAt: { lte: now } },
+        { status: "SETTLING" },
+      ],
     },
-    select: { id: true },
+    select: { id: true, status: true },
   });
 
   let enqueued = 0;
-  for (const campaign of expiredCampaigns) {
-    const claimed = await prisma.campaign.updateMany({
-      where: { id: campaign.id, status: "LIVE" },
-      data: { status: "SETTLING", closeReason: "SCHEDULED" },
-    });
-    if (claimed.count === 0) continue;
+  for (const campaign of candidates) {
+    if (campaign.status === "LIVE") {
+      const claimed = await prisma.campaign.updateMany({
+        where: { id: campaign.id, status: "LIVE" },
+        data: { status: "SETTLING", closeReason: "SCHEDULED" },
+      });
+      if (claimed.count === 0) continue;
+    }
 
     await boss.send("settle-campaign", { campaignId: campaign.id } satisfies SettleCampaignPayload);
     enqueued += 1;
@@ -349,11 +353,13 @@ export async function runSettleCampaign(campaignId: string): Promise<void> {
         campaignTitle: campaign.title,
         amountSantim: settlement.brandRefundSantim,
         fundingMethod,
+        autoCredited: true,
       }),
       notifyAdminCampaignLeftover({
         campaignTitle: campaign.title,
         amountSantim: settlement.brandRefundSantim,
         fundingMethod,
+        autoCredited: true,
       }),
     ]);
   }

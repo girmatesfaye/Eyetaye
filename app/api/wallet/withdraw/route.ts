@@ -197,24 +197,47 @@ export async function POST(request: Request) {
         ? error.message
         : "Payout provider rejected the transfer.";
 
-    // Auto-reverse the debit atomically so the creator never loses balance on provider failure.
-    await prisma.$transaction(async (tx) => {
-      const current = await tx.withdrawalRequest.findUnique({
-        where: { id: reserved.withdrawal.id },
-        select: { status: true },
-      });
-      if (!current || current.status === "FAILED" || current.status === "PAID") {
-        return;
-      }
+    const isDefinitiveRejection =
+      error instanceof PayoutProviderNotConfiguredError ||
+      (error instanceof PayoutProviderError && error.isDefinitive);
 
-      await tx.withdrawalRequest.update({
-        where: { id: reserved.withdrawal.id },
+    if (!isDefinitiveRejection) {
+      // Network timeout or 5xx may have succeeded upstream; keep debit reserved for webhook reconciliation.
+      await prisma.withdrawalRequest.updateMany({
+        where: { id: reserved.withdrawal.id, status: "PENDING" },
+        data: {
+          status: "PROCESSING",
+          failureReason: `Awaiting confirmation: ${failureReason.slice(0, 260)}`,
+        },
+      });
+
+      return NextResponse.json(
+        {
+          message:
+            "Your withdrawal is being processed. We will confirm the final status automatically.",
+          withdrawalId: reserved.withdrawal.id,
+          status: "PROCESSING",
+        },
+        { status: 202, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+
+    // Atomically claim the transition to FAILED so concurrent webhooks cannot double-reverse.
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.withdrawalRequest.updateMany({
+        where: {
+          id: reserved.withdrawal.id,
+          status: { notIn: ["PAID", "FAILED"] },
+        },
         data: {
           status: "FAILED",
           failureReason: failureReason.slice(0, 300),
           processedAt: new Date(),
         },
       });
+      if (claimed.count !== 1) {
+        return;
+      }
 
       await tx.ledgerEntry.create({
         data: {

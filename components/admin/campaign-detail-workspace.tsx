@@ -543,39 +543,6 @@ export function CampaignDetailWorkspace({
         </div>
       </section>
 
-      {campaign.reviewNote && (
-        <div
-          className={cn(
-            "rounded-2xl border px-4 py-3.5",
-            reviewRejected
-              ? "border-state-error/40 bg-state-error/10"
-              : campaign.reviewStatus === "CHANGES_REQUESTED"
-                ? "border-state-warning/40 bg-state-warning/10"
-                : "border-brand/30 bg-brand-dim",
-          )}
-        >
-          <div className="flex items-start gap-3">
-            {reviewRejected || campaign.reviewStatus === "CHANGES_REQUESTED" ? (
-              <AlertTriangle
-                className={cn(
-                  "mt-0.5 size-5 shrink-0",
-                  reviewRejected ? "text-state-error" : "text-state-warning",
-                )}
-                aria-hidden="true"
-              />
-            ) : (
-              <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-            )}
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-copy-secondary">Note sent to brand</p>
-              <p className="mt-1 text-sm font-medium leading-6 text-copy-primary">
-                {campaign.reviewNote}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main two-column workspace */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         {/* Left: Creator brief, rules & targeting */}

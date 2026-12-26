@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { requireBrandApi } from "@/lib/brand/http";
 import { getJamiCheckoutStatus } from "@/lib/payments/jami";
+import { settleJamiCampaignOrder } from "@/lib/payments/jami-settlement";
 import { prisma } from "@/lib/prisma";
 
 // Returns the campaign's live status alongside the JamiDev checkout session state.
@@ -39,8 +40,24 @@ export async function GET(
 
   try {
     const jamiStatus = await getJamiCheckoutStatus(sessionId);
+
+    // Fallback settlement when webhooks cannot reach localhost (or arrive after redirect).
+    if (jamiStatus.orderStatus === "paid" && jamiStatus.orderId) {
+      await settleJamiCampaignOrder({
+        campaignId: campaign.id,
+        orderId: jamiStatus.orderId,
+        sessionId: jamiStatus.sessionId ?? sessionId,
+        amountSantim: jamiStatus.amount,
+      });
+    }
+
+    const updated = await prisma.campaign.findUnique({
+      where: { id: campaign.id },
+      select: { status: true },
+    });
+
     return NextResponse.json({
-      campaignStatus: campaign.status,
+      campaignStatus: updated?.status ?? campaign.status,
       checkoutStatus: jamiStatus.status,
       orderStatus: jamiStatus.orderStatus,
     });

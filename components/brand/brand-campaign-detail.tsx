@@ -477,19 +477,17 @@ export function BrandCampaignDetail({
       ) : null}
 
       {campaign.reviewNote && campaign.stage !== "SETTLING" && campaign.stage !== "CLOSED" ? (
-        <section
-          aria-label="Admin review note"
-          className={cn(
-            "rounded-2xl border px-5 py-4",
-            campaign.stage === "REJECTED"
-              ? "border-state-error/40 bg-state-error/10"
-              : campaign.stage === "CHANGES_REQUESTED"
-                ? "border-state-warning/40 bg-state-warning/10"
-                : "border-brand/30 bg-brand-dim",
-          )}
-        >
-          <div className="flex items-start gap-3">
-            {campaign.stage === "REJECTED" || campaign.stage === "CHANGES_REQUESTED" ? (
+        campaign.stage === "REJECTED" || campaign.stage === "CHANGES_REQUESTED" ? (
+          <section
+            aria-label={campaign.stage === "REJECTED" ? "Rejection reason" : "Changes requested"}
+            className={cn(
+              "rounded-2xl border px-5 py-4",
+              campaign.stage === "REJECTED"
+                ? "border-state-error/40 bg-state-error/10"
+                : "border-state-warning/40 bg-state-warning/10",
+            )}
+          >
+            <div className="flex items-start gap-3">
               <AlertTriangle
                 className={cn(
                   "mt-0.5 size-5 shrink-0",
@@ -497,28 +495,37 @@ export function BrandCampaignDetail({
                 )}
                 aria-hidden="true"
               />
-            ) : (
-              <BellRing className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-            )}
-            <div className="min-w-0">
-              <h2
-                className={cn(
-                  "text-xs font-bold uppercase tracking-wider",
-                  campaign.stage === "REJECTED"
-                    ? "text-state-error"
-                    : campaign.stage === "CHANGES_REQUESTED"
-                      ? "text-state-warning"
-                      : "text-brand",
-                )}
-              >
-                Reviewer explanation
-              </h2>
-              <p className="mt-1 text-sm font-semibold leading-6 text-copy-primary">
+              <div className="min-w-0">
+                <h2
+                  className={cn(
+                    "text-xs font-bold uppercase tracking-wider",
+                    campaign.stage === "REJECTED" ? "text-state-error" : "text-state-warning",
+                  )}
+                >
+                  {campaign.stage === "REJECTED" ? "Rejection reason" : "Changes requested"}
+                </h2>
+                <p className="mt-1 text-sm font-medium leading-6 text-copy-primary">
+                  {campaign.reviewNote}
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Message from eyeta"
+            className="flex items-center gap-3.5 rounded-2xl border border-brand/25 bg-brand-dim/70 px-4 py-3.5"
+          >
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+              <CheckCircle2 className="size-4.5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-brand">Message from eyeta</p>
+              <p className="mt-0.5 text-sm leading-6 text-copy-primary">
                 {campaign.reviewNote}
               </p>
             </div>
-          </div>
-        </section>
+          </section>
+        )
       ) : null}
 
       <div className={cn("grid gap-6", campaign.stage === "LIVE" || campaign.stage === "SETTLING" || campaign.stage === "CLOSED" ? "lg:grid-cols-2" : "")}>

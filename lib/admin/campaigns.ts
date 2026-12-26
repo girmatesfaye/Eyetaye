@@ -13,6 +13,7 @@ import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resolveCampaignFeeOnLockEvent } from "@/lib/campaigns/fee-lock";
+import { runSettleCampaign } from "@/worker/jobs/settlement";
 import {
   campaignReferencesArraySchema,
   optionalBioLinkUrlSchema,
@@ -162,6 +163,12 @@ function serializeAdminCampaign({ brand, submittedBy, _count, references, ledger
 
 export async function listAdminCampaigns() {
   const campaigns = await prisma.campaign.findMany({
+    where: {
+      NOT: {
+        status: CampaignStatus.DRAFT,
+        reviewStatus: CampaignReviewStatus.DRAFT,
+      },
+    },
     orderBy: [{ createdAt: "desc" }],
     include: adminCampaignInclude,
   });
@@ -634,5 +641,11 @@ export async function closeAdminCampaign(id: string) {
     return { ...current, status: CampaignStatus.SETTLING };
   });
   revalidateTag("public-campaigns", "max");
-  return closed;
+
+  // Run settlement immediately so admin-closed campaigns settle and return leftover budget
+  // to the brand wallet right away without getting stuck in SETTLING.
+  await runSettleCampaign(id);
+
+  const settled = await prisma.campaign.findUnique({ where: { id } });
+  return settled ?? closed;
 }

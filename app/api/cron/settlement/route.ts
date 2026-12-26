@@ -10,8 +10,10 @@ export async function GET(request: Request) {
 
   const endedCampaigns = await prisma.campaign.findMany({
     where: {
-      status: "LIVE",
-      endsAt: { lte: new Date() },
+      OR: [
+        { status: "LIVE", endsAt: { lte: new Date() } },
+        { status: "SETTLING" },
+      ],
     },
     select: { id: true },
     take: 20,

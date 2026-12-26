@@ -144,14 +144,14 @@ export function LandingVideoShowcase() {
     let lastTime = performance.now();
     let lastScrollY = window.scrollY;
     let scrollVelocity = 0; // extra scroll impulse in px/s (frame-rate independent)
-    let autoSpeedCurrent = prefersReduced ? 0 : 76; // smoothly ramped auto-scroll speed (px/s)
+    const AUTO_SCROLL_SPEED = 110;
+    let autoSpeedCurrent = prefersReduced ? 0 : AUTO_SCROLL_SPEED; // smoothly ramped auto-scroll speed (px/s)
     let currentOffset = 0;
     let initialized = false;
     let stageWidth = stage.clientWidth;
     let cardCenters: number[] = [];
     let step = 0;
     let setWidth = 0;
-    const AUTO_SCROLL_SPEED = 76;
 
     const getOffsetForDomIndex = (domIdx: number) => {
       const center = cardCenters[domIdx];
